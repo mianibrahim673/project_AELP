@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { register, resendCode, verifyEmail } from '../controllers/authController.js';
 import { requestPasswordReset, resetPassword } from '../controllers/passwordController.js';
 import { currentUser, login, logout } from '../controllers/sessionController.js';
+import { limitRequests } from '../middleware/limitRequests.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireDatabase } from '../middleware/requireDatabase.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -10,14 +10,8 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 // authLimit: how many requests one address may send to each limited route in 15 minutes.
 export function createAuthRouter({ authLimit = 20 } = {}) {
   const router = Router();
-  const limiter = () =>
-    rateLimit({
-      windowMs: 15 * 60 * 1000,
-      limit: authLimit,
-      standardHeaders: true,
-      legacyHeaders: false,
-      message: { message: 'Too many tries. Please wait a few minutes.' },
-    });
+  // A new one for each route, so the routes are counted separately.
+  const limiter = () => limitRequests(authLimit);
 
   router.post('/register', limiter(), requireDatabase, asyncHandler(register));
   router.post('/verify-email', limiter(), requireDatabase, asyncHandler(verifyEmail));

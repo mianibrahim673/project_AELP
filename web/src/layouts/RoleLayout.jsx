@@ -5,7 +5,12 @@ import { errorMessage } from '../lib/api.js';
 import { rolePath } from '../lib/landing.js';
 import DashboardLayout from './DashboardLayout.jsx';
 
-// The dashboard frame of one role. Later stories add their pages to navItems.
+// Sidebar pages of each role after Home. Later stories add theirs here, and a route in App.jsx.
+const PAGES = {
+  instructor: [{ to: '/instructor/settings', label: 'Settings' }],
+};
+
+// The dashboard frame of one role.
 export default function RoleLayout({ role }) {
   const { user, logout } = useAuth();
   const [message, setMessage] = useState('');
@@ -22,7 +27,7 @@ export default function RoleLayout({ role }) {
   return (
     <DashboardLayout
       title={role.label}
-      navItems={[{ to: rolePath(role.value), label: 'Home', end: true }]}
+      navItems={[{ to: rolePath(role.value), label: 'Home', end: true }, ...(PAGES[role.value] ?? [])]}
       actions={
         <>
           {message && (

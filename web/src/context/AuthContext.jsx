@@ -24,6 +24,8 @@ export function AuthProvider({ children }) {
     () => ({
       ...session,
       refresh,
+      // After a profile change, so the new name shows everywhere without asking the server again.
+      updateUser: (changes) => setSession((current) => ({ ...current, user: { ...current.user, ...changes } })),
       async login(details) {
         const { user } = await api('/auth/login', { method: 'POST', body: details });
         setSession({ status: 'ready', user });

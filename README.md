@@ -44,6 +44,7 @@ Open http://localhost:5173. The home page shows whether the server answers.
 | `server/.env` | `MONGO_URI` | MongoDB connection string |
 | `server/.env` | `JWT_SECRET` | Long random text for signing logins (used from the login story on) |
 | `server/.env` | `WEB_URL` | Website address allowed to call the server |
+| `server/.env` | `UPLOADS_DIR` | Optional: folder for uploaded photos, `server/uploads` when not set |
 | `web/.env` | `VITE_API_URL` | Server address, ending in `/api` |
 
 Never commit a `.env` file. Values starting with `VITE_` are visible in the browser, so never put a secret there.

@@ -17,6 +17,9 @@ export function errorMessage(error) {
   return error instanceof ApiError ? error.message : 'Could not reach the server. Please try again.';
 }
 
+// The address of an uploaded file, for example from photoUrl.
+export const fileUrl = (url) => (url.startsWith('/') ? `${API_URL}${url}` : url);
+
 // Example: api('/courses', { method: 'POST', body: { title } })
 export async function api(path, { method = 'GET', body, headers = {}, signal } = {}) {
   if (!API_URL) {
@@ -24,8 +27,8 @@ export async function api(path, { method = 'GET', body, headers = {}, signal } =
   }
 
   // For file uploads the browser sets the content type itself.
-  const isForm = body instanceof FormData;
-  const hasJson = body !== undefined && !isForm;
+  const isUpload = body instanceof FormData || body instanceof Blob;
+  const hasJson = body !== undefined && !isUpload;
 
   const response = await fetch(`${API_URL}${path}`, {
     method,

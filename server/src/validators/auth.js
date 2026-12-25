@@ -1,11 +1,9 @@
 import { SIGNUP_ROLES } from '../config/roles.js';
 import { HttpError } from '../utils/httpError.js';
+import { nameProblem, text } from '../utils/text.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_PATTERN = /^\d{6}$/;
-
-// Anything that is not text becomes empty, so objects can never reach a database query.
-const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
 function readEmail(body) {
   const email = text(body?.email).toLowerCase();
@@ -28,8 +26,9 @@ export function parseRegistration(body) {
   const role = text(body?.role);
   const mainInterest = text(body?.mainInterest);
 
-  if (fullName.length < 2 || fullName.length > 80) fields.fullName = 'Enter your full name';
   if (!email) fields.email = 'Enter a valid email address';
+  const nameError = nameProblem(fullName);
+  if (nameError) fields.fullName = nameError;
   const problem = passwordProblem(password);
   if (problem) fields.password = problem;
   if (!SIGNUP_ROLES.includes(role)) fields.role = 'Choose one of the available roles';

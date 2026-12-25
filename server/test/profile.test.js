@@ -1,0 +1,293 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { after, before, beforeEach, describe, test } from 'node:test';
+import jwt from 'jsonwebtoken';
+import { MongoMemoryServer } from 'mongodb-memory-server-core';
+import mongoose from 'mongoose';
+import sharp from 'sharp';
+import request from 'supertest';
+import { createApp } from '../src/app.js';
+import InstructorProfile from '../src/models/InstructorProfile.js';
+import User from '../src/models/User.js';
+
+const SECRET = 'test-only-secret-with-more-than-32-characters';
+const form = (changes = {}) => ({
+  fullName: 'Bilal Ahmed',
+  headline: 'Frontend instructor',
+  bio: 'I have taught React and CSS to beginners for five years.',
+  language: 'English and Urdu',
+  website: 'https://example.com/bilal',
+  ...changes,
+});
+
+let database;
+let app;
+let uploads;
+let count = 0;
+
+// Returns a new user together with the cookie that logs them in.
+async function addUser(changes = {}) {
+  count += 1;
+  const user = await User.create({
+    fullName: 'Bilal Ahmed',
+    email: `user${count}@example.com`,
+    passwordHash: 'not-used-here',
+    roles: ['instructor'],
+    termsAcceptedAt: new Date(),
+    emailVerified: true,
+    ...changes,
+  });
+  return { user, cookie: `session=${jwt.sign({}, SECRET, { subject: user.id, expiresIn: 60 })}` };
+}
+const send = (method, url, cookie, client = request(app)) => {
+  const call = client[method](`/api/profile${url}`);
+  return cookie ? call.set('Cookie', cookie) : call;
+};
+const read = (cookie) => send('get', '/instructor', cookie);
+const save = (cookie, changes) => send('put', '/instructor', cookie).send(form(changes));
+const upload = (cookie, file, type = 'image/png', client) =>
+  send('put', '/photo', cookie, client).set('Content-Type', type).send(file);
+const picture = (format = 'png') =>
+  sharp({ create: { width: 900, height: 600, channels: 3, background: '#2447d8' } })[format]();
+
+before(async () => {
+  process.env.JWT_SECRET = SECRET;
+  uploads = await mkdtemp(path.join(tmpdir(), 'aelp-uploads-'));
+  process.env.UPLOADS_DIR = uploads;
+  database = await MongoMemoryServer.create();
+  await mongoose.connect(database.getUri());
+  await Promise.all([User.init(), InstructorProfile.init()]);
+  app = createApp({ photoLimit: 1000 });
+});
+
+after(async () => {
+  await mongoose.disconnect();
+  await database?.stop();
+  if (uploads) await rm(uploads, { recursive: true, force: true });
+});
+
+beforeEach(async () => {
+  await Promise.all([User.deleteMany({}), InstructorProfile.deleteMany({})]);
+  for (const name of await readdir(uploads)) await rm(path.join(uploads, name));
+});
+
+describe('instructor profile', () => {
+  test('starts with the name from sign-up and is not verified', async () => {
+    const { cookie } = await addUser();
+    const response = await read(cookie);
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body.profile, {
+      fullName: 'Bilal Ahmed',
+      photoUrl: null,
+      headline: '',
+      bio: '',
+      language: '',
+      website: '',
+      verified: false,
+    });
+  });
+
+  test('is created once and then changed', async () => {
+    const { cookie } = await addUser();
+    assert.equal((await save(cookie)).status, 200);
+    const response = await save(cookie, { fullName: ' Bilal A. Khan ', headline: 'React instructor' });
+
+    assert.equal(response.body.profile.fullName, 'Bilal A. Khan');
+    assert.equal(response.body.profile.headline, 'React instructor');
+    assert.deepEqual((await read(cookie)).body, response.body);
+    assert.equal(await InstructorProfile.countDocuments(), 1);
+
+    const me = await request(app).get('/api/auth/me').set('Cookie', cookie);
+    assert.equal(me.body.user.fullName, 'Bilal A. Khan');
+  });
+
+  test('changes only the profile of the logged-in user', async () => {
+    const first = await addUser();
+    const second = await addUser({ fullName: 'Sana Tariq' });
+    await save(second.cookie, { fullName: 'Sana Tariq', headline: 'Design instructor' });
+
+    await save(first.cookie, { user: second.user.id, id: second.user.id, _id: second.user.id });
+
+    const { profile } = (await read(second.cookie)).body;
+    assert.equal(profile.fullName, 'Sana Tariq');
+    assert.equal(profile.headline, 'Design instructor');
+    assert.equal((await read(first.cookie)).body.profile.headline, 'Frontend instructor');
+  });
+
+  test('ignores role, email, photo and verified', async () => {
+    const { user, cookie } = await addUser();
+    const response = await save(cookie, {
+      roles: ['admin'],
+      role: 'admin',
+      email: 'new@example.com',
+      photo: '../secret.txt',
+      verified: true,
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.body.profile.verified, false);
+
+    const stored = await User.findById(user.id);
+    assert.deepEqual([...stored.roles], ['instructor']);
+    assert.equal(stored.email, user.email);
+    assert.equal(stored.photo, undefined);
+  });
+
+  test('stays verified until the name changes', async () => {
+    const { user, cookie } = await addUser();
+    await save(cookie);
+    await InstructorProfile.updateOne({ user: user.id }, { verified: true });
+
+    assert.equal((await save(cookie, { headline: 'React instructor' })).body.profile.verified, true);
+    assert.equal((await save(cookie, { fullName: 'Another Name' })).body.profile.verified, false);
+  });
+
+  test('is refused without login and for other roles', async () => {
+    const { cookie } = await addUser({ roles: ['student', 'client', 'freelancer'] });
+    assert.equal((await read()).status, 401);
+    assert.equal((await save()).status, 401);
+    assert.equal((await read(cookie)).status, 403);
+    assert.equal((await save(cookie)).status, 403);
+    assert.equal(await InstructorProfile.countDocuments(), 0);
+  });
+
+  test('works for someone with several roles', async () => {
+    const { cookie } = await addUser({ roles: ['student', 'instructor'] });
+    assert.equal((await save(cookie)).status, 200);
+  });
+
+  test('allows an empty website', async () => {
+    const { cookie } = await addUser();
+    const response = await save(cookie, { website: '' });
+    assert.equal(response.status, 200);
+    assert.equal(response.body.profile.website, '');
+  });
+
+  const invalid = {
+    fullName: ['', 'B', 'x'.repeat(81), { $ne: null }],
+    headline: ['', 'ab', 'x'.repeat(81), ['Frontend']],
+    bio: ['', 'too short', 'x'.repeat(1001), 5],
+    language: ['', 'Klingon', { $gt: '' }],
+    website: [
+      'example.com',
+      'javascript:alert(1)',
+      'data:text/html,hi',
+      'ftp://example.com',
+      'https://',
+      'https://user:pass@example.com',
+      'https://localhost',
+      `https://example.com/${'x'.repeat(200)}`,
+    ],
+  };
+  for (const [field, values] of Object.entries(invalid)) {
+    test(`refuses a wrong ${field} and saves nothing`, async () => {
+      const { cookie } = await addUser();
+      for (const value of values) {
+        const response = await save(cookie, { [field]: value });
+        assert.equal(response.status, 400, JSON.stringify(value));
+        assert.deepEqual(Object.keys(response.body.fields), [field], JSON.stringify(value));
+      }
+      assert.equal(await InstructorProfile.countDocuments(), 0);
+    });
+  }
+});
+
+describe('photo', () => {
+  for (const format of ['png', 'jpeg']) {
+    test(`accepts a ${format} and serves it as a small square JPG`, async () => {
+      const { cookie } = await addUser();
+      const response = await upload(cookie, await picture(format).toBuffer(), `image/${format}`);
+      assert.equal(response.status, 200);
+      assert.match(response.body.photoUrl, /^\/files\/[0-9a-f-]{36}\.jpg$/);
+      assert.equal((await read(cookie)).body.profile.photoUrl, response.body.photoUrl);
+
+      const file = await request(app).get(`/api${response.body.photoUrl}`);
+      assert.equal(file.status, 200);
+      assert.equal(file.headers['content-type'], 'image/jpeg');
+      assert.equal(file.headers['x-content-type-options'], 'nosniff');
+      const { width, height } = await sharp(file.body).metadata();
+      assert.deepEqual([width, height], [512, 512]);
+    });
+  }
+
+  test('removes hidden data such as the place of the photo', async () => {
+    const { cookie } = await addUser();
+    const original = await picture('jpeg').withExif({ IFD0: { Artist: 'Secret place' } }).toBuffer();
+    assert.ok((await sharp(original).metadata()).exif);
+
+    await upload(cookie, original, 'image/jpeg');
+    const [name] = await readdir(uploads);
+    assert.equal((await sharp(path.join(uploads, name)).metadata()).exif, undefined);
+  });
+
+  test('deletes the old photo when a new one is saved', async () => {
+    const { cookie } = await addUser();
+    const first = await upload(cookie, await picture().toBuffer());
+    const second = await upload(cookie, await picture().toBuffer());
+
+    assert.deepEqual(await readdir(uploads), [path.basename(second.body.photoUrl)]);
+    assert.equal((await request(app).get(`/api${first.body.photoUrl}`)).status, 404);
+  });
+
+  test('leaves one file when two uploads arrive together', async () => {
+    const { user, cookie } = await addUser();
+    const file = await picture().toBuffer();
+    await Promise.all([upload(cookie, file), upload(cookie, file)]);
+    assert.deepEqual(await readdir(uploads), [(await User.findById(user.id)).photo]);
+  });
+
+  test('refuses other files, also with a false type, and keeps the old photo', async () => {
+    const { cookie } = await addUser();
+    const { photoUrl } = (await upload(cookie, await picture().toBuffer())).body;
+
+    const files = {
+      text: Buffer.from('not a picture'),
+      html: Buffer.from('<script>alert(1)</script>'),
+      svg: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>'),
+      gif: await picture('gif').toBuffer(),
+      webp: await picture('webp').toBuffer(),
+      broken: Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('junk')]),
+      empty: Buffer.alloc(0),
+    };
+    for (const [name, file] of Object.entries(files)) {
+      assert.equal((await upload(cookie, file)).status, 400, name);
+    }
+    assert.equal((await upload(cookie, files.gif, 'image/gif')).status, 400);
+    assert.equal((await send('put', '/photo', cookie).send({ photo: 'x' })).status, 400);
+
+    assert.deepEqual(await readdir(uploads), [path.basename(photoUrl)]);
+    assert.equal((await read(cookie)).body.profile.photoUrl, photoUrl);
+  });
+
+  test('refuses a file over 2 MB', async () => {
+    const { cookie } = await addUser();
+    const response = await upload(cookie, Buffer.alloc(2 * 1024 * 1024 + 1, 1));
+    assert.equal(response.status, 413);
+    assert.match(response.body.message, /2 MB/);
+    assert.deepEqual(await readdir(uploads), []);
+  });
+
+  test('is refused without login and shared by every role', async () => {
+    const file = await picture().toBuffer();
+    assert.equal((await upload(undefined, file)).status, 401);
+    const { cookie } = await addUser({ roles: ['student'] });
+    assert.equal((await upload(cookie, file)).status, 200);
+  });
+
+  test('has a limit on the number of uploads', async () => {
+    const { cookie } = await addUser();
+    const limited = request(createApp({ photoLimit: 2 }));
+    const statuses = [];
+    for (let i = 0; i < 3; i += 1) {
+      statuses.push((await upload(cookie, Buffer.from('x'), 'image/png', limited)).status);
+    }
+    assert.deepEqual(statuses, [400, 400, 429]);
+  });
+});
+
+test('serves nothing outside the uploads folder', async () => {
+  for (const name of ['..%2Fpackage.json', '%2e%2e/package.json', '.env', '']) {
+    assert.equal((await request(app).get(`/api/files/${name}`)).status >= 400, true, name);
+  }
+});

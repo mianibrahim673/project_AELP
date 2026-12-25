@@ -15,6 +15,8 @@ const emailCodeSchema = new mongoose.Schema(
 const userSchema = new mongoose.Schema(
   {
     fullName: { type: String, required: true, trim: true },
+    // File name of the photo. One photo for every role.
+    photo: { type: String },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     // select: false keeps secrets out of query results unless they are asked for by name.
     passwordHash: { type: String, required: true, select: false },

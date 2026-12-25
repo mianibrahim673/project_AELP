@@ -7,6 +7,7 @@ import { rolePath } from './lib/landing.js';
 import ChooseRole from './pages/ChooseRole.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import Home from './pages/Home.jsx';
+import InstructorProfile from './pages/InstructorProfile.jsx';
 import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
@@ -37,6 +38,7 @@ export default function App() {
         <Route key={role.value} element={<ProtectedRoute role={role.value} />}>
           <Route path={rolePath(role.value)} element={<RoleLayout role={role} />}>
             <Route index element={<RoleHome role={role} />} />
+            {role.value === 'instructor' && <Route path="settings" element={<InstructorProfile />} />}
           </Route>
         </Route>
       ))}
