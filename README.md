@@ -7,7 +7,7 @@ A web platform that joins e-learning, skill exchange and freelancing.
 
 ## What you need
 
-- Node.js LTS (20.19 or newer)
+- Node.js 26 (the version is in `.node-version`)
 - Git
 - A MongoDB database, either installed locally or on MongoDB Atlas
 
@@ -44,6 +44,10 @@ Nobody can sign up as an admin. Sign up normally, verify the email, then run thi
 npm.cmd run make-admin -- email@example.com
 ```
 
+## Put it online
+
+`render.yaml` starts the website and the API as one service on Render. The steps are in `docs/DEPLOY.md`.
+
 ## Settings
 
 | File | Name | Meaning |
@@ -52,8 +56,9 @@ npm.cmd run make-admin -- email@example.com
 | `server/.env` | `MONGO_URI` | MongoDB connection string |
 | `server/.env` | `JWT_SECRET` | Long random text for signing logins (used from the login story on) |
 | `server/.env` | `WEB_URL` | Website address allowed to call the server |
+| `server/.env` | `BREVO_API_KEY`, `MAIL_FROM`, `MAIL_FROM_NAME` | Optional in development: send real emails through Brevo |
 | `server/.env` | `UPLOADS_DIR` | Optional: folder for uploaded photos, `server/uploads` when not set. Private files go in a folder beside it with `-private` in its name |
-| `web/.env` | `VITE_API_URL` | Server address, ending in `/api` |
+| `web/.env` | `VITE_API_URL` | Server address, ending in `/api`. Only for development |
 
 Never commit a `.env` file. Values starting with `VITE_` are visible in the browser, so never put a secret there.
 

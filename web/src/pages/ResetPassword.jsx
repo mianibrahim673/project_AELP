@@ -83,6 +83,7 @@ export default function ResetPassword() {
           ? `If ${knownEmail} has an account, we sent it a 6-digit code. The code works for 10 minutes.`
           : 'Enter your email and the 6-digit code we sent.'}
       </p>
+      <p className="muted small">Nothing there after a minute? Look in the spam folder too.</p>
       <form onSubmit={handleSubmit}>
         {!knownEmail && (
           <Field

@@ -143,6 +143,12 @@ export async function downloadResource(req, res) {
     'X-Content-Type-Options': 'nosniff',
     'Cache-Control': 'private, no-store',
   });
+  if (req.method === 'HEAD') {
+    // The website only asks whether the file is still there.
+    file.stream.destroy();
+    res.end();
+    return;
+  }
   try {
     await pipeline(file.stream, res);
   } catch (error) {

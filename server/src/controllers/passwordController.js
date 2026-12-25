@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
-import { mailer } from '../services/mailer.js';
+import { mailer, sendInBackground } from '../services/mailer.js';
 import { endSession } from '../services/session.js';
 import { createVerification, MAX_ATTEMPTS, RESEND_WAIT_MS } from '../services/verificationCode.js';
 import { HttpError } from '../utils/httpError.js';
@@ -25,8 +25,18 @@ export async function requestPasswordReset(req, res) {
       ],
     },
     { $set: { passwordReset: verification } },
-  );
-  if (user) await mailer.sendPasswordResetCode(user.email, code);
+    { returnDocument: 'before' },
+  ).select('+passwordReset');
+  if (user) {
+    // If this email fails, the user does not have to wait a minute for the next try.
+    const old = user.passwordReset;
+    sendInBackground(mailer.sendPasswordResetCode(user.email, code), () =>
+      User.updateOne(
+        { _id: user._id, 'passwordReset.codeHash': verification.codeHash },
+        old ? { $set: { passwordReset: old } } : { $unset: { passwordReset: 1 } },
+      ),
+    );
+  }
 
   // The same answer for every case, so nobody can test which emails have an account.
   res.json({ message: 'If this email has an account, a code is on its way.' });

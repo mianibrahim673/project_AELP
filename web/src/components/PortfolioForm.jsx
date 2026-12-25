@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, errorMessage, fileUrl } from '../lib/api.js';
+import { api, errorMessage } from '../lib/api.js';
 import { useUpload } from '../lib/useUpload.js';
 import Button from './Button.jsx';
 import Field from './Field.jsx';
 import Modal from './Modal.jsx';
+import StoredImage from './StoredImage.jsx';
 import TagEditor from './TagEditor.jsx';
 import TextArea from './TextArea.jsx';
 import UploadMessage from './UploadMessage.jsx';
@@ -47,7 +48,8 @@ export default function PortfolioForm({ item, onSaved, onDeleted, onClose }) {
     error: errors[name],
     onChange: (event) => set({ [name]: event.target.value }),
   });
-  const picture = fileAddress ?? (form.coverUrl && fileUrl(form.coverUrl));
+  // A saved picture starts with "/", and a chosen one with "blob:".
+  const picture = fileAddress ?? form.coverUrl;
 
   function keep(changed) {
     setSaved(changed);
@@ -128,7 +130,12 @@ export default function PortfolioForm({ item, onSaved, onDeleted, onClose }) {
         />
 
         <div className="cover-field">
-          {picture ? <img className="cover" src={picture} alt="Cover" /> : <div className="cover" aria-hidden="true" />}
+          <StoredImage
+            className="cover"
+            url={picture}
+            alt="Cover"
+            fallback={<div className="cover" aria-hidden="true" />}
+          />
           <div>
             <div className="header-actions">
               <Button variant="secondary" disabled={busy} onClick={() => input.current.click()}>

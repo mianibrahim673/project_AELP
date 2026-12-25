@@ -1,5 +1,5 @@
-import { fileUrl } from '../lib/api.js';
 import Button from './Button.jsx';
+import StoredImage from './StoredImage.jsx';
 import TagList from './TagList.jsx';
 
 // With onEdit: the freelancer's own list, with an Edit button on every project.
@@ -9,11 +9,12 @@ export default function PortfolioGrid({ items, onEdit }) {
     <ul className="portfolio-grid">
       {items.map((item) => (
         <li key={item.id} className="card portfolio-item">
-          {item.coverUrl ? (
-            <img className="cover" src={fileUrl(item.coverUrl)} alt="" />
-          ) : (
-            <div className="cover" aria-hidden="true" />
-          )}
+          <StoredImage
+            className="cover"
+            url={item.coverUrl}
+            alt=""
+            fallback={<div className="cover" aria-hidden="true" />}
+          />
           <div className="portfolio-text">
             <strong>{item.title}</strong>
             {onEdit ? (

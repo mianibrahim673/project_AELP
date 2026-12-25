@@ -1,21 +1,80 @@
 import { HttpError } from '../utils/httpError.js';
 
-// No email service is connected yet. In development the code is printed in the server console.
-// To send real emails later, change only this file.
+// Sends emails through the web address of Brevo and not through SMTP, because free hosting often
+// blocks SMTP. To use another provider, change only this file.
+const ADDRESS = 'https://api.brevo.com/v3/smtp/email';
+const TIMEOUT_MS = 10 * 1000;
+
+// Without these settings no email is sent. Then development prints the code in the server console.
+function readSettings() {
+  const { BREVO_API_KEY: key, MAIL_FROM: from, MAIL_FROM_NAME: name } = process.env;
+  return key && from ? { key, from, name: name || 'SkillLoop' } : null;
+}
+
+// Says in the log what went wrong, without the code, the key or the email address.
+function refuse(reason) {
+  console.error('Email not sent:', reason);
+  throw new HttpError(502, 'We could not send the email. Please try again in a few minutes.');
+}
+
+async function send({ key, from, name }, email, { subject, text, code }) {
+  let response;
+  try {
+    response = await fetch(ADDRESS, {
+      method: 'POST',
+      headers: { 'api-key': key, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        sender: { email: from, name },
+        to: [{ email }],
+        subject: `${subject} - ${name}`,
+        textContent: `${text}\n\n${code}\n\nThe code works for 10 minutes. If you did not ask for it, ignore this email.`,
+        htmlContent:
+          `<p>${text}</p><p style="font-size:28px;font-weight:bold;letter-spacing:4px">${code}</p>` +
+          '<p>The code works for 10 minutes. If you did not ask for it, ignore this email.</p>',
+      }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (error) {
+    refuse(error.name === 'TimeoutError' ? 'the provider did not answer in time' : 'the provider was not reached');
+  }
+  if (!response.ok) {
+    // A short fixed word from the provider, for example "unauthorized".
+    const problem = await response.json().catch(() => null);
+    refuse(`the provider answered ${response.status} ${String(problem?.code ?? '').slice(0, 50)}`);
+  }
+}
+
 export const mailer = {
+  // Throws when this server cannot send a code at all.
   assertReady() {
-    if (process.env.NODE_ENV !== 'development') {
+    if (!readSettings() && process.env.NODE_ENV !== 'development') {
       throw new HttpError(503, 'Email is not set up on this server yet. Please try again later.');
     }
   },
 
-  async sendVerificationCode(email, code) {
+  async deliver(email, message) {
     this.assertReady();
-    console.log(`[development] Verification code for ${email}: ${code}`);
+    const settings = readSettings();
+    if (settings) await send(settings, email, message);
+    else console.log(`[development] ${message.subject} for ${email}: ${message.code}`);
   },
 
-  async sendPasswordResetCode(email, code) {
-    this.assertReady();
-    console.log(`[development] Password reset code for ${email}: ${code}`);
+  sendVerificationCode(email, code) {
+    return this.deliver(email, { subject: 'Verification code', text: 'Enter this code to verify your email:', code });
+  },
+
+  sendPasswordResetCode(email, code) {
+    return this.deliver(email, { subject: 'Password reset code', text: 'Enter this code to choose a new password:', code });
   },
 };
+
+// For answers that must not show whether an email has an account. Waiting for the provider, or
+// telling about its error, would show it. undo() runs when the email was not sent.
+export async function sendInBackground(sending, undo) {
+  try {
+    await sending;
+  } catch (error) {
+    if (!(error instanceof HttpError)) console.error('Email not sent:', error.message);
+    await undo().catch((problem) => console.error('Code not taken back:', problem.message));
+  }
+}

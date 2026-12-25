@@ -4,8 +4,9 @@ import Badge from '../components/Badge.jsx';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
 import LoadState from '../components/LoadState.jsx';
+import StoredImage from '../components/StoredImage.jsx';
 import { COURSE_STATUSES } from '../config/courses.js';
-import { api, errorMessage, fileUrl } from '../lib/api.js';
+import { api, errorMessage } from '../lib/api.js';
 import { priceText } from '../lib/format.js';
 
 const PAGE = '/instructor/courses';
@@ -30,11 +31,7 @@ function CourseTable({ courses }) {
             return (
               <tr key={id}>
                 <td className="course-cell">
-                  {coverUrl ? (
-                    <img className="cover" src={fileUrl(coverUrl)} alt="" />
-                  ) : (
-                    <span className="cover" />
-                  )}
+                  <StoredImage className="cover" url={coverUrl} alt="" fallback={<span className="cover" />} />
                   <Link to={`${PAGE}/${id}`} className="text-link">
                     {title}
                   </Link>

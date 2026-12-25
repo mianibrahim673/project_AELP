@@ -1,0 +1,27 @@
+# The live site on Render: one free service with the website and the API.
+# This file is public, so it has only the names of the secret settings. Render asks for their values.
+services:
+  - type: web
+    name: project-aelp
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm run build
+    startCommand: node server/src/server.js
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Render makes its own long random text, so nobody has to see or copy it.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: SkillLoop

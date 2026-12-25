@@ -1,8 +1,8 @@
-import { fileUrl } from '../lib/api.js';
 import { useUpload } from '../lib/useUpload.js';
 import Button from './Button.jsx';
 import Card from './Card.jsx';
 import DropArea from './DropArea.jsx';
+import StoredImage from './StoredImage.jsx';
 
 const TYPES = ['image/jpeg', 'image/png'];
 
@@ -25,7 +25,14 @@ export default function CourseCover({ course, disabled = false, onChange }) {
 
   return (
     <Card title="Cover image">
-      {course?.coverUrl && <img className="cover course-cover" src={fileUrl(course.coverUrl)} alt="Cover" />}
+      {course?.coverUrl && (
+        <StoredImage
+          className="cover course-cover"
+          url={course.coverUrl}
+          alt="Cover"
+          fallback={<p className="form-error small">The cover is not on the server any more. Please add it again.</p>}
+        />
+      )}
       <DropArea
         text={course?.coverUrl ? 'Drop a new image to replace it, or' : 'Drop an image or'}
         hint="JPG or PNG up to 5 MB. Best size: 1280 x 720. Other shapes are cropped."

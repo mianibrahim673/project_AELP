@@ -1,4 +1,4 @@
-import { fileUrl } from '../lib/api.js';
+import StoredImage from './StoredImage.jsx';
 
 // Two letters at most: the first letters of the first and the last name.
 function initials(name) {
@@ -9,11 +9,10 @@ function initials(name) {
 
 // The name is always written next to the avatar, so screen readers can skip the picture.
 export default function Avatar({ name, photoUrl }) {
-  return photoUrl ? (
-    <img className="avatar" src={fileUrl(photoUrl)} alt="" />
-  ) : (
+  const letters = (
     <span className="avatar" aria-hidden="true">
       {initials(name)}
     </span>
   );
+  return <StoredImage className="avatar" url={photoUrl} alt="" fallback={letters} />;
 }

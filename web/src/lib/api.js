@@ -1,4 +1,5 @@
-const API_URL = import.meta.env.VITE_API_URL;
+// The live website and its API have the same address.
+const API_URL = import.meta.env.PROD ? '/api' : import.meta.env.VITE_API_URL;
 
 export class ApiError extends Error {
   constructor(message, status, fields, code) {
@@ -19,6 +20,17 @@ export function errorMessage(error) {
 
 // The address of an uploaded file, for example from photoUrl.
 export const fileUrl = (url) => (url.startsWith('/') ? `${API_URL}${url}` : url);
+
+// Whether an uploaded file is still on the server.
+export async function fileState(url) {
+  try {
+    const { ok, status } = await fetch(url, { method: 'HEAD', credentials: 'include' });
+    if (ok) return 'there';
+    return status === 404 ? 'gone' : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
 
 // Sends one large file. fetch cannot tell how much was sent, so this uses the older XMLHttpRequest.
 // onProgress gets a number from 0 to 1. signal stops the upload.

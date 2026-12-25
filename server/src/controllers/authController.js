@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
-import { mailer } from '../services/mailer.js';
+import { mailer, sendInBackground } from '../services/mailer.js';
 import { createVerification, MAX_ATTEMPTS, RESEND_WAIT_MS } from '../services/verificationCode.js';
 import { HttpError } from '../utils/httpError.js';
 import { publicUser } from '../utils/publicUser.js';
@@ -33,7 +33,13 @@ export async function register(req, res) {
     throw error;
   }
 
-  await mailer.sendVerificationCode(user.email, code);
+  try {
+    await mailer.sendVerificationCode(user.email, code);
+  } catch (error) {
+    // Without a code the account is of no use, and it would block the next try with this email.
+    await User.deleteOne({ _id: user._id, emailVerified: false });
+    throw error;
+  }
   res.status(201).json({ user: publicUser(user) });
 }
 
@@ -78,8 +84,17 @@ export async function resendCode(req, res) {
       'verification.sentAt': { $lte: new Date(Date.now() - RESEND_WAIT_MS) },
     },
     { $set: { verification } },
-  );
-  if (user) await mailer.sendVerificationCode(user.email, code);
+    { returnDocument: 'before' },
+  ).select('+verification');
+  if (user) {
+    // If this email fails, the last code works again and the user does not have to wait a minute.
+    sendInBackground(mailer.sendVerificationCode(user.email, code), () =>
+      User.updateOne(
+        { _id: user._id, 'verification.codeHash': verification.codeHash },
+        { $set: { verification: user.verification } },
+      ),
+    );
+  }
 
   res.json({ message: 'If this email is waiting for verification, a new code is on its way.' });
 }

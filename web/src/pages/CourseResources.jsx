@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
+import DownloadLink from '../components/DownloadLink.jsx';
 import DropArea from '../components/DropArea.jsx';
 import Field from '../components/Field.jsx';
 import LoadState from '../components/LoadState.jsx';
@@ -11,7 +12,7 @@ import Select from '../components/Select.jsx';
 import StepBar from '../components/StepBar.jsx';
 import Switch from '../components/Switch.jsx';
 import { COURSE_STEPS } from '../config/courses.js';
-import { api, errorMessage, fileUrl, uploadFile } from '../lib/api.js';
+import { api, errorMessage, uploadFile } from '../lib/api.js';
 import { fileSize } from '../lib/format.js';
 import { useLeaveWarning } from '../lib/useLeaveWarning.jsx';
 import { useUploadQueue } from '../lib/useUploadQueue.js';
@@ -254,9 +255,9 @@ export default function CourseResources() {
                   <Button variant="text" aria-label={`Details of ${resource.title}`} onClick={() => select(resource)}>
                     Details
                   </Button>
-                  <a className="button button-text" href={fileUrl(`${path}/${resource.id}/file`)}>
+                  <DownloadLink path={`${path}/${resource.id}/file`} aria-label={`Download ${resource.title}`}>
                     Download
-                  </a>
+                  </DownloadLink>
                   {isDraft && (
                     <Button
                       variant="text"

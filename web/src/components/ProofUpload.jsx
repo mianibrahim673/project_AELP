@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { fileUrl } from '../lib/api.js';
 import { useUpload } from '../lib/useUpload.js';
 import Button from './Button.jsx';
 import Card from './Card.jsx';
+import DownloadLink from './DownloadLink.jsx';
 import DropArea from './DropArea.jsx';
 import Select from './Select.jsx';
 
@@ -57,9 +57,9 @@ export default function ProofUpload({ qualifications, onChange }) {
       />
       {chosen.proof && (
         <div className="header-actions">
-          <a className="button button-secondary" href={fileUrl(path)}>
+          <DownloadLink key={path} variant="secondary" path={path}>
             Download proof
-          </a>
+          </DownloadLink>
           <Button variant="text" onClick={remove} disabled={proof.busy}>
             Remove proof
           </Button>

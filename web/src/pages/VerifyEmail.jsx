@@ -65,6 +65,7 @@ export default function VerifyEmail() {
       <p className="muted">
         {knownEmail ? `Enter the 6-digit code we sent to ${knownEmail}.` : 'Enter your email and the 6-digit code we sent.'}
       </p>
+      <p className="muted small">Nothing there after a minute? Look in the spam folder too.</p>
       {needsNewCode && (
         <p>Your email is not verified yet. If your code is older than 10 minutes, ask for a new one below.</p>
       )}
