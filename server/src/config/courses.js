@@ -3,3 +3,7 @@ export const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 
 // draft: only its instructor sees it. review: waits for an admin. published: students see it.
 export const COURSE_STATUSES = ['draft', 'review', 'published'];
+
+// In whole rupees. The website gets these from the server, so they are only here.
+// feePercent is an example. Nobody has decided the real fee, and no real payment is taken.
+export const PRICE_RULES = { minPrice: 100, maxPrice: 100_000, feePercent: 10 };

@@ -2,11 +2,14 @@ import { Router } from 'express';
 import {
   addCourse,
   changeCourse,
+  changePrice,
   deleteCourse,
   deleteCourseCover,
   listCourses,
   openCourse,
   saveCourseCover,
+  submitCourse,
+  withdrawCourse,
 } from '../controllers/courseController.js';
 import { limitRequests } from '../middleware/limitRequests.js';
 import { readUpload } from '../middleware/readUpload.js';
@@ -28,6 +31,9 @@ export function createCourseRouter({ courseCoverLimit = 30 } = {}) {
     .get(asyncHandler(openCourse))
     .put(asyncHandler(changeCourse))
     .delete(asyncHandler(deleteCourse));
+  router.put('/:id/price', asyncHandler(changePrice));
+  router.post('/:id/submit', asyncHandler(submitCourse));
+  router.post('/:id/withdraw', asyncHandler(withdrawCourse));
   router
     .route('/:id/cover')
     .put(limitRequests(courseCoverLimit), readCover, asyncHandler(saveCourseCover))

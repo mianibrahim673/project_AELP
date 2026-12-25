@@ -7,6 +7,7 @@ import Field from '../components/Field.jsx';
 import LoadState from '../components/LoadState.jsx';
 import Modal from '../components/Modal.jsx';
 import OutcomesEditor from '../components/OutcomesEditor.jsx';
+import ReviewNotice from '../components/ReviewNotice.jsx';
 import Select from '../components/Select.jsx';
 import StepBar from '../components/StepBar.jsx';
 import TextArea from '../components/TextArea.jsx';
@@ -156,6 +157,9 @@ export default function CourseEditor() {
   }
 
   const options = categoryOptions(categories, course?.category);
+  // A new course is a draft too.
+  const isDraft = !course || course.status === 'draft';
+  const missing = course?.checklist.filter(({ done }) => !done) ?? [];
 
   return (
     <>
@@ -166,14 +170,14 @@ export default function CourseEditor() {
           <p className="muted">Step 1 of {COURSE_STEPS.length}</p>
         </div>
         <div className="header-actions">
-          <Button type="submit" form={FORM_ID} variant="secondary" disabled={busy || options.length === 0}>
+          <Button type="submit" form={FORM_ID} variant="secondary" disabled={busy || !isDraft || options.length === 0}>
             {busy ? 'Please wait...' : 'Save draft'}
           </Button>
           <Button disabled>Next: lessons</Button>
         </div>
       </div>
 
-      <StepBar label="Steps of a course" steps={COURSE_STEPS} current={0} />
+      <StepBar label="Steps of a course" steps={COURSE_STEPS} current={0} base={course && `${PAGE}/${course.id}`} />
 
       {message && (
         <p className="form-error" role="alert">
@@ -184,6 +188,15 @@ export default function CourseEditor() {
         {notice}
       </p>
       {unsaved && <p className="muted small">You have changes that are not saved.</p>}
+      {course && (
+        <ReviewNotice
+          course={course}
+          onChange={(changed) => {
+            show(changed);
+            setNotice('Your course is a draft again');
+          }}
+        />
+      )}
 
       <div className="side-layout">
         <Card title="Course information">
@@ -192,39 +205,41 @@ export default function CourseEditor() {
               There are no categories yet. An admin must add one before you can create a course.
             </p>
           )}
-          <form id={FORM_ID} onSubmit={save} className="form-grid">
-            <div className="form-wide">
-              <Field
-                label="Course title"
-                placeholder="TypeScript basics"
+          <form id={FORM_ID} onSubmit={save}>
+            <fieldset className="plain-fieldset form-grid" disabled={!isDraft}>
+              <div className="form-wide">
+                <Field
+                  label="Course title"
+                  placeholder="TypeScript basics"
+                  required
+                  minLength={3}
+                  maxLength={100}
+                  {...field('title')}
+                />
+                <TextArea
+                  label="Description"
+                  rows={6}
+                  maxLength={MAX_DESCRIPTION}
+                  hint={`Up to ${MAX_DESCRIPTION} characters. ${form.description.length} used.`}
+                  {...field('description')}
+                />
+              </div>
+              <Select
+                label="Category"
+                options={options}
+                placeholder="Choose a category"
                 required
-                minLength={3}
-                maxLength={100}
-                {...field('title')}
+                {...field('category')}
               />
-              <TextArea
-                label="Description"
-                rows={6}
-                maxLength={MAX_DESCRIPTION}
-                hint={`Up to ${MAX_DESCRIPTION} characters. ${form.description.length} used.`}
-                {...field('description')}
-              />
-            </div>
-            <Select
-              label="Category"
-              options={options}
-              placeholder="Choose a category"
-              required
-              {...field('category')}
-            />
-            <Select label="Level" options={LEVEL_OPTIONS} placeholder="Choose a level" required {...field('level')} />
-            <div className="form-wide">
-              <OutcomesEditor
-                outcomes={form.outcomes}
-                onChange={(outcomes) => change('outcomes', outcomes)}
-                error={errors.outcomes}
-              />
-            </div>
+              <Select label="Level" options={LEVEL_OPTIONS} placeholder="Choose a level" required {...field('level')} />
+              <div className="form-wide">
+                <OutcomesEditor
+                  outcomes={form.outcomes}
+                  onChange={(outcomes) => change('outcomes', outcomes)}
+                  error={errors.outcomes}
+                />
+              </div>
+            </fieldset>
           </form>
           {course?.status === 'draft' && (
             <Button variant="text" disabled={busy} onClick={() => setDeleting(true)}>
@@ -236,14 +251,15 @@ export default function CourseEditor() {
         <div className="stack">
           <CourseCover
             course={course}
+            disabled={!isDraft}
             onChange={(changes) => setCourse((current) => ({ ...current, ...changes }))}
           />
-          {course?.missing.length > 0 && (
+          {missing.length > 0 && (
             <Card title="Still needed">
               <p className="muted">You can save a draft without these. The course needs them before you can submit it.</p>
               <ul className="needed-list">
-                {course.missing.map((part) => (
-                  <li key={part}>{part}</li>
+                {missing.map(({ need }) => (
+                  <li key={need}>{need}</li>
                 ))}
               </ul>
             </Card>

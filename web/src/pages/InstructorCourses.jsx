@@ -6,7 +6,7 @@ import Card from '../components/Card.jsx';
 import LoadState from '../components/LoadState.jsx';
 import { COURSE_STATUSES } from '../config/courses.js';
 import { api, errorMessage, fileUrl } from '../lib/api.js';
-import { rupees } from '../lib/format.js';
+import { priceText } from '../lib/format.js';
 
 const PAGE = '/instructor/courses';
 const ALL = { value: 'all', label: 'All' };
@@ -41,7 +41,7 @@ function CourseTable({ courses }) {
                 </td>
                 <td>{students}</td>
                 <td>{rating ?? 'None yet'}</td>
-                <td>{price === null ? 'Not set' : rupees(price)}</td>
+                <td>{priceText(price)}</td>
                 <td>
                   <Badge tone={tone}>{label}</Badge>
                 </td>

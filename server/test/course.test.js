@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { after, before, beforeEach, describe, test } from 'node:test';
+import { after, before, beforeEach, describe, mock, test } from 'node:test';
 import jwt from 'jsonwebtoken';
 import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import mongoose from 'mongoose';
@@ -12,12 +12,20 @@ import { createApp } from '../src/app.js';
 import Category from '../src/models/Category.js';
 import Course from '../src/models/Course.js';
 import User from '../src/models/User.js';
+import { lessons } from '../src/services/lessons.js';
+import { isDay, today } from '../src/utils/day.js';
 
 const SECRET = 'test-only-secret-with-more-than-32-characters';
 const UNKNOWN_ID = 'a'.repeat(24);
 
 const DESCRIPTION = 'Learn the types that make a JavaScript project easier to change.';
-const NOTHING_YET = ['A description of at least 50 characters', 'At least one learning outcome', 'A cover image'];
+const NOTHING_YET = [
+  'A description of at least 50 characters',
+  'At least one lesson',
+  'At least one learning outcome',
+  'A cover image',
+  'A price, or the choice "Free course"',
+];
 
 let database;
 let app;
@@ -59,6 +67,17 @@ const remove = (id, cookie) => send('delete', `/${id}`, cookie);
 const list = async (cookie) => (await send('get', '', cookie)).body.courses;
 // Adds a course and returns it.
 const added = async (changes) => (await add(changes)).body.course;
+const missing = ({ checklist }) => checklist.filter(({ done }) => !done).map(({ need }) => need);
+const setPrice = (id, changes, cookie) => send('put', `/${id}/price`, cookie).send({ price: 3500, publishOn: '', ...changes });
+const submit = (id, cookie) => send('post', `/${id}/submit`, cookie);
+const withdraw = (id, cookie) => send('post', `/${id}/withdraw`, cookie);
+// Adds a course that has everything except lessons.
+async function addComplete() {
+  const { id } = await added({ description: DESCRIPTION, outcomes: ['Write types'] });
+  await uploadCover(id, await picture());
+  await setPrice(id);
+  return id;
+}
 const uploadCover = (id, file, { cookie, type = 'image/png', client = request(app) } = {}) =>
   client
     .put(`/api/instructor/courses/${id}/cover`)
@@ -85,6 +104,7 @@ after(async () => {
 });
 
 beforeEach(async () => {
+  mock.restoreAll();
   await Promise.all([User, Category, Course].map((model) => model.deleteMany({})));
   for (const name of await readdir(uploads)) await rm(path.join(uploads, name));
   instructor = await addUser();
@@ -99,7 +119,8 @@ describe('courses of an instructor', () => {
   test('are created as a draft with honest values', async () => {
     const response = await add({ title: '  TypeScript basics ' });
     assert.equal(response.status, 201);
-    const { id, updatedAt, ...course } = response.body.course;
+    const { id, updatedAt, checklist, ...course } = response.body.course;
+    assert.deepEqual(missing({ checklist }), NOTHING_YET);
     assert.ok(updatedAt);
     assert.deepEqual(course, {
       title: 'TypeScript basics',
@@ -109,13 +130,14 @@ describe('courses of an instructor', () => {
       outcomes: [],
       status: 'draft',
       coverUrl: null,
-      missing: NOTHING_YET,
+      price: null,
+      publishOn: null,
       students: 0,
       rating: null,
-      price: null,
     });
-    assert.deepEqual((await open(id)).body, response.body);
-    assert.deepEqual(await list(), [response.body.course]);
+    const priceRules = { minPrice: 100, maxPrice: 100000, feePercent: 10 };
+    assert.deepEqual((await open(id)).body, { ...response.body, priceRules });
+    assert.deepEqual(await list(), [{ id, updatedAt, ...course }]);
     assert.ok((await Course.findById(id)).instructor.equals(instructor.user.id));
   });
 
@@ -166,7 +188,7 @@ describe('courses of an instructor', () => {
 
   test('ignore a claimed owner, status, price or number of students', async () => {
     const other = await addUser();
-    const claimed = { instructor: other.user.id, status: 'published', price: 5000, students: 99, rating: 5, _id: UNKNOWN_ID };
+    const claimed = { instructor: other.user.id, status: 'published', price: 5000, publishOn: '2099-01-01', students: 99, rating: 5, _id: UNKNOWN_ID };
     const course = await added(claimed);
     assert.notEqual(course.id, UNKNOWN_ID);
     for (const result of [course, (await change(course.id, claimed)).body.course]) {
@@ -237,6 +259,9 @@ describe('courses of an instructor', () => {
       assert.equal((await remove(id, who)).status, status);
       assert.equal((await uploadCover(id, await picture(), { cookie: who })).status, status);
       assert.equal((await send('delete', `/${id}/cover`, who)).status, status);
+      assert.equal((await setPrice(id, {}, who)).status, status);
+      assert.equal((await submit(id, who)).status, status);
+      assert.equal((await withdraw(id, who)).status, status);
     }
     assert.equal(await Course.countDocuments(), 1);
   });
@@ -257,20 +282,24 @@ describe('course information', () => {
 
   test('says what is missing until everything is there', async () => {
     const { id } = await added({ description: 'Too short' });
-    assert.deepEqual((await open(id)).body.course.missing, NOTHING_YET);
+    assert.deepEqual(missing((await open(id)).body.course), NOTHING_YET);
 
+    const [, lesson, , cover, price] = NOTHING_YET;
     const { course } = (await change(id, { description: DESCRIPTION, outcomes: ['Write types'] })).body;
-    assert.deepEqual(course.missing, ['A cover image']);
-    assert.deepEqual((await uploadCover(id, await picture())).body.missing, []);
-    assert.deepEqual((await send('delete', `/${id}/cover`)).body, { coverUrl: null, missing: ['A cover image'] });
+    assert.deepEqual(missing(course), [lesson, cover, price]);
+    assert.deepEqual(missing((await uploadCover(id, await picture())).body), [lesson, price]);
+    const removed = (await send('delete', `/${id}/cover`)).body;
+    assert.equal(removed.coverUrl, null);
+    assert.deepEqual(missing(removed), [lesson, cover, price]);
+    assert.deepEqual(missing((await setPrice(id, { price: 0 })).body.course), [lesson, cover]);
   });
 
   test('works for a draft from before the description existed', async () => {
     const { id } = await added();
-    await Course.collection.updateOne({}, { $unset: { description: 1, outcomes: 1, cover: 1 } });
+    await Course.collection.updateOne({}, { $unset: { description: 1, outcomes: 1, cover: 1, price: 1, publishOn: 1 } });
     const { course } = (await open(id)).body;
-    assert.deepEqual([course.description, course.outcomes, course.coverUrl], ['', [], null]);
-    assert.deepEqual(course.missing, NOTHING_YET);
+    assert.deepEqual([course.description, course.outcomes, course.coverUrl, course.price], ['', [], null, null]);
+    assert.deepEqual(missing(course), NOTHING_YET);
   });
 
   test('has a cover that is cropped, replaced and deleted with the draft', async () => {
@@ -315,5 +344,133 @@ describe('course information', () => {
     const client = request(createApp({ courseCoverLimit: 1 }));
     assert.equal((await uploadCover(id, Buffer.from('x'), { client })).status, 400);
     assert.equal((await uploadCover(id, Buffer.from('x'), { client })).status, 429);
+  });
+});
+
+describe('course price', () => {
+  test('is saved, can be free, and can be taken back', async () => {
+    const { id } = await added();
+    for (const [price, publishOn] of [[3500, today()], [100, '2099-12-31'], [100000, ''], [0, ''], [null, '']]) {
+      const response = await setPrice(id, { price, publishOn });
+      assert.equal(response.status, 200);
+      assert.equal(response.body.course.price, price);
+      assert.equal(response.body.course.publishOn, publishOn || null);
+      assert.equal((await list())[0].price, price);
+      assert.equal(response.body.course.checklist.at(-1).done, price !== null);
+    }
+  });
+
+  test('stays when the course information is saved', async () => {
+    const { id } = await added();
+    await setPrice(id, { publishOn: '2099-12-31' });
+    const { course } = (await change(id, { title: 'New title', price: 1, publishOn: '' })).body;
+    assert.deepEqual([course.price, course.publishOn], [3500, '2099-12-31']);
+  });
+
+  test('refuses wrong prices and days', async () => {
+    const { id } = await added();
+    const wrong = {
+      price: [undefined, '3500', '', 99, -1, 100001, 3500.5, true, [3500], { $gt: 0 }],
+      publishOn: ['2020-01-01', '2099-02-30', '2099-13-01', '31-12-2099', 'tomorrow', '2099-12-31T10:00:00Z'],
+    };
+    for (const [field, values] of Object.entries(wrong)) {
+      for (const value of values) {
+        const response = await setPrice(id, { [field]: value });
+        assert.equal(response.status, 400, JSON.stringify(value));
+        assert.deepEqual(Object.keys(response.body.fields), [field], JSON.stringify(value));
+      }
+    }
+    assert.equal((await open(id)).body.course.price, null);
+  });
+
+  test('keeps a saved day that has passed, but no other old day', async () => {
+    const { id } = await added();
+    await Course.updateOne({ _id: id }, { publishOn: '2020-01-02' });
+    assert.equal((await setPrice(id, { publishOn: '2020-01-02' })).status, 200);
+    assert.equal((await setPrice(id, { publishOn: '2020-01-03' })).status, 400);
+  });
+
+  test('uses the day in Pakistan', () => {
+    assert.equal(today(new Date('2026-12-31T18:59:59Z')), '2026-12-31');
+    assert.equal(today(new Date('2026-12-31T19:00:00Z')), '2027-01-01');
+    assert.deepEqual(['2028-02-29', '2027-02-29', '2027-00-10', ''].map(isDay), [true, false, false, false]);
+  });
+
+  test('of someone else is not found', async () => {
+    const { id } = await added();
+    const { cookie } = await addUser();
+    for (const call of [setPrice(id, {}, cookie), submit(id, cookie), withdraw(id, cookie), submit(UNKNOWN_ID), withdraw('unknown')]) {
+      assert.equal((await call).status, 404);
+    }
+    assert.equal((await open(id)).body.course.price, null);
+  });
+});
+
+describe('submitting a course', () => {
+  test('is refused while something is missing, and says what', async () => {
+    const { id } = await added();
+    const empty = await submit(id);
+    assert.equal(empty.status, 400);
+    for (const need of NOTHING_YET) assert.ok(empty.body.message.includes(need), need);
+
+    // There are no lessons yet, so today not even this one can be submitted.
+    const complete = await submit(await addComplete());
+    assert.equal(complete.status, 400);
+    assert.equal(complete.body.message, 'This course still needs: At least one lesson');
+    assert.equal(await Course.countDocuments({ status: 'draft' }), 2);
+  });
+
+  test('works when everything is there, and stops every change until it is withdrawn', async () => {
+    const id = await addComplete();
+    const count = mock.method(lessons, 'count', async () => 1);
+    const submitted = await submit(id);
+    assert.equal(submitted.status, 200);
+    assert.equal(submitted.body.course.status, 'review');
+    assert.equal(String(count.mock.calls.at(-1).arguments[0]), id);
+
+    const before = (await open(id)).body.course;
+    const files = await readdir(uploads);
+    for (const call of [
+      change(id, { title: 'Changed' }),
+      setPrice(id, { price: 0 }),
+      uploadCover(id, await picture()),
+      send('delete', `/${id}/cover`),
+      remove(id),
+      submit(id),
+    ]) {
+      const response = await call;
+      assert.equal(response.status, 409);
+      assert.match(response.body.message, /in review/);
+    }
+    assert.deepEqual((await open(id)).body.course, before);
+    assert.deepEqual(await readdir(uploads), files);
+
+    const withdrawn = await withdraw(id);
+    assert.equal(withdrawn.status, 200);
+    assert.equal(withdrawn.body.course.status, 'draft');
+    assert.equal((await withdraw(id)).status, 409);
+    assert.equal((await setPrice(id, { price: 0 })).status, 200);
+    assert.equal((await submit(id)).status, 200);
+  });
+
+  test('checks again when the course changes at the same moment', async () => {
+    const id = await addComplete();
+    mock.method(lessons, 'count', async () => {
+      await Course.updateOne({ _id: id }, { $set: { outcomes: [], updatedAt: new Date(Date.now() + 1000) } });
+      return 1;
+    });
+    assert.equal((await submit(id)).status, 409);
+    assert.equal((await Course.findById(id)).status, 'draft');
+  });
+
+  test('never publishes, and a published course cannot be changed or withdrawn', async () => {
+    const id = await addComplete();
+    mock.method(lessons, 'count', async () => 1);
+    const response = await send('post', `/${id}/submit`).send({ status: 'published' });
+    assert.equal(response.body.course.status, 'review');
+    await Course.updateOne({ _id: id }, { status: 'published' });
+    for (const call of [withdraw(id), submit(id), setPrice(id), change(id), remove(id)]) {
+      assert.equal((await call).status, 409);
+    }
   });
 });

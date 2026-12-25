@@ -820,6 +820,71 @@ textarea.control {
   color: var(--surface);
 }
 
+.step-bar a {
+  color: var(--blue);
+}
+
+.plain-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.review-notice {
+  margin-bottom: 16px;
+}
+
+.price-choices {
+  row-gap: 12px;
+  margin-bottom: 20px;
+}
+
+.fee-lines {
+  margin: 0 0 12px;
+}
+
+.fee-lines div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.fee-lines dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fee-lines .fee-receive {
+  color: var(--green);
+}
+
+.checklist {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist li {
+  display: flex;
+  gap: 10px;
+  line-height: 1.35;
+}
+
+.checklist svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.checklist .done svg {
+  color: var(--green);
+}
+
 .switch {
   display: flex;
   align-items: center;

@@ -13,6 +13,10 @@ const courseSchema = new mongoose.Schema(
     outcomes: { type: [String], default: [] },
     // The name in public storage, or null when there is no picture.
     cover: { type: String, default: null },
+    // Whole rupees. null: not chosen yet. 0: free.
+    price: { type: Number, default: null },
+    // A day in Pakistan such as "2026-12-31", or null for right after the review. See utils/day.js.
+    publishOn: { type: String, default: null },
     // Never taken from a form. Only the server changes it.
     status: { type: String, enum: COURSE_STATUSES, default: 'draft' },
   },

@@ -1,0 +1,21 @@
+// A day without a time is a text such as "2026-12-31". It means that day in Pakistan. A Date would
+// also have a time, and could show the day before or after in another time zone.
+const pakistan = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Karachi',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+// The day in Pakistan at this moment. Two of these texts can be compared with < and >.
+export function today(now = new Date()) {
+  const parts = Object.fromEntries(pakistan.formatToParts(now).map(({ type, value }) => [type, value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+// Whether a text is a day that exists. "2026-02-30" does not.
+export function isDay(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}

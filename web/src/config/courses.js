@@ -9,9 +9,10 @@ export const COURSE_STATUSES = [
 ];
 
 // The steps of creating a course. A step without ready is shown as "Coming soon".
+// path: what comes after the address of the course.
 export const COURSE_STEPS = [
-  { label: 'Course info', ready: true },
+  { label: 'Course info', ready: true, path: '' },
   { label: 'Lessons' },
   { label: 'Resources' },
-  { label: 'Price and publish' },
+  { label: 'Price and publish', ready: true, path: '/price' },
 ];

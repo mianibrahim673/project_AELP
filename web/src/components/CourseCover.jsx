@@ -8,8 +8,8 @@ const TYPES = ['image/jpeg', 'image/png'];
 
 // Adds, replaces and removes the cover of a course. Every change is saved at once.
 // course: the saved course, or null when it is not saved yet.
-// onChange gets the changed parts of the course.
-export default function CourseCover({ course, onChange }) {
+// disabled: the course cannot be changed now. onChange gets the changed parts of the course.
+export default function CourseCover({ course, disabled = false, onChange }) {
   const cover = useUpload({ types: TYPES, megabytes: 5, wrongType: 'Choose a JPG or PNG picture' });
   const path = `/instructor/courses/${course?.id}/cover`;
 
@@ -31,11 +31,11 @@ export default function CourseCover({ course, onChange }) {
         hint="JPG or PNG up to 5 MB. Best size: 1280 x 720. Other shapes are cropped."
         types={TYPES}
         upload={cover}
-        disabled={!course}
+        disabled={!course || disabled}
         onFile={send}
       />
       {course?.coverUrl && (
-        <Button variant="text" onClick={remove} disabled={cover.busy}>
+        <Button variant="text" onClick={remove} disabled={cover.busy || disabled}>
           Remove cover
         </Button>
       )}
