@@ -51,6 +51,76 @@ export function parseInstructorProfile(body) {
   return { fullName, details: { headline, bio, language, website } };
 }
 
+const MAX_ITEMS = 10;
+const FIRST_YEAR = 1950;
+const isYear = (value) => Number.isInteger(value) && value >= FIRST_YEAR && value <= new Date().getFullYear();
+
+// Reads a list such as qualifications. Returns { items, problem }.
+// read: returns { item, problem } for one entry. sameAs: what makes two items the same.
+function readItems(value, noun, read, sameAs) {
+  if (!Array.isArray(value)) return { items: [], problem: `Send a list for ${noun}` };
+  if (value.length > MAX_ITEMS) return { items: [], problem: `Add up to ${MAX_ITEMS} entries` };
+
+  const results = value.map(read);
+  const wrong = results.findIndex(({ problem }) => problem);
+  if (wrong >= 0) return { items: [], problem: `Entry ${wrong + 1}: ${results[wrong].problem}` };
+
+  const items = results.map(({ item }) => item);
+  const keys = new Set(items.map((item) => sameAs(item).toLowerCase()));
+  return { items, problem: keys.size < items.length ? 'Add each entry only once' : null };
+}
+
+function readQualification(value) {
+  // The id only connects the entry with a saved one. The controller checks that it is the user's own.
+  const item = {
+    id: text(value?.id),
+    title: text(value?.title),
+    institution: text(value?.institution),
+    year: value?.year,
+  };
+  const problem =
+    (lengthProblem(item.title, 2, 100) && 'Use 2 to 100 characters for the title') ||
+    (lengthProblem(item.institution, 2, 100) && 'Use 2 to 100 characters for the institution') ||
+    (!isYear(item.year) && `Use a year from ${FIRST_YEAR} until now`);
+  return { item, problem };
+}
+
+function readExperience(value) {
+  const item = { role: text(value?.role), startYear: value?.startYear, endYear: value?.endYear ?? null };
+  const problem =
+    (lengthProblem(item.role, 2, 100) && 'Use 2 to 100 characters for the role') ||
+    ((!isYear(item.startYear) || !(item.endYear === null || isYear(item.endYear))) &&
+      `Use years from ${FIRST_YEAR} until now`) ||
+    (item.endYear !== null && item.endYear < item.startYear && 'The last year cannot be before the first year');
+  return { item, problem };
+}
+
+// All three lists must be sent. A missing one is refused and not read as empty, because an
+// empty list deletes what was saved.
+export function parseInstructorBackground(body) {
+  const qualifications = readItems(
+    body?.qualifications,
+    'qualifications',
+    readQualification,
+    (item) => `${item.title}|${item.institution}|${item.year}`,
+  );
+  const experience = readItems(
+    body?.experience,
+    'experience',
+    readExperience,
+    (item) => `${item.role}|${item.startYear}|${item.endYear}`,
+  );
+  const skills = readTags(body?.skills ?? null);
+
+  refuseProblems({
+    qualifications: qualifications.problem,
+    experience: experience.problem,
+    skills: skills.problem,
+  });
+
+  return { qualifications: qualifications.items, experience: experience.items, skills: skills.tags };
+}
+
 export function parseStudentProfile(body) {
   const fullName = text(body?.fullName);
   const city = text(body?.city);

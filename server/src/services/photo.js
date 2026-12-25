@@ -9,21 +9,29 @@ const JPG_START = Buffer.from([0xff, 0xd8, 0xff]);
 const PNG_START = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const startsWith = (buffer, start) => buffer.subarray(0, start.length).equals(start);
 
-// Returns a new square JPG. Drawing it again proves that it is a real picture, and removes
-// anything hidden in the file, such as the place where a phone took the photo.
-export async function preparePhoto(buffer) {
-  const refused = new HttpError(400, 'Choose a JPG or PNG photo');
-  if (!Buffer.isBuffer(buffer)) throw refused;
-  if (!startsWith(buffer, JPG_START) && !startsWith(buffer, PNG_START)) throw refused;
+export const isJpg = (buffer) => startsWith(buffer, JPG_START);
+const isPng = (buffer) => startsWith(buffer, PNG_START);
 
+// Returns a new JPG. Drawing it again proves that it is a real picture, and removes anything
+// hidden in the file, such as the place where a phone took the photo.
+// resize: the options of sharp's resize.
+export async function redrawPicture(buffer, resize) {
   try {
     return await sharp(buffer, { limitInputPixels: MAX_PIXELS, failOn: 'error' })
       .rotate() // phones store the direction separately
-      .resize(SIZE, SIZE, { fit: 'cover' })
+      .resize(resize)
       .flatten({ background: '#ffffff' })
       .jpeg({ quality: 85 })
       .toBuffer();
   } catch {
-    throw new HttpError(400, 'This photo could not be read. Please choose another one.');
+    throw new HttpError(400, 'This picture could not be read. Please choose another one.');
   }
+}
+
+// Returns a small square JPG for a profile.
+export async function preparePhoto(buffer) {
+  if (!Buffer.isBuffer(buffer) || !(isJpg(buffer) || isPng(buffer))) {
+    throw new HttpError(400, 'Choose a JPG or PNG photo');
+  }
+  return redrawPicture(buffer, { width: SIZE, height: SIZE, fit: 'cover' });
 }

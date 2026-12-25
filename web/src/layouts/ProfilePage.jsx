@@ -6,10 +6,11 @@ import PhotoPicker from '../components/PhotoPicker.jsx';
 export const PROFILE_FORM_ID = 'profile-form';
 
 // The frame of every role's profile page: title, buttons, messages and the card with the photo.
-// profile: the result of useProfile. summary: a function that returns the text under the name.
+// profile: the result of useProfile. tabs: optional, for a role with more than one page.
+// summary: a function that returns the text under the name. Without it there is no photo card.
 // footer: an optional function for what comes under the photo button.
 // children: a function too, because there is nothing to show before the profile is loaded.
-export default function ProfilePage({ title, text, profile, summary, footer, actions, children }) {
+export default function ProfilePage({ title, text, profile, summary, footer, actions, tabs, children }) {
   const { saved, message, notice, saving, load, changePhoto } = profile;
 
   if (!saved) {
@@ -47,6 +48,8 @@ export default function ProfilePage({ title, text, profile, summary, footer, act
         </div>
       </div>
 
+      {tabs}
+
       {message && (
         <p className="form-error" role="alert">
           {message}
@@ -56,16 +59,20 @@ export default function ProfilePage({ title, text, profile, summary, footer, act
         {notice}
       </p>
 
-      <div className="profile-layout">
-        <Card className="profile-summary">
-          <PhotoPicker name={saved.fullName} photoUrl={saved.photoUrl} onChange={changePhoto}>
-            <h2>{saved.fullName}</h2>
-            {summary(saved)}
-          </PhotoPicker>
-          {footer?.(saved)}
-        </Card>
-        <div className="stack">{children()}</div>
-      </div>
+      {summary ? (
+        <div className="profile-layout">
+          <Card className="profile-summary">
+            <PhotoPicker name={saved.fullName} photoUrl={saved.photoUrl} onChange={changePhoto}>
+              <h2>{saved.fullName}</h2>
+              {summary(saved)}
+            </PhotoPicker>
+            {footer?.(saved)}
+          </Card>
+          <div className="stack">{children()}</div>
+        </div>
+      ) : (
+        children()
+      )}
     </>
   );
 }

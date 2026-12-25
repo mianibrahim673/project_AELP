@@ -6,7 +6,7 @@ import TagList from './TagList.jsx';
 
 // Adds and removes short texts such as skills. It saves nothing itself: onChange gets the new list.
 // suggestion: an optional tag the user can add with one click. It is never added on its own.
-export default function TagEditor({ label, tags, onChange, tone, placeholder, suggestion, error }) {
+export default function TagEditor({ label, tags, onChange, tone, placeholder, suggestion, buttonText = 'Add', error }) {
   const [value, setValue] = useState('');
   const [problem, setProblem] = useState('');
 
@@ -51,7 +51,7 @@ export default function TagEditor({ label, tags, onChange, tone, placeholder, su
               {...control}
             />
             <Button variant="secondary" onClick={() => add(value)}>
-              Add
+              {buttonText}
             </Button>
           </div>
         )}

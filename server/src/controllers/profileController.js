@@ -1,24 +1,51 @@
 import ClientProfile from '../models/ClientProfile.js';
 import InstructorProfile from '../models/InstructorProfile.js';
+import Proof from '../models/Proof.js';
 import StudentProfile from '../models/StudentProfile.js';
 import User from '../models/User.js';
 import { preparePhoto } from '../services/photo.js';
 import { storage } from '../services/storage.js';
-import { parseClientProfile, parseInstructorProfile, parseStudentProfile } from '../validators/profile.js';
+import {
+  parseClientProfile,
+  parseInstructorBackground,
+  parseInstructorProfile,
+  parseStudentProfile,
+} from '../validators/profile.js';
+import { deleteOtherProofs } from './proofController.js';
 
 // The user is always req.user, never an id from the request, so nobody can reach another profile.
 
 // The part of a profile that every role shares.
 const sharedPart = (user) => ({ fullName: user.fullName, photoUrl: storage.url(user.photo) });
 
-const instructorView = (user, profile) => ({
-  ...sharedPart(user),
-  headline: profile?.headline ?? '',
-  bio: profile?.bio ?? '',
-  language: profile?.language ?? '',
-  website: profile?.website ?? '',
-  verified: profile?.verified ?? false,
-});
+async function instructorView(user, profile) {
+  const proofs = await Proof.find({ user: user._id });
+  // pdf, jpg, or null when there is no file.
+  const proofOf = (id) => proofs.find(({ qualification }) => qualification.equals(id))?.type ?? null;
+
+  return {
+    ...sharedPart(user),
+    headline: profile?.headline ?? '',
+    bio: profile?.bio ?? '',
+    language: profile?.language ?? '',
+    website: profile?.website ?? '',
+    verified: profile?.verified ?? false,
+    qualifications: (profile?.qualifications ?? []).map(({ id, title, institution, year }) => ({
+      id,
+      title,
+      institution,
+      year,
+      proof: proofOf(id),
+    })),
+    experience: (profile?.experience ?? []).map(({ id, role, startYear, endYear }) => ({
+      id,
+      role,
+      startYear,
+      endYear,
+    })),
+    skills: profile?.skills ?? [],
+  };
+}
 
 const clientView = (user, profile) => ({
   ...sharedPart(user),
@@ -47,7 +74,7 @@ const studentView = (user, profile) => ({
 const profileHandlers = (Model, parse, view) => ({
   async get(req, res) {
     const profile = await Model.findOne({ user: req.user._id });
-    res.json({ profile: view(req.user, profile) });
+    res.json({ profile: await view(req.user, profile) });
   },
 
   async save(req, res) {
@@ -66,13 +93,33 @@ const profileHandlers = (Model, parse, view) => ({
     );
     const user = await User.findByIdAndUpdate(req.user._id, { $set: { fullName } }, { returnDocument: 'after' });
 
-    res.json({ profile: view(user, profile) });
+    res.json({ profile: await view(user, profile) });
   },
 });
 
 export const instructorProfile = profileHandlers(InstructorProfile, parseInstructorProfile, instructorView);
 export const studentProfile = profileHandlers(StudentProfile, parseStudentProfile, studentView);
 export const clientProfile = profileHandlers(ClientProfile, parseClientProfile, clientView);
+
+// The second tab of the instructor's page.
+export async function saveInstructorBackground(req, res) {
+  const { qualifications, experience, skills } = parseInstructorBackground(req.body);
+
+  // A qualification keeps its id only when this user already has it, so its proof stays with it.
+  // Any other id is dropped, and the database gives the entry a new one.
+  const before = await InstructorProfile.findOne({ user: req.user._id });
+  const ownIds = new Set(before?.qualifications.map(({ id }) => id));
+  const list = qualifications.map(({ id, ...item }) => (ownIds.delete(id) ? { ...item, _id: id } : item));
+
+  const profile = await InstructorProfile.findOneAndUpdate(
+    { user: req.user._id },
+    { $set: { qualifications: list, experience, skills } },
+    { upsert: true, returnDocument: 'after', runValidators: true },
+  );
+  await deleteOtherProofs(req.user, profile.qualifications);
+
+  res.json({ profile: await instructorView(req.user, profile) });
+}
 
 export async function savePhoto(req, res) {
   const photo = await storage.save(await preparePhoto(req.body), 'jpg');

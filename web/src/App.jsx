@@ -19,7 +19,11 @@ import StudentProfile from './pages/StudentProfile.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
 
 // The page behind "Settings" in the dashboard of each role.
-const PROFILE_PAGES = { student: StudentProfile, client: ClientProfile, instructor: InstructorProfile };
+const PROFILE_PAGES = {
+  student: { path: 'settings', Page: StudentProfile },
+  client: { path: 'settings', Page: ClientProfile },
+  instructor: { path: 'settings/:tab?', Page: InstructorProfile },
+};
 
 export default function App() {
   return (
@@ -40,12 +44,12 @@ export default function App() {
 
       {/* /student, /freelancer, /client and /instructor */}
       {ROLES.map((role) => {
-        const ProfilePage = PROFILE_PAGES[role.value];
+        const profile = PROFILE_PAGES[role.value];
         return (
           <Route key={role.value} element={<ProtectedRoute role={role.value} />}>
             <Route path={rolePath(role.value)} element={<RoleLayout role={role} />}>
               <Route index element={<RoleHome role={role} />} />
-              {ProfilePage && <Route path="settings" element={<ProfilePage />} />}
+              {profile && <Route path={profile.path} element={<profile.Page />} />}
             </Route>
           </Route>
         );

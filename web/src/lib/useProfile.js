@@ -4,7 +4,8 @@ import { api, errorMessage } from './api.js';
 
 // Loads and saves the logged-in user's profile for one role. Give the result to ProfilePage.
 // fields: the names of the form fields that are sent to the server.
-export function useProfile(role, fields) {
+// savePath: where to send them, when a role saves its profile in parts.
+export function useProfile(role, fields, savePath = role) {
   const { updateUser } = useAuth();
   // form: what the form shows now. saved: what the server has. Both are null until loaded.
   const [form, setForm] = useState(null);
@@ -42,11 +43,14 @@ export function useProfile(role, fields) {
     onChange: (event) => change(name, event.target.value),
   });
 
-  // The photo is already saved. The rest of the form stays as it is.
-  function changePhoto(photoUrl) {
-    setForm((current) => ({ ...current, photoUrl }));
-    setSaved((current) => ({ ...current, photoUrl }));
+  // For something the server has saved already, such as an uploaded file. The rest of the form
+  // stays as it is. update: gets a profile and returns the changed one.
+  function changeSaved(update) {
+    setForm(update);
+    setSaved(update);
   }
+
+  const changePhoto = (photoUrl) => changeSaved((current) => ({ ...current, photoUrl }));
 
   async function save(event) {
     event.preventDefault();
@@ -56,7 +60,7 @@ export function useProfile(role, fields) {
     setSaving(true);
     try {
       const body = Object.fromEntries(fields.map((name) => [name, form[name]]));
-      const { profile } = await api(`/profile/${role}`, { method: 'PUT', body });
+      const { profile } = await api(`/profile/${savePath}`, { method: 'PUT', body });
       setForm(profile);
       setSaved(profile);
       updateUser({ fullName: profile.fullName });
@@ -69,5 +73,5 @@ export function useProfile(role, fields) {
     }
   }
 
-  return { form, saved, errors, message, notice, saving, load, field, change, changePhoto, save };
+  return { form, saved, errors, message, notice, saving, load, field, change, changeSaved, changePhoto, save };
 }

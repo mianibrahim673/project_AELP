@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, beforeEach, describe, test } from 'node:test';
@@ -11,6 +11,7 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import ClientProfile from '../src/models/ClientProfile.js';
 import InstructorProfile from '../src/models/InstructorProfile.js';
+import Proof from '../src/models/Proof.js';
 import StudentProfile from '../src/models/StudentProfile.js';
 import User from '../src/models/User.js';
 
@@ -25,11 +26,12 @@ const form = (changes = {}) => ({
 });
 
 // The collections with the details of each role.
-const PROFILES = [InstructorProfile, ClientProfile, StudentProfile];
+const PROFILES = [InstructorProfile, ClientProfile, StudentProfile, Proof];
 
 let database;
 let app;
 let uploads;
+let proofs;
 let count = 0;
 
 // Returns a new user together with the cookie that logs them in.
@@ -60,22 +62,26 @@ const picture = (format = 'png') =>
 before(async () => {
   process.env.JWT_SECRET = SECRET;
   uploads = await mkdtemp(path.join(tmpdir(), 'aelp-uploads-'));
+  proofs = `${uploads}-private`;
+  await mkdir(proofs);
   process.env.UPLOADS_DIR = uploads;
   database = await MongoMemoryServer.create();
   await mongoose.connect(database.getUri());
   await Promise.all([User, ...PROFILES].map((model) => model.init()));
-  app = createApp({ photoLimit: 1000 });
+  app = createApp({ photoLimit: 1000, proofLimit: 1000 });
 });
 
 after(async () => {
   await mongoose.disconnect();
   await database?.stop();
-  if (uploads) await rm(uploads, { recursive: true, force: true });
+  for (const folder of [uploads, proofs]) if (folder) await rm(folder, { recursive: true, force: true });
 });
 
 beforeEach(async () => {
   await Promise.all([User, ...PROFILES].map((model) => model.deleteMany({})));
-  for (const name of await readdir(uploads)) await rm(path.join(uploads, name));
+  for (const folder of [uploads, proofs]) {
+    for (const name of await readdir(folder)) await rm(path.join(folder, name));
+  }
 });
 
 describe('instructor profile', () => {
@@ -91,6 +97,9 @@ describe('instructor profile', () => {
       language: '',
       website: '',
       verified: false,
+      qualifications: [],
+      experience: [],
+      skills: [],
     });
   });
 
@@ -196,6 +205,275 @@ describe('instructor profile', () => {
       assert.equal(await InstructorProfile.countDocuments(), 0);
     });
   }
+});
+
+describe('instructor background', () => {
+  const YEAR = new Date().getFullYear();
+  const degree = { title: 'BS Computer Science', institution: 'University of the Punjab', year: 2018 };
+  const diploma = { title: 'Teaching diploma', institution: 'Open University', year: 2020 };
+  const background = (changes = {}) => ({
+    qualifications: [degree, diploma],
+    experience: [{ role: 'Frontend developer', startYear: 2019, endYear: null }],
+    skills: ['React', 'CSS'],
+    ...changes,
+  });
+  const saveBackground = (cookie, changes) =>
+    send('put', '/instructor/background', cookie).send(background(changes));
+  const proofUrl = (id) => `/instructor/qualifications/${id}/proof`;
+  const uploadProof = (cookie, id, file = pdf, type = 'application/pdf', client) =>
+    send('put', proofUrl(id), cookie, client).set('Content-Type', type).send(file);
+  const openProof = (cookie, id) => send('get', proofUrl(id), cookie).buffer(true);
+  const pdf = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
+
+  // An instructor with saved qualifications. ids: the ids of those.
+  async function addInstructor() {
+    const added = await addUser();
+    const { profile } = (await saveBackground(added.cookie)).body;
+    return { ...added, ids: profile.qualifications.map(({ id }) => id) };
+  }
+
+  test('is saved before and apart from the rest of the profile', async () => {
+    const { cookie } = await addUser();
+    const response = await saveBackground(cookie);
+    assert.equal(response.status, 200);
+
+    const { profile } = response.body;
+    assert.deepEqual(
+      profile.qualifications.map(({ id, ...item }) => item),
+      [{ ...degree, proof: null }, { ...diploma, proof: null }],
+    );
+    assert.equal(profile.experience[0].endYear, null);
+    assert.deepEqual(profile.skills, ['React', 'CSS']);
+    assert.equal(profile.headline, '');
+
+    await save(cookie);
+    const after = (await read(cookie)).body.profile;
+    assert.equal(after.headline, 'Frontend instructor');
+    assert.deepEqual(after.qualifications, profile.qualifications);
+    assert.equal(await InstructorProfile.countDocuments(), 1);
+  });
+
+  test('can be changed and emptied', async () => {
+    const { cookie, ids } = await addInstructor();
+    const changed = await saveBackground(cookie, {
+      qualifications: [{ ...diploma, id: ids[1], year: 2021 }],
+      experience: [{ role: ' Teacher ', startYear: 2015, endYear: 2015 }],
+    });
+    assert.deepEqual(changed.body.profile.qualifications, [
+      { ...diploma, id: ids[1], year: 2021, proof: null },
+    ]);
+    assert.equal(changed.body.profile.experience[0].role, 'Teacher');
+
+    const emptied = await saveBackground(cookie, { qualifications: [], experience: [], skills: [] });
+    assert.equal(emptied.status, 200);
+    assert.deepEqual(emptied.body.profile.qualifications, []);
+  });
+
+  test('ignores a claimed proof, verified and ids that are not its own', async () => {
+    const other = await addInstructor();
+    await uploadProof(other.cookie, other.ids[0]);
+
+    const { cookie } = await addUser();
+    const claimed = { id: other.ids[0], proof: 'pdf', verified: true };
+    const response = await saveBackground(cookie, {
+      qualifications: [{ ...degree, ...claimed }],
+      verified: true,
+    });
+    assert.equal(response.status, 200);
+    const [item] = response.body.profile.qualifications;
+    assert.notEqual(item.id, other.ids[0]);
+    assert.equal(item.proof, null);
+    assert.equal(response.body.profile.verified, false);
+    assert.equal((await openProof(cookie, item.id)).status, 404);
+  });
+
+  test('gives one id to only one entry', async () => {
+    const { cookie, ids } = await addInstructor();
+    const qualifications = [{ ...degree, id: ids[0] }, { ...diploma, id: ids[0] }];
+    const saved = (await saveBackground(cookie, { qualifications })).body.profile.qualifications;
+    assert.equal(saved[0].id, ids[0]);
+    assert.notEqual(saved[1].id, ids[0]);
+  });
+
+  const numbered = (length, item) => Array.from({ length }, (_, index) => ({ ...item, ...{ year: 2000 + index } }));
+  const role = (startYear, endYear) => [{ role: 'Teacher', startYear, endYear }];
+  const wrong = {
+    qualifications: [
+      undefined,
+      null,
+      'BS',
+      { 0: degree },
+      ['BS'],
+      [null],
+      [{ ...degree, title: 'B' }],
+      [{ ...degree, title: { $ne: null } }],
+      [{ ...degree, title: 'x'.repeat(101) }],
+      [{ ...degree, institution: '' }],
+      [{ ...degree, year: '2018' }],
+      [{ ...degree, year: 2018.5 }],
+      [{ ...degree, year: 1949 }],
+      [{ ...degree, year: YEAR + 1 }],
+      [degree, { ...degree, title: 'bs computer SCIENCE' }],
+      numbered(11, degree),
+    ],
+    experience: [
+      undefined,
+      role(undefined, null),
+      role(2019, 2018),
+      role(2019, YEAR + 1),
+      role(YEAR + 1, null),
+      role(2019, 'present'),
+      [{ role: '', startYear: 2019, endYear: null }],
+      [...role(2019, null), ...role(2019, null)],
+    ],
+    skills: [undefined, 'React', ['React', 'react'], ['x'], ['x'.repeat(41)]],
+  };
+  for (const [field, values] of Object.entries(wrong)) {
+    test(`refuses wrong ${field} and saves nothing`, async () => {
+      const { cookie } = await addUser();
+      for (const value of values) {
+        const response = await saveBackground(cookie, { [field]: value });
+        assert.equal(response.status, 400, JSON.stringify(value));
+        assert.deepEqual(Object.keys(response.body.fields), [field], JSON.stringify(value));
+      }
+      assert.equal(await InstructorProfile.countDocuments(), 0);
+    });
+  }
+
+  test('is refused without login and for other roles', async () => {
+    const { ids } = await addInstructor();
+    const { cookie } = await addUser({ roles: ['student', 'client', 'freelancer'] });
+    for (const [who, status] of [[undefined, 401], [cookie, 403]]) {
+      assert.equal((await saveBackground(who)).status, status);
+      assert.equal((await uploadProof(who, ids[0])).status, status);
+      assert.equal((await openProof(who, ids[0])).status, status);
+      assert.equal((await send('delete', proofUrl(ids[0]), who)).status, status);
+    }
+    assert.deepEqual(await readdir(proofs), []);
+  });
+
+  describe('proof', () => {
+    test('is a PDF that its owner can download, with safe headers', async () => {
+      const { cookie, ids } = await addInstructor();
+      const response = await uploadProof(cookie, ids[0]);
+      assert.equal(response.status, 200);
+      assert.deepEqual(response.body, { proof: 'pdf' });
+
+      const { profile } = (await read(cookie)).body;
+      assert.deepEqual(profile.qualifications.map(({ proof }) => proof), ['pdf', null]);
+
+      const file = await openProof(cookie, ids[0]);
+      assert.equal(file.status, 200);
+      assert.deepEqual(file.body, pdf);
+      assert.equal(file.headers['content-type'], 'application/pdf');
+      assert.equal(file.headers['content-disposition'], 'attachment; filename="proof.pdf"');
+      assert.equal(file.headers['x-content-type-options'], 'nosniff');
+      assert.equal(file.headers['cache-control'], 'private, no-store');
+    });
+
+    test('can be a JPG, which keeps its shape and loses hidden data', async () => {
+      const { cookie, ids } = await addInstructor();
+      const original = await picture('jpeg').withExif({ IFD0: { Artist: 'Secret place' } }).toBuffer();
+      assert.deepEqual((await uploadProof(cookie, ids[0], original, 'image/jpeg')).body, { proof: 'jpg' });
+
+      const file = await openProof(cookie, ids[0]);
+      assert.equal(file.headers['content-type'], 'image/jpeg');
+      const { width, height, exif } = await sharp(file.body).metadata();
+      assert.deepEqual([width, height, exif], [900, 600, undefined]);
+    });
+
+    test('is closed to every other instructor and has no public address', async () => {
+      const owner = await addInstructor();
+      await uploadProof(owner.cookie, owner.ids[0]);
+      const other = await addInstructor();
+
+      assert.equal((await openProof(other.cookie, owner.ids[0])).status, 404);
+      assert.equal((await uploadProof(other.cookie, owner.ids[0])).status, 404);
+      await send('delete', proofUrl(owner.ids[0]), other.cookie);
+
+      const [name] = await readdir(proofs);
+      for (const url of [name, `..%2F${path.basename(proofs)}%2F${name}`, `../${path.basename(proofs)}/${name}`]) {
+        assert.equal((await request(app).get(`/api/files/${url}`)).status >= 400, true, url);
+      }
+      assert.doesNotMatch((await read(owner.cookie)).text, new RegExp(name));
+      assert.equal((await openProof(owner.cookie, owner.ids[0])).status, 200);
+    });
+
+    test('is replaced and removed together with its file', async () => {
+      const { cookie, ids } = await addInstructor();
+      await uploadProof(cookie, ids[0]);
+      const [first] = await readdir(proofs);
+      await uploadProof(cookie, ids[0], await picture('jpeg').toBuffer(), 'image/jpeg');
+      const files = await readdir(proofs);
+      assert.equal(files.length, 1);
+      assert.notEqual(files[0], first);
+
+      assert.deepEqual((await send('delete', proofUrl(ids[0]), cookie)).body, { proof: null });
+      assert.deepEqual(await readdir(proofs), []);
+      assert.equal((await openProof(cookie, ids[0])).status, 404);
+    });
+
+    test('stays when its qualification is edited and goes when it is removed', async () => {
+      const { cookie, ids } = await addInstructor();
+      await uploadProof(cookie, ids[0]);
+      await uploadProof(cookie, ids[1]);
+
+      const kept = { ...diploma, id: ids[1], title: 'Another title' };
+      const response = await saveBackground(cookie, { qualifications: [kept] });
+      assert.equal(response.body.profile.qualifications[0].proof, 'pdf');
+      assert.equal((await openProof(cookie, ids[0])).status, 404);
+      assert.equal((await openProof(cookie, ids[1])).status, 200);
+      assert.equal((await readdir(proofs)).length, 1);
+      assert.equal(await Proof.countDocuments(), 1);
+    });
+
+    test('leaves one file when two uploads arrive together', async () => {
+      const { cookie, ids } = await addInstructor();
+      const answers = await Promise.all([uploadProof(cookie, ids[0]), uploadProof(cookie, ids[0])]);
+      assert.deepEqual(answers.map(({ status }) => status), [200, 200]);
+      assert.deepEqual(await readdir(proofs), [(await Proof.findOne()).file]);
+    });
+
+    test('refuses other content, also with a false type', async () => {
+      const { cookie, ids } = await addInstructor();
+      const files = {
+        text: Buffer.from('not a certificate'),
+        html: Buffer.from('<script>alert(1)</script>%PDF-1.4 %%EOF'),
+        cutPdf: Buffer.from('%PDF-1.4\n1 0 obj'),
+        png: await picture('png').toBuffer(),
+        brokenJpg: Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.from('junk')]),
+        empty: Buffer.alloc(0),
+      };
+      for (const [name, file] of Object.entries(files)) {
+        assert.equal((await uploadProof(cookie, ids[0], file)).status, 400, name);
+      }
+      assert.equal((await uploadProof(cookie, ids[0], files.png, 'image/png')).status, 400);
+      assert.deepEqual(await readdir(proofs), []);
+    });
+
+    test('refuses a file over 5 MB', async () => {
+      const { cookie, ids } = await addInstructor();
+      const response = await uploadProof(cookie, ids[0], Buffer.alloc(5 * 1024 * 1024 + 1, 1));
+      assert.equal(response.status, 413);
+      assert.match(response.body.message, /5 MB/);
+    });
+
+    test('needs a saved qualification', async () => {
+      const { cookie } = await addInstructor();
+      for (const id of ['unknown', String(new mongoose.Types.ObjectId())]) {
+        assert.equal((await uploadProof(cookie, id)).status, 404, id);
+        assert.equal((await openProof(cookie, id)).status, 404, id);
+      }
+      assert.deepEqual(await readdir(proofs), []);
+    });
+
+    test('has a limit on the number of uploads', async () => {
+      const { cookie, ids } = await addInstructor();
+      const limited = request(createApp({ proofLimit: 1 }));
+      assert.equal((await uploadProof(cookie, ids[0], pdf, 'application/pdf', limited)).status, 200);
+      assert.equal((await uploadProof(cookie, ids[0], pdf, 'application/pdf', limited)).status, 429);
+    });
+  });
 });
 
 describe('client profile', () => {
