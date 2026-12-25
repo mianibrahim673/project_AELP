@@ -4,6 +4,7 @@ import { prepareCover } from '../services/photo.js';
 import { storage } from '../services/storage.js';
 import { HttpError } from '../utils/httpError.js';
 import { parsePortfolioItem } from '../validators/profile.js';
+import { coverHandlers } from './coverHandlers.js';
 
 const MAX_ITEMS = 12;
 const notFound = () => new HttpError(404, 'Project not found');
@@ -56,28 +57,10 @@ export async function deletePortfolioItem(req, res) {
   res.json({ deleted: true });
 }
 
-// Sets the cover, or removes it with null, and deletes the old file.
-async function replaceCover(own, cover) {
-  const before = await PortfolioItem.findOneAndUpdate(own, { $set: { cover } }, { returnDocument: 'before' });
-  if (!before) throw notFound();
-  if (before.cover) await storage.discard(before.cover);
-}
-
-export async function saveCover(req, res) {
-  const own = ownItem(req);
-  if (!(await PortfolioItem.exists(own))) throw notFound();
-
-  const cover = await storage.save(await prepareCover(req.body), 'jpg');
-  try {
-    await replaceCover(own, cover);
-  } catch (error) {
-    await storage.discard(cover);
-    throw error;
-  }
-  res.json({ coverUrl: storage.url(cover) });
-}
-
-export async function deleteCover(req, res) {
-  await replaceCover(ownItem(req), null);
-  res.json({ coverUrl: null });
-}
+export const { save: saveCover, remove: deleteCover } = coverHandlers({
+  Model: PortfolioItem,
+  findOwn: ownItem,
+  prepare: prepareCover,
+  notFound,
+  view: ({ cover }) => ({ coverUrl: storage.url(cover) }),
+});

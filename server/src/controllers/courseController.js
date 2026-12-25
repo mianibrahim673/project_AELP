@@ -1,19 +1,29 @@
 import mongoose from 'mongoose';
 import Category from '../models/Category.js';
 import Course from '../models/Course.js';
+import { missingParts } from '../services/courseReadiness.js';
+import { prepareCourseCover } from '../services/photo.js';
+import { storage } from '../services/storage.js';
 import { HttpError } from '../utils/httpError.js';
 import { parseCourse } from '../validators/course.js';
+import { coverHandlers } from './coverHandlers.js';
 
 const notFound = () => new HttpError(404, 'Course not found');
 const WITH_CATEGORY = { path: 'category', select: 'name' };
 
-const courseView = ({ id, title, category, level, status, updatedAt }) => ({
-  id,
-  title,
-  category: category && { id: category.id, name: category.name },
-  level,
-  status,
-  updatedAt,
+// What changes together with the cover.
+const coverView = (course) => ({ coverUrl: storage.url(course.cover), missing: missingParts(course) });
+
+const courseView = (course) => ({
+  id: course.id,
+  title: course.title,
+  description: course.description,
+  category: course.category && { id: course.category.id, name: course.category.name },
+  level: course.level,
+  outcomes: course.outcomes,
+  status: course.status,
+  updatedAt: course.updatedAt,
+  ...coverView(course),
   // Nobody can enroll, rate or set a price yet. The stories that add these fill them in here.
   students: 0,
   rating: null,
@@ -74,6 +84,18 @@ export async function changeCourse(req, res) {
 
 export async function deleteCourse(req, res) {
   const own = ownCourse(req);
-  if (await Course.findOneAndDelete({ ...own, status: 'draft' })) return res.json({ deleted: true });
-  throw (await Course.exists(own)) ? new HttpError(409, 'Only a draft can be deleted') : notFound();
+  const course = await Course.findOneAndDelete({ ...own, status: 'draft' });
+  if (!course) {
+    throw (await Course.exists(own)) ? new HttpError(409, 'Only a draft can be deleted') : notFound();
+  }
+  if (course.cover) await storage.discard(course.cover);
+  res.json({ deleted: true });
 }
+
+export const { save: saveCourseCover, remove: deleteCourseCover } = coverHandlers({
+  Model: Course,
+  findOwn: ownCourse,
+  prepare: prepareCourseCover,
+  notFound,
+  view: coverView,
+});

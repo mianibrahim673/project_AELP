@@ -1,25 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
+import CourseCover from '../components/CourseCover.jsx';
 import Field from '../components/Field.jsx';
 import LoadState from '../components/LoadState.jsx';
 import Modal from '../components/Modal.jsx';
+import OutcomesEditor from '../components/OutcomesEditor.jsx';
 import Select from '../components/Select.jsx';
 import StepBar from '../components/StepBar.jsx';
+import TextArea from '../components/TextArea.jsx';
 import { COURSE_STEPS, LEVELS } from '../config/courses.js';
 import { api, errorMessage } from '../lib/api.js';
-import { useLeaveWarning } from '../lib/useLeaveWarning.js';
+import { useLeaveWarning } from '../lib/useLeaveWarning.jsx';
 
 const PAGE = '/instructor/courses';
 const FORM_ID = 'course-form';
+const MAX_DESCRIPTION = 3000;
 const LEVEL_OPTIONS = LEVELS.map((level) => ({ value: level, label: level }));
 
 const toForm = (course) => ({
   title: course?.title ?? '',
+  description: course?.description ?? '',
   category: course?.category?.id ?? '',
   level: course?.level ?? '',
+  // Two empty fields to start with.
+  outcomes: course?.outcomes.length > 0 ? course.outcomes : ['', ''],
 });
+
+// What is sent to the server: the form without empty outcomes.
+const toBody = (form) => ({ ...form, outcomes: form.outcomes.filter((outcome) => outcome.trim()) });
 
 // The choices for the category. A child is shown after its parent, as "Development: Web".
 // current: the saved category. It stays a choice after an admin has hidden it.
@@ -37,7 +47,6 @@ function categoryOptions(categories, current) {
 // Step 1 of a course. The address ends in "new" or in the id of a saved course.
 export default function CourseEditor() {
   const { id } = useParams();
-  const navigate = useNavigate();
   // null until loaded.
   const [categories, setCategories] = useState(null);
   // What the server has, or null for a course that is not saved yet.
@@ -51,9 +60,8 @@ export default function CourseEditor() {
   // The id that the page shows already, so saving a new course does not load it again.
   const loadedId = useRef(null);
 
-  const saved = toForm(course);
-  const unsaved = Object.keys(saved).some((name) => form[name] !== saved[name]);
-  useLeaveWarning(unsaved);
+  const unsaved = JSON.stringify(toBody(form)) !== JSON.stringify(toBody(toForm(course)));
+  const { dialog: leaveDialog, leave } = useLeaveWarning(unsaved);
 
   function show(loaded) {
     setCourse(loaded);
@@ -76,18 +84,23 @@ export default function CourseEditor() {
     if (loadedId.current !== id) load();
   }, [id, load]);
 
+  function change(name, value) {
+    setForm((current) => ({ ...current, [name]: value }));
+    setNotice('');
+  }
+
   const field = (name) => ({
     name,
     value: form[name],
     error: errors[name],
-    onChange: (event) => {
-      setForm((current) => ({ ...current, [name]: event.target.value }));
-      setNotice('');
-    },
+    onChange: (event) => change(name, event.target.value),
   });
 
   async function save(event) {
     event.preventDefault();
+    const body = toBody(form);
+    // Without the empty fields, a message such as "Outcome 2" from the server fits what is shown.
+    if (body.outcomes.length > 0) change('outcomes', body.outcomes);
     setErrors({});
     setMessage('');
     setNotice('');
@@ -95,13 +108,13 @@ export default function CourseEditor() {
     try {
       const result = await api(course ? `${PAGE}/${course.id}` : PAGE, {
         method: course ? 'PUT' : 'POST',
-        body: form,
+        body,
       });
       show(result.course);
       setNotice('Your draft is saved');
       if (!course) {
         loadedId.current = result.course.id;
-        navigate(`${PAGE}/${result.course.id}`, { replace: true });
+        leave(`${PAGE}/${result.course.id}`);
       }
     } catch (error) {
       setErrors(error.fields ?? {});
@@ -116,7 +129,7 @@ export default function CourseEditor() {
     setBusy(true);
     try {
       await api(`${PAGE}/${course.id}`, { method: 'DELETE' });
-      navigate(PAGE, { replace: true });
+      leave(PAGE);
     } catch (error) {
       setMessage(errorMessage(error));
       setDeleting(false);
@@ -172,38 +185,73 @@ export default function CourseEditor() {
       </p>
       {unsaved && <p className="muted small">You have changes that are not saved.</p>}
 
-      <Card title="Course information">
-        {options.length === 0 && (
-          <p className="form-error" role="alert">
-            There are no categories yet. An admin must add one before you can create a course.
-          </p>
-        )}
-        <form id={FORM_ID} onSubmit={save} className="form-grid">
-          <div className="form-wide">
-            <Field
-              label="Course title"
-              placeholder="TypeScript basics"
+      <div className="side-layout">
+        <Card title="Course information">
+          {options.length === 0 && (
+            <p className="form-error" role="alert">
+              There are no categories yet. An admin must add one before you can create a course.
+            </p>
+          )}
+          <form id={FORM_ID} onSubmit={save} className="form-grid">
+            <div className="form-wide">
+              <Field
+                label="Course title"
+                placeholder="TypeScript basics"
+                required
+                minLength={3}
+                maxLength={100}
+                {...field('title')}
+              />
+              <TextArea
+                label="Description"
+                rows={6}
+                maxLength={MAX_DESCRIPTION}
+                hint={`Up to ${MAX_DESCRIPTION} characters. ${form.description.length} used.`}
+                {...field('description')}
+              />
+            </div>
+            <Select
+              label="Category"
+              options={options}
+              placeholder="Choose a category"
               required
-              minLength={3}
-              maxLength={100}
-              {...field('title')}
+              {...field('category')}
             />
-          </div>
-          <Select
-            label="Category"
-            options={options}
-            placeholder="Choose a category"
-            required
-            {...field('category')}
+            <Select label="Level" options={LEVEL_OPTIONS} placeholder="Choose a level" required {...field('level')} />
+            <div className="form-wide">
+              <OutcomesEditor
+                outcomes={form.outcomes}
+                onChange={(outcomes) => change('outcomes', outcomes)}
+                error={errors.outcomes}
+              />
+            </div>
+          </form>
+          {course?.status === 'draft' && (
+            <Button variant="text" disabled={busy} onClick={() => setDeleting(true)}>
+              Delete draft
+            </Button>
+          )}
+        </Card>
+
+        <div className="stack">
+          <CourseCover
+            course={course}
+            onChange={(changes) => setCourse((current) => ({ ...current, ...changes }))}
           />
-          <Select label="Level" options={LEVEL_OPTIONS} placeholder="Choose a level" required {...field('level')} />
-        </form>
-        {course?.status === 'draft' && (
-          <Button variant="text" disabled={busy} onClick={() => setDeleting(true)}>
-            Delete draft
-          </Button>
-        )}
-      </Card>
+          {course?.missing.length > 0 && (
+            <Card title="Still needed">
+              <p className="muted">You can save a draft without these. The course needs them before you can submit it.</p>
+              <ul className="needed-list">
+                {course.missing.map((part) => (
+                  <li key={part}>{part}</li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </div>
+      </div>
+
+      {leaveDialog}
 
       {deleting && (
         <Modal title="Delete this draft?" onClose={() => setDeleting(false)}>

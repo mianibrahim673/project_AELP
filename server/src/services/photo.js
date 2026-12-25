@@ -39,3 +39,6 @@ export const preparePhoto = (buffer) => prepare(buffer, 512, 512);
 
 // A wide JPG for the cover of a project.
 export const prepareCover = (buffer) => prepare(buffer, 960, 540);
+
+// The same shape, but larger, for the cover of a course.
+export const prepareCourseCover = (buffer) => prepare(buffer, 1280, 720);

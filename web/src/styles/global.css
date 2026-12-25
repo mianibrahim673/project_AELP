@@ -650,7 +650,7 @@ textarea.control {
   gap: 20px;
 }
 
-.category-layout {
+.side-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
   align-items: start;
@@ -690,6 +690,65 @@ textarea.control {
 
 .table-note {
   display: block;
+}
+
+.course-cell {
+  min-width: 240px;
+}
+
+.course-cell .cover {
+  display: inline-block;
+  width: 64px;
+  margin-right: 12px;
+  border-radius: 6px;
+  vertical-align: middle;
+}
+
+.course-cover {
+  margin-bottom: 16px;
+  border-radius: var(--radius-control);
+}
+
+.needed-list {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.outcomes {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.outcomes legend {
+  padding: 0;
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.outcomes ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outcomes li {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.outcomes .field {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.outcomes .field-error {
+  margin-bottom: 12px;
 }
 
 .chips {
@@ -1076,7 +1135,7 @@ textarea.control {
 @media (max-width: 960px) {
   .profile-layout,
   .background-layout,
-  .category-layout,
+  .side-layout,
   .work-layout {
     grid-template-columns: minmax(0, 1fr);
   }

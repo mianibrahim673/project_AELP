@@ -3,16 +3,22 @@ import {
   addCourse,
   changeCourse,
   deleteCourse,
+  deleteCourseCover,
   listCourses,
   openCourse,
+  saveCourseCover,
 } from '../controllers/courseController.js';
+import { limitRequests } from '../middleware/limitRequests.js';
+import { readUpload } from '../middleware/readUpload.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireDatabase } from '../middleware/requireDatabase.js';
 import { requireRole } from '../middleware/requireRole.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
+const readCover = readUpload({ types: ['image/jpeg', 'image/png'], megabytes: 5 });
+
 // An instructor's own courses.
-export function createCourseRouter() {
+export function createCourseRouter({ courseCoverLimit = 30 } = {}) {
   const router = Router();
   router.use(requireDatabase, requireAuth, requireRole('instructor'));
 
@@ -22,6 +28,10 @@ export function createCourseRouter() {
     .get(asyncHandler(openCourse))
     .put(asyncHandler(changeCourse))
     .delete(asyncHandler(deleteCourse));
+  router
+    .route('/:id/cover')
+    .put(limitRequests(courseCoverLimit), readCover, asyncHandler(saveCourseCover))
+    .delete(asyncHandler(deleteCourseCover));
 
   return router;
 }

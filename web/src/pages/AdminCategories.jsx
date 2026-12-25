@@ -110,7 +110,7 @@ export default function AdminCategories() {
       </p>
 
       {categories ? (
-        <div className="category-layout">
+        <div className="side-layout">
           {categories.length > 0 ? (
             <CategoryTable
               categories={categories}

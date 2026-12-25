@@ -5,7 +5,7 @@ import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
 import LoadState from '../components/LoadState.jsx';
 import { COURSE_STATUSES } from '../config/courses.js';
-import { api, errorMessage } from '../lib/api.js';
+import { api, errorMessage, fileUrl } from '../lib/api.js';
 import { rupees } from '../lib/format.js';
 
 const PAGE = '/instructor/courses';
@@ -25,11 +25,16 @@ function CourseTable({ courses }) {
           </tr>
         </thead>
         <tbody>
-          {courses.map(({ id, title, students, rating, price, status }) => {
+          {courses.map(({ id, title, coverUrl, students, rating, price, status }) => {
             const { label, tone } = COURSE_STATUSES.find(({ value }) => value === status);
             return (
               <tr key={id}>
-                <td>
+                <td className="course-cell">
+                  {coverUrl ? (
+                    <img className="cover" src={fileUrl(coverUrl)} alt="" />
+                  ) : (
+                    <span className="cover" />
+                  )}
                   <Link to={`${PAGE}/${id}`} className="text-link">
                     {title}
                   </Link>

@@ -23,7 +23,7 @@ export function createRoutes(options) {
   router.use('/profile', createProfileRouter(options));
   router.use('/files', storage.router());
   router.use('/admin', createAdminRouter());
-  router.use('/instructor/courses', createCourseRouter());
+  router.use('/instructor/courses', createCourseRouter(options));
   router.get('/categories', requireDatabase, asyncHandler(listVisibleCategories));
 
   // Each story adds its own router here.
