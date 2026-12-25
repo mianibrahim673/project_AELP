@@ -1,4 +1,5 @@
 import ClientProfile from '../models/ClientProfile.js';
+import FreelancerProfile from '../models/FreelancerProfile.js';
 import InstructorProfile from '../models/InstructorProfile.js';
 import Proof from '../models/Proof.js';
 import StudentProfile from '../models/StudentProfile.js';
@@ -7,6 +8,7 @@ import { preparePhoto } from '../services/photo.js';
 import { storage } from '../services/storage.js';
 import {
   parseClientProfile,
+  parseFreelancerProfile,
   parseInstructorBackground,
   parseInstructorProfile,
   parseStudentProfile,
@@ -69,6 +71,16 @@ const studentView = (user, profile) => ({
   learns: profile?.learns ?? [],
 });
 
+const freelancerView = (user, profile) => ({
+  ...sharedPart(user),
+  title: profile?.title ?? '',
+  overview: profile?.overview ?? '',
+  hourlyRate: profile?.hourlyRate ?? null,
+  availability: profile?.availability ?? '',
+  city: profile?.city ?? '',
+  language: profile?.language ?? '',
+});
+
 // The two requests of one role. Model holds the details of that role, parse checks the form and
 // view chooses what is sent back.
 const profileHandlers = (Model, parse, view) => ({
@@ -99,6 +111,7 @@ const profileHandlers = (Model, parse, view) => ({
 
 export const instructorProfile = profileHandlers(InstructorProfile, parseInstructorProfile, instructorView);
 export const studentProfile = profileHandlers(StudentProfile, parseStudentProfile, studentView);
+export const freelancerProfile = profileHandlers(FreelancerProfile, parseFreelancerProfile, freelancerView);
 export const clientProfile = profileHandlers(ClientProfile, parseClientProfile, clientView);
 
 // The second tab of the instructor's page.

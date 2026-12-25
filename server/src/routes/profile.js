@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   clientProfile,
+  freelancerProfile,
   instructorProfile,
   saveInstructorBackground,
   savePhoto,
@@ -15,7 +16,12 @@ import { requireRole } from '../middleware/requireRole.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 // The address of each profile is the role that may use it.
-const PROFILES = { student: studentProfile, instructor: instructorProfile, client: clientProfile };
+const PROFILES = {
+  student: studentProfile,
+  instructor: instructorProfile,
+  freelancer: freelancerProfile,
+  client: clientProfile,
+};
 
 const readPhoto = readUpload({ types: ['image/jpeg', 'image/png'], megabytes: 2 });
 const readProof = readUpload({ types: ['application/pdf', 'image/jpeg'], megabytes: 5 });

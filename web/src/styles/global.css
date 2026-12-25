@@ -805,27 +805,27 @@ textarea.control {
   background: rgb(16 25 54 / 55%);
 }
 
-.instructor-card {
+.profile-card {
   display: flex;
   gap: 20px;
   overflow-wrap: anywhere;
 }
 
-.instructor-card h3,
-.instructor-card h3 + p {
+.profile-card h3,
+.profile-card h3 + p {
   margin-bottom: 4px;
 }
 
-.instructor-card h4 {
+.profile-card h4 {
   margin: 16px 0 6px;
 }
 
-.instructor-card ul:not(.tag-list) {
+.profile-card ul:not(.tag-list) {
   margin: 0;
   padding-left: 20px;
 }
 
-.instructor-card p:last-child {
+.profile-card p:last-child {
   margin-bottom: 0;
 }
 
@@ -846,7 +846,7 @@ textarea.control {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .instructor-card {
+  .profile-card {
     flex-direction: column;
   }
 }

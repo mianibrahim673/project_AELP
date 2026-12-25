@@ -12,7 +12,7 @@ export default function InstructorCard({ profile }) {
   const isLink = /^https?:\/\//i.test(website);
 
   return (
-    <article className="instructor-card">
+    <article className="profile-card">
       <Avatar name={fullName} photoUrl={photoUrl} />
       <div>
         <h3>{fullName || 'Your name'}</h3>

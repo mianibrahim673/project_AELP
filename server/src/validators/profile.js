@@ -1,3 +1,4 @@
+import { AVAILABILITY, MAX_RATE, MIN_RATE } from '../config/freelancing.js';
 import { INDUSTRIES } from '../config/industries.js';
 import { LANGUAGES } from '../config/languages.js';
 import { HttpError } from '../utils/httpError.js';
@@ -139,6 +140,29 @@ export function parseStudentProfile(body) {
   });
 
   return { fullName, details: { city, education, about, teaches: teaches.tags, learns: learns.tags } };
+}
+
+export function parseFreelancerProfile(body) {
+  const fullName = text(body?.fullName);
+  const title = text(body?.title);
+  const overview = text(body?.overview);
+  const hourlyRate = body?.hourlyRate;
+  const availability = text(body?.availability);
+  const city = text(body?.city);
+  const language = text(body?.language);
+  const isRate = Number.isInteger(hourlyRate) && hourlyRate >= MIN_RATE && hourlyRate <= MAX_RATE;
+
+  refuseProblems({
+    fullName: nameProblem(fullName),
+    title: lengthProblem(title, 3, 80),
+    overview: lengthProblem(overview, 20, 1000),
+    hourlyRate: isRate ? null : `Enter whole rupees from ${MIN_RATE} to ${MAX_RATE}`,
+    availability: AVAILABILITY.includes(availability) ? null : 'Choose your availability',
+    city: lengthProblem(city, 2, 80),
+    language: LANGUAGES.includes(language) ? null : 'Choose your languages',
+  });
+
+  return { fullName, details: { title, overview, hourlyRate, availability, city, language } };
 }
 
 export function parseClientProfile(body) {

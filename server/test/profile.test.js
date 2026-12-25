@@ -10,6 +10,7 @@ import sharp from 'sharp';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import ClientProfile from '../src/models/ClientProfile.js';
+import FreelancerProfile from '../src/models/FreelancerProfile.js';
 import InstructorProfile from '../src/models/InstructorProfile.js';
 import Proof from '../src/models/Proof.js';
 import StudentProfile from '../src/models/StudentProfile.js';
@@ -26,7 +27,7 @@ const form = (changes = {}) => ({
 });
 
 // The collections with the details of each role.
-const PROFILES = [InstructorProfile, ClientProfile, StudentProfile, Proof];
+const PROFILES = [InstructorProfile, ClientProfile, StudentProfile, FreelancerProfile, Proof];
 
 let database;
 let app;
@@ -717,6 +718,111 @@ describe('student profile', () => {
         assert.deepEqual(Object.keys(response.body.fields), [field], JSON.stringify(value));
       }
       assert.equal(await StudentProfile.countDocuments(), 0);
+    });
+  }
+});
+
+describe('freelancer profile', () => {
+  const freelancerForm = (changes = {}) => ({
+    fullName: 'Usman Ali',
+    title: 'React developer',
+    overview: 'I build fast websites for small companies.',
+    hourlyRate: 2000,
+    availability: '30 hours a week',
+    city: 'Lahore',
+    language: 'English and Urdu',
+    ...changes,
+  });
+  const addFreelancer = (changes) => addUser({ fullName: 'Usman Ali', roles: ['freelancer'], ...changes });
+  const readFreelancer = (cookie) => send('get', '/freelancer', cookie);
+  const saveFreelancer = (cookie, changes) => send('put', '/freelancer', cookie).send(freelancerForm(changes));
+
+  test('starts empty and does not send the email', async () => {
+    const { cookie } = await addFreelancer();
+    const response = await readFreelancer(cookie);
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body.profile, {
+      fullName: 'Usman Ali',
+      photoUrl: null,
+      title: '',
+      overview: '',
+      hourlyRate: null,
+      availability: '',
+      city: '',
+      language: '',
+    });
+  });
+
+  test('is created once and then changed', async () => {
+    const { cookie } = await addFreelancer();
+    assert.equal((await saveFreelancer(cookie)).status, 200);
+    const response = await saveFreelancer(cookie, { title: ' Node.js developer ', hourlyRate: 2500 });
+
+    assert.equal(response.body.profile.title, 'Node.js developer');
+    assert.equal(response.body.profile.hourlyRate, 2500);
+    assert.deepEqual((await readFreelancer(cookie)).body, response.body);
+    assert.equal(await FreelancerProfile.countDocuments(), 1);
+  });
+
+  test('accepts the lowest and the highest rate', async () => {
+    const { cookie } = await addFreelancer();
+    for (const hourlyRate of [100, 50000]) {
+      assert.equal((await saveFreelancer(cookie, { hourlyRate })).status, 200, hourlyRate);
+    }
+  });
+
+  test('changes only the profile of the logged-in user', async () => {
+    const first = await addFreelancer();
+    const second = await addFreelancer();
+    await saveFreelancer(second.cookie, { city: 'Multan' });
+    await saveFreelancer(first.cookie, { user: second.user.id, id: second.user.id, _id: second.user.id });
+    assert.equal((await readFreelancer(second.cookie)).body.profile.city, 'Multan');
+  });
+
+  test('ignores role, email, verified and a rating', async () => {
+    const { user, cookie } = await addFreelancer();
+    const response = await saveFreelancer(cookie, {
+      roles: ['admin'],
+      email: 'new@example.com',
+      verified: true,
+      identityVerified: true,
+      rating: 5,
+    });
+    assert.equal(response.status, 200);
+    assert.doesNotMatch(response.text, /verified|rating|email/i);
+
+    const stored = await User.findById(user.id);
+    assert.deepEqual([...stored.roles], ['freelancer']);
+    assert.equal(stored.email, user.email);
+  });
+
+  test('is refused without login and for other roles', async () => {
+    const { cookie } = await addUser({ roles: ['student', 'client', 'instructor'] });
+    assert.equal((await readFreelancer()).status, 401);
+    assert.equal((await saveFreelancer()).status, 401);
+    assert.equal((await readFreelancer(cookie)).status, 403);
+    assert.equal((await saveFreelancer(cookie)).status, 403);
+    assert.equal(await FreelancerProfile.countDocuments(), 0);
+  });
+
+  const invalidFreelancer = {
+    fullName: ['', 'U', 'x'.repeat(81), { $ne: null }],
+    title: ['', 'ab', 'x'.repeat(81), ['React']],
+    overview: ['', 'too short', 'x'.repeat(1001), 5],
+    hourlyRate: [undefined, null, '', '2000', 0, -5, 99, 50001, 2000.5, [2000], { $gt: 0 }],
+    availability: ['', '35 hours a week', { $gt: '' }],
+    city: ['', 'L', 'x'.repeat(81)],
+    language: ['', 'Klingon'],
+  };
+  for (const [field, values] of Object.entries(invalidFreelancer)) {
+    test(`refuses a wrong ${field} and saves nothing`, async () => {
+      const { cookie } = await addFreelancer();
+      for (const value of values) {
+        const response = await saveFreelancer(cookie, { [field]: value });
+        assert.equal(response.status, 400, JSON.stringify(value));
+        assert.deepEqual(Object.keys(response.body.fields), [field], JSON.stringify(value));
+      }
+      assert.equal(await FreelancerProfile.countDocuments(), 0);
     });
   }
 });

@@ -7,6 +7,7 @@ import { rolePath } from './lib/landing.js';
 import ChooseRole from './pages/ChooseRole.jsx';
 import ClientProfile from './pages/ClientProfile.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
+import FreelancerProfile from './pages/FreelancerProfile.jsx';
 import Home from './pages/Home.jsx';
 import InstructorProfile from './pages/InstructorProfile.jsx';
 import Login from './pages/Login.jsx';
@@ -21,6 +22,7 @@ import VerifyEmail from './pages/VerifyEmail.jsx';
 // The page behind "Settings" in the dashboard of each role.
 const PROFILE_PAGES = {
   student: { path: 'settings', Page: StudentProfile },
+  freelancer: { path: 'settings', Page: FreelancerProfile },
   client: { path: 'settings', Page: ClientProfile },
   instructor: { path: 'settings/:tab?', Page: InstructorProfile },
 };

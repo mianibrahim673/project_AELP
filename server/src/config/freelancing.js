@@ -1,0 +1,12 @@
+// The same values are in web/src/config/freelancing.js.
+export const AVAILABILITY = [
+  '10 hours a week',
+  '20 hours a week',
+  '30 hours a week',
+  '40 hours a week',
+  'Not available now',
+];
+
+// Rupees an hour.
+export const MIN_RATE = 100;
+export const MAX_RATE = 50000;
