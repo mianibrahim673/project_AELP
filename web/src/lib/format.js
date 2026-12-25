@@ -7,6 +7,10 @@ export function priceText(price) {
   return price === 0 ? 'Free' : rupees(price);
 }
 
+// "340 KB" or "1.2 MB"
+export const fileSize = (bytes) =>
+  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
 // The day in Pakistan now, such as "2026-12-31". The form of a date field. The server checks it too.
 export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 

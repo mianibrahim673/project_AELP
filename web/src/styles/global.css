@@ -885,6 +885,33 @@ textarea.control {
   color: var(--green);
 }
 
+.resource-list {
+  gap: 0;
+}
+
+.resource-list li {
+  padding: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.resource-list li[aria-current] {
+  background: var(--blue-soft);
+}
+
+.resource-name {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.resource-name progress {
+  width: 100%;
+  accent-color: var(--blue);
+}
+
+.resource-file {
+  overflow-wrap: anywhere;
+}
+
 .switch {
   display: flex;
   align-items: center;

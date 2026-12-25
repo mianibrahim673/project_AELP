@@ -20,6 +20,29 @@ export function errorMessage(error) {
 // The address of an uploaded file, for example from photoUrl.
 export const fileUrl = (url) => (url.startsWith('/') ? `${API_URL}${url}` : url);
 
+// Sends one large file. fetch cannot tell how much was sent, so this uses the older XMLHttpRequest.
+// onProgress gets a number from 0 to 1. signal stops the upload.
+export function uploadFile(path, file, { onProgress, signal }) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', `${API_URL}${path}`);
+    request.withCredentials = true; // sends the login cookie
+    request.responseType = 'json';
+    request.setRequestHeader('Content-Type', 'application/octet-stream');
+    request.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
+    request.upload.onprogress = ({ loaded, total }) => onProgress(loaded / total);
+    request.onload = () => {
+      const { status, response } = request;
+      if (status >= 200 && status < 300) resolve(response);
+      else reject(new ApiError(response?.message || 'Request failed', status, response?.fields, response?.code));
+    };
+    request.onerror = () => reject(new Error('Network error'));
+    request.onabort = () => reject(new Error('Stopped'));
+    signal.addEventListener('abort', () => request.abort());
+    request.send(file);
+  });
+}
+
 // Example: api('/courses', { method: 'POST', body: { title } })
 export async function api(path, { method = 'GET', body, headers = {}, signal } = {}) {
   if (!API_URL) {

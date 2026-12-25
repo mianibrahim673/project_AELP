@@ -13,6 +13,6 @@ export const COURSE_STATUSES = [
 export const COURSE_STEPS = [
   { label: 'Course info', ready: true, path: '' },
   { label: 'Lessons' },
-  { label: 'Resources' },
+  { label: 'Resources', ready: true, path: '/resources' },
   { label: 'Price and publish', ready: true, path: '/price' },
 ];

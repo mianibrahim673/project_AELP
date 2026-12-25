@@ -10,6 +10,7 @@ import ClientProfile from './pages/ClientProfile.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import CourseEditor from './pages/CourseEditor.jsx';
 import CoursePrice from './pages/CoursePrice.jsx';
+import CourseResources from './pages/CourseResources.jsx';
 import FreelancerProfile from './pages/FreelancerProfile.jsx';
 import Home from './pages/Home.jsx';
 import InstructorCourses from './pages/InstructorCourses.jsx';
@@ -31,6 +32,7 @@ const ROLE_PAGES = {
   instructor: [
     { path: 'courses', Page: InstructorCourses },
     { path: 'courses/:id', Page: CourseEditor },
+    { path: 'courses/:id/resources', Page: CourseResources },
     { path: 'courses/:id/price', Page: CoursePrice },
     { path: 'settings/:tab?', Page: InstructorProfile },
   ],

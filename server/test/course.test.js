@@ -119,7 +119,8 @@ describe('courses of an instructor', () => {
   test('are created as a draft with honest values', async () => {
     const response = await add({ title: '  TypeScript basics ' });
     assert.equal(response.status, 201);
-    const { id, updatedAt, checklist, ...course } = response.body.course;
+    const { id, updatedAt, checklist, resources, ...course } = response.body.course;
+    assert.deepEqual(resources, []);
     assert.deepEqual(missing({ checklist }), NOTHING_YET);
     assert.ok(updatedAt);
     assert.deepEqual(course, {
@@ -136,7 +137,9 @@ describe('courses of an instructor', () => {
       rating: null,
     });
     const priceRules = { minPrice: 100, maxPrice: 100000, feePercent: 10 };
-    assert.deepEqual((await open(id)).body, { ...response.body, priceRules });
+    const { resourceRules, ...opened } = (await open(id)).body;
+    assert.deepEqual(opened, { ...response.body, priceRules });
+    assert.equal(resourceRules.maxMegabytes, 50);
     assert.deepEqual(await list(), [{ id, updatedAt, ...course }]);
     assert.ok((await Course.findById(id)).instructor.equals(instructor.user.id));
   });

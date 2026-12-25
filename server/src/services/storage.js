@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createWriteStream } from 'node:fs';
+import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { finished, pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 
@@ -51,4 +53,34 @@ export const storage = {
 export const privateStorage = {
   ...filesIn(privateFolder),
   read: (name) => readFile(path.join(privateFolder(), name)),
+
+  // For large files: writes them to the disk piece by piece, so they never fill the memory.
+  // check(path) looks at the whole file and throws when it is refused. Returns the new file name.
+  // Until then the file ends in ".part", and it is deleted when anything goes wrong.
+  async receive(stream, extension, check) {
+    const name = `${randomUUID()}.${extension}`;
+    const target = path.join(privateFolder(), name);
+    const part = `${target}.part`;
+    await mkdir(privateFolder(), { recursive: true });
+
+    const output = createWriteStream(part, { flags: 'wx' });
+    try {
+      await pipeline(stream, output);
+      await check(part);
+      await rename(part, target);
+      return name;
+    } catch (error) {
+      // Windows cannot always delete a file that is still open.
+      if (!output.closed) await finished(output).catch(() => {});
+      await this.discard(`${name}.part`);
+      throw error;
+    }
+  },
+
+  // Returns { size, stream } for sending a file piece by piece.
+  async open(name) {
+    const handle = await open(path.join(privateFolder(), name));
+    const { size } = await handle.stat();
+    return { size, stream: handle.createReadStream() };
+  },
 };

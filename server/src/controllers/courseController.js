@@ -1,16 +1,16 @@
-import mongoose from 'mongoose';
-import { PRICE_RULES } from '../config/courses.js';
+import { PRICE_RULES, RESOURCE_RULES } from '../config/courses.js';
 import Category from '../models/Category.js';
 import Course from '../models/Course.js';
 import { courseChecklist } from '../services/courseReadiness.js';
 import { prepareCourseCover } from '../services/photo.js';
-import { storage } from '../services/storage.js';
+import { privateStorage, storage } from '../services/storage.js';
 import { HttpError } from '../utils/httpError.js';
 import { parseCourse } from '../validators/course.js';
 import { parseCoursePrice } from '../validators/coursePrice.js';
 import { coverHandlers } from './coverHandlers.js';
+import { notDraft, notFound, ownCourse, ownDraft } from './ownCourse.js';
+import { resourceView } from './resourceController.js';
 
-const notFound = () => new HttpError(404, 'Course not found');
 const WITH_CATEGORY = { path: 'category', select: 'name' };
 
 // A course in the list.
@@ -31,28 +31,12 @@ const courseView = (course) => ({
   rating: null,
 });
 
-// One open course, with what it needs before it can be submitted.
-const fullView = async (course) => ({ ...courseView(course), checklist: await courseChecklist(course) });
-
-// Every search includes the logged-in user, so the course of someone else is "not found".
-function ownCourse(req) {
-  if (!mongoose.isValidObjectId(req.params.id)) throw notFound();
-  return { _id: req.params.id, instructor: req.user._id };
-}
-
-const ownDraft = (req) => ({ ...ownCourse(req), status: 'draft' });
-
-// The error when the user's own draft was not found.
-async function notDraft({ _id, instructor }) {
-  const course = await Course.findOne({ _id, instructor });
-  if (!course) return notFound();
-  return new HttpError(
-    409,
-    course.status === 'review'
-      ? 'This course is in review. Withdraw it to a draft first.'
-      : 'Only a draft can be changed or deleted',
-  );
-}
+// One open course, with its files and with what it needs before it can be submitted.
+const fullView = async (course) => ({
+  ...courseView(course),
+  resources: course.resources.map(resourceView),
+  checklist: await courseChecklist(course),
+});
 
 // Changes the user's own course and sends it. own: which one, and the status that it must have.
 async function update(own, changes, res, refusal = notDraft) {
@@ -76,6 +60,7 @@ async function checkCategory(id) {
 // Last changed first.
 export async function listCourses(req, res) {
   const courses = await Course.find({ instructor: req.user._id })
+    .select('-resources')
     .sort({ updatedAt: -1, _id: -1 })
     .populate(WITH_CATEGORY);
   res.json({ courses: courses.map(courseView) });
@@ -84,7 +69,7 @@ export async function listCourses(req, res) {
 export async function openCourse(req, res) {
   const course = await Course.findOne(ownCourse(req)).populate(WITH_CATEGORY);
   if (!course) throw notFound();
-  res.json({ course: await fullView(course), priceRules: PRICE_RULES });
+  res.json({ course: await fullView(course), priceRules: PRICE_RULES, resourceRules: RESOURCE_RULES });
 }
 
 export async function addCourse(req, res) {
@@ -141,6 +126,7 @@ export async function deleteCourse(req, res) {
   const course = await Course.findOneAndDelete(own);
   if (!course) throw await notDraft(own);
   if (course.cover) await storage.discard(course.cover);
+  await Promise.all(course.resources.map(({ file }) => privateStorage.discard(file)));
   res.json({ deleted: true });
 }
 
