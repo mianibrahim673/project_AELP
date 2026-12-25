@@ -1,15 +1,20 @@
 import { Router } from 'express';
 import { isDatabaseConnected } from '../config/db.js';
+import { createAuthRouter } from './auth.js';
 
-const router = Router();
+export function createRoutes(options) {
+  const router = Router();
 
-router.get('/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    database: isDatabaseConnected() ? 'connected' : 'disconnected',
+  router.get('/health', (req, res) => {
+    res.json({
+      status: 'ok',
+      database: isDatabaseConnected() ? 'connected' : 'disconnected',
+    });
   });
-});
 
-// Each story adds its own router here.
+  router.use('/auth', createAuthRouter(options));
 
-export default router;
+  // Each story adds its own router here.
+
+  return router;
+}

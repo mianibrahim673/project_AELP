@@ -1,11 +1,18 @@
 const API_URL = import.meta.env.VITE_API_URL;
 
 export class ApiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, fields) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    // Messages per form field, for example { email: 'Enter a valid email address' }
+    this.fields = fields;
   }
+}
+
+// The text to show the user. Other errors mean that the server could not be reached.
+export function errorMessage(error) {
+  return error instanceof ApiError ? error.message : 'Could not reach the server. Please try again.';
 }
 
 // Example: api('/courses', { method: 'POST', body: { title } })
@@ -28,7 +35,7 @@ export async function api(path, { method = 'GET', body, headers = {}, signal } =
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new ApiError(data?.message || 'Request failed', response.status);
+    throw new ApiError(data?.message || 'Request failed', response.status, data?.fields);
   }
 
   return data;

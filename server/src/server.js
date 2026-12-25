@@ -1,11 +1,11 @@
 // Must stay first: it loads .env before the other files read it.
 import 'dotenv/config';
-import app from './app.js';
+import { createApp } from './app.js';
 import { connectDatabase } from './config/db.js';
 
 const port = process.env.PORT || 5000;
 
-app.listen(port, () => {
+createApp().listen(port, () => {
   console.log(`Server running on http://localhost:${port}`);
 });
 

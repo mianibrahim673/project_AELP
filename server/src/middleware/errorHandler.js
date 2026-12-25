@@ -1,3 +1,5 @@
+import { HttpError } from '../utils/httpError.js';
+
 export function notFound(req, res, next) {
   const error = new Error(`Not found: ${req.method} ${req.path}`);
   error.status = 404;
@@ -15,7 +17,8 @@ export function errorHandler(error, req, res, next) {
     console.error(error);
   }
 
-  // Details of unexpected errors stay in the server log.
-  const message = status >= 500 ? 'Something went wrong on the server' : error.message;
-  res.status(status).json({ message });
+  // Details of unexpected errors stay in the server log. HttpError messages are written for users.
+  const isSafe = status < 500 || error instanceof HttpError;
+  const message = isSafe ? error.message : 'Something went wrong on the server';
+  res.status(status).json({ message, fields: error.fields });
 }

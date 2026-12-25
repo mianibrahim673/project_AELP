@@ -1,0 +1,31 @@
+import mongoose from 'mongoose';
+import { SIGNUP_ROLES } from '../config/roles.js';
+
+const userSchema = new mongoose.Schema(
+  {
+    fullName: { type: String, required: true, trim: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    // select: false keeps secrets out of query results unless they are asked for by name.
+    passwordHash: { type: String, required: true, select: false },
+    // An array, because one account can hold several profiles.
+    roles: { type: [{ type: String, enum: SIGNUP_ROLES }], required: true },
+    mainInterest: { type: String, trim: true },
+    termsAcceptedAt: { type: Date, required: true },
+    emailVerified: { type: Boolean, default: false },
+    verification: {
+      type: new mongoose.Schema(
+        {
+          codeHash: { type: String, required: true },
+          expiresAt: { type: Date, required: true },
+          sentAt: { type: Date, required: true },
+          attempts: { type: Number, default: 0 },
+        },
+        { _id: false },
+      ),
+      select: false,
+    },
+  },
+  { timestamps: true },
+);
+
+export default mongoose.model('User', userSchema);

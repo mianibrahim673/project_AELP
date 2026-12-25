@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Badge from '../components/Badge.jsx';
+import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
 import PublicHeader from '../components/PublicHeader.jsx';
 import { PRODUCT_NAME } from '../config/brand.js';
@@ -31,7 +32,9 @@ export default function Home() {
 
   return (
     <>
-      <PublicHeader />
+      <PublicHeader>
+        <Button to="/signup">Sign up</Button>
+      </PublicHeader>
       <main className="page">
         <h1>{PRODUCT_NAME}</h1>
         <p className="muted">Learn, exchange skills and find freelance work in one place.</p>
