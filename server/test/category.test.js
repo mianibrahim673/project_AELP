@@ -9,6 +9,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import Category from '../src/models/Category.js';
+import Course from '../src/models/Course.js';
 import User from '../src/models/User.js';
 
 const SECRET = 'test-only-secret-with-more-than-32-characters';
@@ -62,7 +63,7 @@ after(async () => {
 });
 
 beforeEach(async () => {
-  await Promise.all([User.deleteMany({}), Category.deleteMany({})]);
+  await Promise.all([User.deleteMany({}), Category.deleteMany({}), Course.deleteMany({})]);
   admin = (await addUser({ roles: ['admin'] })).cookie;
 });
 
@@ -215,6 +216,27 @@ describe('categories for admins', () => {
     assert.equal((await list()).length, 2);
     assert.equal((await remove(child.id)).status, 200);
     assert.equal((await remove(top.id)).status, 200);
+  });
+
+  test('show their number of courses and cannot be deleted while they have one', async () => {
+    const design = await added('Design');
+    const business = await added('Business');
+    const { user } = await addUser({ roles: ['instructor'] });
+    const course = { instructor: user, category: design.id, level: 'Beginner' };
+    const [first] = await Course.create([
+      { ...course, title: 'Colours', status: 'published' },
+      { ...course, title: 'Shapes' },
+    ]);
+    assert.deepEqual((await list()).map(({ name, courses }) => [name, courses]), [['Business', 0], ['Design', 2]]);
+    assert.equal((await change(design.id, { name: 'Design' })).body.category.courses, 2);
+
+    assert.equal((await remove(design.id)).status, 409);
+    await Course.deleteOne({ _id: first.id });
+    assert.equal((await remove(design.id)).status, 409);
+    assert.equal((await remove(business.id)).status, 200);
+
+    await Course.deleteMany({});
+    assert.equal((await remove(design.id)).status, 200);
   });
 
   test('ignore a claimed slug, id or number of courses', async () => {

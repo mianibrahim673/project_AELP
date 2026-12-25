@@ -1,7 +1,5 @@
 import { text } from '../utils/text.js';
-import { lengthProblem, optionalProblem, refuseProblems } from './fields.js';
-
-const isId = (value) => /^[a-f\d]{24}$/i.test(value);
+import { isId, lengthProblem, optionalProblem, refuseProblems } from './fields.js';
 
 // Returns only the known fields. The slug and the number of courses never come from the form.
 export function parseCategory(body) {

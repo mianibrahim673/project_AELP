@@ -10,7 +10,10 @@ const PAGES = {
   student: [{ to: '/student/settings', label: 'Settings' }],
   freelancer: [{ to: '/freelancer/settings', label: 'Settings' }],
   client: [{ to: '/client/settings', label: 'Settings' }],
-  instructor: [{ to: '/instructor/settings', label: 'Settings' }],
+  instructor: [
+    { to: '/instructor/courses', label: 'Courses' },
+    { to: '/instructor/settings', label: 'Settings' },
+  ],
   admin: [{ to: '/admin/categories', label: 'Categories' }],
 };
 

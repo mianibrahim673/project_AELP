@@ -8,8 +8,10 @@ import AdminCategories from './pages/AdminCategories.jsx';
 import ChooseRole from './pages/ChooseRole.jsx';
 import ClientProfile from './pages/ClientProfile.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
+import CourseEditor from './pages/CourseEditor.jsx';
 import FreelancerProfile from './pages/FreelancerProfile.jsx';
 import Home from './pages/Home.jsx';
+import InstructorCourses from './pages/InstructorCourses.jsx';
 import InstructorProfile from './pages/InstructorProfile.jsx';
 import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -25,7 +27,11 @@ const ROLE_PAGES = {
   student: [{ path: 'settings', Page: StudentProfile }],
   freelancer: [{ path: 'settings/:tab?', Page: FreelancerProfile }],
   client: [{ path: 'settings', Page: ClientProfile }],
-  instructor: [{ path: 'settings/:tab?', Page: InstructorProfile }],
+  instructor: [
+    { path: 'courses', Page: InstructorCourses },
+    { path: 'courses/:id', Page: CourseEditor },
+    { path: 'settings/:tab?', Page: InstructorProfile },
+  ],
   admin: [{ path: 'categories', Page: AdminCategories }],
 };
 

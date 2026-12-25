@@ -6,6 +6,7 @@ import { storage } from '../services/storage.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { createAdminRouter } from './admin.js';
 import { createAuthRouter } from './auth.js';
+import { createCourseRouter } from './course.js';
 import { createProfileRouter } from './profile.js';
 
 export function createRoutes(options) {
@@ -22,6 +23,7 @@ export function createRoutes(options) {
   router.use('/profile', createProfileRouter(options));
   router.use('/files', storage.router());
   router.use('/admin', createAdminRouter());
+  router.use('/instructor/courses', createCourseRouter());
   router.get('/categories', requireDatabase, asyncHandler(listVisibleCategories));
 
   // Each story adds its own router here.

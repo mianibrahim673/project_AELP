@@ -42,7 +42,7 @@ function CategoryTable({ categories, onEdit }) {
                 <td>
                   <Visibility category={category} parent={parent} />
                 </td>
-                <td>
+                <td className="table-action">
                   <Button variant="text" aria-label={`Edit ${category.name}`} onClick={() => onEdit(category)}>
                     Edit
                   </Button>
