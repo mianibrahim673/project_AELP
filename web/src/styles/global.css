@@ -533,6 +533,40 @@ textarea.control {
     place-items: start center;
   }
 }
+
 .checkbox-below {
   margin: 16px 0 0;
+}
+
+.password-rules {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+  list-style: none;
+}
+
+.password-rules li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.password-rules .met {
+  color: var(--green);
+}
+
+.login-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 18px;
+}
+
+.login-options .checkbox {
+  margin-bottom: 0;
 }

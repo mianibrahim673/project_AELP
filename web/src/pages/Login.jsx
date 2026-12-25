@@ -53,10 +53,15 @@ export default function Login() {
           required
           error={errors.password}
         />
-        <label className="checkbox">
-          <input type="checkbox" name="rememberMe" />
-          Remember me
-        </label>
+        <div className="login-options">
+          <label className="checkbox">
+            <input type="checkbox" name="rememberMe" />
+            Remember me
+          </label>
+          <Link to="/forgot-password" className="text-link">
+            Forgot password?
+          </Link>
+        </div>
         {message && (
           <p className="form-error" role="alert">
             {message}

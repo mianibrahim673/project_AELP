@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Button from '../components/Button.jsx';
 import CodeInput from '../components/CodeInput.jsx';
 import Field from '../components/Field.jsx';
 import { api, errorMessage } from '../lib/api.js';
+import { useCountdown } from '../lib/useCountdown.js';
 
 // The server sends at most one code a minute.
 const RESEND_WAIT_SECONDS = 60;
@@ -18,13 +19,7 @@ export default function VerifyEmail() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [verified, setVerified] = useState(false);
-  const [wait, setWait] = useState(knownEmail && !needsNewCode ? RESEND_WAIT_SECONDS : 0);
-
-  useEffect(() => {
-    if (wait === 0) return undefined;
-    const timer = setTimeout(() => setWait(wait - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
+  const [wait, setWait] = useCountdown(knownEmail && !needsNewCode ? RESEND_WAIT_SECONDS : 0);
 
   async function send(path, body, onSuccess) {
     setError('');

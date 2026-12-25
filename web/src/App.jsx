@@ -5,9 +5,11 @@ import AuthLayout from './layouts/AuthLayout.jsx';
 import RoleLayout from './layouts/RoleLayout.jsx';
 import { rolePath } from './lib/landing.js';
 import ChooseRole from './pages/ChooseRole.jsx';
+import ForgotPassword from './pages/ForgotPassword.jsx';
 import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
 import RoleHome from './pages/RoleHome.jsx';
 import SignupForm from './pages/SignupForm.jsx';
 import SignupRole from './pages/SignupRole.jsx';
@@ -23,6 +25,8 @@ export default function App() {
         <Route path="/signup/:role" element={<SignupForm />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/login/role" element={<ChooseRole />} />
         </Route>

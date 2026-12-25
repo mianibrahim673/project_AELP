@@ -22,7 +22,7 @@ export async function login(req, res) {
     throw new HttpError(403, 'Please verify your email first', undefined, 'EMAIL_NOT_VERIFIED');
   }
 
-  startSession(res, user.id, rememberMe);
+  startSession(res, user, rememberMe);
   res.json({ user: publicUser(user) });
 }
 

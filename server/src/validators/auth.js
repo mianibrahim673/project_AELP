@@ -2,6 +2,7 @@ import { SIGNUP_ROLES } from '../config/roles.js';
 import { HttpError } from '../utils/httpError.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CODE_PATTERN = /^\d{6}$/;
 
 // Anything that is not text becomes empty, so objects can never reach a database query.
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
@@ -64,10 +65,27 @@ export function parseLogin(body) {
   return { email, password, rememberMe: body.rememberMe === true };
 }
 
+export function parsePasswordReset(body) {
+  const fields = {};
+  const email = readEmail(body);
+  const code = text(body?.code);
+  const password = typeof body?.password === 'string' ? body.password : '';
+
+  if (!email) fields.email = 'Enter a valid email address';
+  if (!CODE_PATTERN.test(code)) fields.code = 'Enter the 6-digit code';
+  const problem = passwordProblem(password);
+  if (problem) fields.password = problem;
+  if (Object.keys(fields).length > 0) {
+    throw new HttpError(400, 'Please check the form', fields);
+  }
+
+  return { email, code, password };
+}
+
 export function parseVerification(body) {
   const email = parseEmail(body);
   const code = text(body?.code);
-  if (!/^\d{6}$/.test(code)) {
+  if (!CODE_PATTERN.test(code)) {
     throw new HttpError(400, 'Please check the form', { code: 'Enter the 6-digit code' });
   }
   return { email, code };

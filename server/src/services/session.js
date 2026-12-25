@@ -24,9 +24,13 @@ const cookieOptions = () => ({
   path: '/api',
 });
 
-export function startSession(res, userId, rememberMe) {
+export function startSession(res, user, rememberMe) {
   const seconds = (rememberMe ? REMEMBER_DAYS : 1) * DAY_SECONDS;
-  const token = jwt.sign({}, readSecret(), { subject: String(userId), expiresIn: seconds, algorithm: 'HS256' });
+  const token = jwt.sign({ version: user.sessionVersion }, readSecret(), {
+    subject: user.id,
+    expiresIn: seconds,
+    algorithm: 'HS256',
+  });
 
   // Without maxAge the browser forgets the cookie when it closes.
   res.cookie(COOKIE_NAME, token, { ...cookieOptions(), ...(rememberMe && { maxAge: seconds * 1000 }) });
@@ -36,14 +40,16 @@ export function endSession(res) {
   res.clearCookie(COOKIE_NAME, cookieOptions());
 }
 
-// Returns the user id, or null when the cookie is missing, changed or expired.
+// Returns the user id and session version, or null when the cookie is missing, changed or expired.
 export function readSession(req) {
   const token = req.cookies?.[COOKIE_NAME];
   if (!token) return null;
 
   const secret = readSecret();
   try {
-    return jwt.verify(token, secret, { algorithms: ['HS256'] }).sub;
+    // Sessions from before versions existed count as version 0, like the accounts of that time.
+    const { sub, version = 0 } = jwt.verify(token, secret, { algorithms: ['HS256'] });
+    return { userId: sub, version };
   } catch {
     return null;
   }

@@ -13,4 +13,9 @@ export const mailer = {
     this.assertReady();
     console.log(`[development] Verification code for ${email}: ${code}`);
   },
+
+  async sendPasswordResetCode(email, code) {
+    this.assertReady();
+    console.log(`[development] Password reset code for ${email}: ${code}`);
+  },
 };
