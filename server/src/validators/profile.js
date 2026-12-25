@@ -1,26 +1,12 @@
 import { AVAILABILITY, MAX_RATE, MIN_RATE } from '../config/freelancing.js';
 import { INDUSTRIES } from '../config/industries.js';
 import { LANGUAGES } from '../config/languages.js';
-import { HttpError } from '../utils/httpError.js';
 import { readTags } from '../utils/tags.js';
 import { nameProblem, text } from '../utils/text.js';
+import { lengthProblem, optionalProblem, refuseProblems } from './fields.js';
 
 // Every function here returns only the known fields. Anything else that was sent, such as roles,
 // email or verified, is ignored.
-
-const lengthProblem = (value, min, max) =>
-  value.length < min || value.length > max ? `Use ${min} to ${max} characters` : null;
-
-// The same for a field that may stay empty.
-const optionalProblem = (value, min, max) => (value ? lengthProblem(value, min, max) : null);
-
-// problems: a message for each field, or null when the field is fine.
-function refuseProblems(problems) {
-  const fields = Object.fromEntries(Object.entries(problems).filter(([, problem]) => problem));
-  if (Object.keys(fields).length > 0) {
-    throw new HttpError(400, 'Please check the form', fields);
-  }
-}
 
 const WEBSITE_PROBLEM = 'Enter a full address, for example https://example.com';
 

@@ -1,9 +1,10 @@
 import { Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
-import { ROLES } from './config/roles.js';
+import { DASHBOARD_ROLES } from './config/roles.js';
 import AuthLayout from './layouts/AuthLayout.jsx';
 import RoleLayout from './layouts/RoleLayout.jsx';
 import { rolePath } from './lib/landing.js';
+import AdminCategories from './pages/AdminCategories.jsx';
 import ChooseRole from './pages/ChooseRole.jsx';
 import ClientProfile from './pages/ClientProfile.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
@@ -19,12 +20,13 @@ import SignupRole from './pages/SignupRole.jsx';
 import StudentProfile from './pages/StudentProfile.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
 
-// The page behind "Settings" in the dashboard of each role.
-const PROFILE_PAGES = {
-  student: { path: 'settings', Page: StudentProfile },
-  freelancer: { path: 'settings/:tab?', Page: FreelancerProfile },
-  client: { path: 'settings', Page: ClientProfile },
-  instructor: { path: 'settings/:tab?', Page: InstructorProfile },
+// The pages of each dashboard after Home. RoleLayout.jsx has their links in the sidebar.
+const ROLE_PAGES = {
+  student: [{ path: 'settings', Page: StudentProfile }],
+  freelancer: [{ path: 'settings/:tab?', Page: FreelancerProfile }],
+  client: [{ path: 'settings', Page: ClientProfile }],
+  instructor: [{ path: 'settings/:tab?', Page: InstructorProfile }],
+  admin: [{ path: 'categories', Page: AdminCategories }],
 };
 
 export default function App() {
@@ -44,18 +46,17 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* /student, /freelancer, /client and /instructor */}
-      {ROLES.map((role) => {
-        const profile = PROFILE_PAGES[role.value];
-        return (
-          <Route key={role.value} element={<ProtectedRoute role={role.value} />}>
-            <Route path={rolePath(role.value)} element={<RoleLayout role={role} />}>
-              <Route index element={<RoleHome role={role} />} />
-              {profile && <Route path={profile.path} element={<profile.Page />} />}
-            </Route>
+      {/* /student, /freelancer, /client, /instructor and /admin */}
+      {DASHBOARD_ROLES.map((role) => (
+        <Route key={role.value} element={<ProtectedRoute role={role.value} />}>
+          <Route path={rolePath(role.value)} element={<RoleLayout role={role} />}>
+            <Route index element={<RoleHome role={role} />} />
+            {ROLE_PAGES[role.value].map(({ path, Page }) => (
+              <Route key={path} path={path} element={<Page />} />
+            ))}
           </Route>
-        );
-      })}
+        </Route>
+      ))}
 
       <Route path="*" element={<NotFound />} />
     </Routes>

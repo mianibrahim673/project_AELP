@@ -650,6 +650,90 @@ textarea.control {
   gap: 20px;
 }
 
+.category-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 20px;
+}
+
+.table-card {
+  padding: 8px 0;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 12px 22px;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+.table th {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.table td {
+  border-top: 1px solid var(--line);
+}
+
+.table td:last-child {
+  text-align: right;
+}
+
+.table-note {
+  display: block;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.switch input {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 24px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--muted);
+  appearance: none;
+  cursor: pointer;
+}
+
+.switch input::before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  content: '';
+  transition: left 0.15s;
+}
+
+.switch input:checked {
+  background: var(--blue);
+}
+
+.switch input:checked::before {
+  left: 23px;
+}
+
 .work-layout {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -923,6 +1007,7 @@ textarea.control {
 @media (max-width: 960px) {
   .profile-layout,
   .background-layout,
+  .category-layout,
   .work-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -933,6 +1018,11 @@ textarea.control {
 }
 
 @media (max-width: 560px) {
+  .table th,
+  .table td {
+    padding: 12px;
+  }
+
   .portfolio-grid,
   .modal .portfolio-grid,
   .form-grid {

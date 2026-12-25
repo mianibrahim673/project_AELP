@@ -1,6 +1,10 @@
 import { Router } from 'express';
 import { isDatabaseConnected } from '../config/db.js';
+import { listVisibleCategories } from '../controllers/categoryController.js';
+import { requireDatabase } from '../middleware/requireDatabase.js';
 import { storage } from '../services/storage.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { createAdminRouter } from './admin.js';
 import { createAuthRouter } from './auth.js';
 import { createProfileRouter } from './profile.js';
 
@@ -17,6 +21,8 @@ export function createRoutes(options) {
   router.use('/auth', createAuthRouter(options));
   router.use('/profile', createProfileRouter(options));
   router.use('/files', storage.router());
+  router.use('/admin', createAdminRouter());
+  router.get('/categories', requireDatabase, asyncHandler(listVisibleCategories));
 
   // Each story adds its own router here.
 

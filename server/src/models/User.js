@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { SIGNUP_ROLES } from '../config/roles.js';
+import { ACCOUNT_ROLES } from '../config/roles.js';
 
 // A code sent by email. Only its hash is stored.
 const emailCodeSchema = new mongoose.Schema(
@@ -21,7 +21,7 @@ const userSchema = new mongoose.Schema(
     // select: false keeps secrets out of query results unless they are asked for by name.
     passwordHash: { type: String, required: true, select: false },
     // An array, because one account can hold several profiles.
-    roles: { type: [{ type: String, enum: SIGNUP_ROLES }], required: true },
+    roles: { type: [{ type: String, enum: ACCOUNT_ROLES }], required: true },
     mainInterest: { type: String, trim: true },
     termsAcceptedAt: { type: Date, required: true },
     emailVerified: { type: Boolean, default: false },

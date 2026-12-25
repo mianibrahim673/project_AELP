@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import Button from '../components/Button.jsx';
 import RoleCards from '../components/RoleCards.jsx';
-import { ROLES } from '../config/roles.js';
+import { DASHBOARD_ROLES } from '../config/roles.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { landingPath, rememberRole, rolePath } from '../lib/landing.js';
 
 export default function ChooseRole() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const roles = ROLES.filter((role) => user.roles.includes(role.value));
+  const roles = DASHBOARD_ROLES.filter((role) => user.roles.includes(role.value));
   const [selected, setSelected] = useState(roles[0]);
   const [remember, setRemember] = useState(false);
 

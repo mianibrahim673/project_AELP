@@ -11,6 +11,7 @@ const PAGES = {
   freelancer: [{ to: '/freelancer/settings', label: 'Settings' }],
   client: [{ to: '/client/settings', label: 'Settings' }],
   instructor: [{ to: '/instructor/settings', label: 'Settings' }],
+  admin: [{ to: '/admin/categories', label: 'Categories' }],
 };
 
 // The dashboard frame of one role.

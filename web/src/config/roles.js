@@ -1,6 +1,7 @@
-import { BookOpen, Briefcase, Code, GraduationCap } from 'lucide-react';
+import { BookOpen, Briefcase, Code, GraduationCap, ShieldCheck } from 'lucide-react';
 
-// Same order as the design. The values must match server/src/config/roles.js.
+// The roles to choose from when signing up, in the order of the design.
+// The values must match server/src/config/roles.js.
 export const ROLES = [
   {
     value: 'student',
@@ -34,6 +35,12 @@ export const ROLES = [
     signupText: 'Create your account now. You can add your qualifications later.',
     Icon: BookOpen,
   },
+];
+
+// Every role with a dashboard. Nobody can sign up as an admin.
+export const DASHBOARD_ROLES = [
+  ...ROLES,
+  { value: 'admin', label: 'Admin', summary: 'Manage the platform', Icon: ShieldCheck },
 ];
 
 export const INTERESTS = [

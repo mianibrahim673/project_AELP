@@ -36,6 +36,14 @@ npm run dev
 
 Open http://localhost:5173. The home page shows whether the server answers.
 
+## Make an admin
+
+Nobody can sign up as an admin. Sign up normally, verify the email, then run this in `server`:
+
+```powershell
+npm.cmd run make-admin -- email@example.com
+```
+
 ## Settings
 
 | File | Name | Meaning |
