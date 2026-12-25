@@ -1,6 +1,7 @@
 import { INDUSTRIES } from '../config/industries.js';
 import { LANGUAGES } from '../config/languages.js';
 import { HttpError } from '../utils/httpError.js';
+import { readTags } from '../utils/tags.js';
 import { nameProblem, text } from '../utils/text.js';
 
 // Every function here returns only the known fields. Anything else that was sent, such as roles,
@@ -8,6 +9,9 @@ import { nameProblem, text } from '../utils/text.js';
 
 const lengthProblem = (value, min, max) =>
   value.length < min || value.length > max ? `Use ${min} to ${max} characters` : null;
+
+// The same for a field that may stay empty.
+const optionalProblem = (value, min, max) => (value ? lengthProblem(value, min, max) : null);
 
 // problems: a message for each field, or null when the field is fine.
 function refuseProblems(problems) {
@@ -47,6 +51,26 @@ export function parseInstructorProfile(body) {
   return { fullName, details: { headline, bio, language, website } };
 }
 
+export function parseStudentProfile(body) {
+  const fullName = text(body?.fullName);
+  const city = text(body?.city);
+  const education = text(body?.education);
+  const about = text(body?.about);
+  const teaches = readTags(body?.teaches);
+  const learns = readTags(body?.learns);
+
+  refuseProblems({
+    fullName: nameProblem(fullName),
+    city: optionalProblem(city, 2, 80),
+    education: optionalProblem(education, 2, 80),
+    about: optionalProblem(about, 20, 1000),
+    teaches: teaches.problem,
+    learns: learns.problem,
+  });
+
+  return { fullName, details: { city, education, about, teaches: teaches.tags, learns: learns.tags } };
+}
+
 export function parseClientProfile(body) {
   const fullName = text(body?.fullName);
   const companyName = text(body?.companyName);
@@ -56,7 +80,7 @@ export function parseClientProfile(body) {
 
   refuseProblems({
     fullName: nameProblem(fullName),
-    companyName: companyName ? lengthProblem(companyName, 2, 80) : null,
+    companyName: optionalProblem(companyName, 2, 80),
     industry: INDUSTRIES.includes(industry) ? null : 'Choose an industry',
     location: lengthProblem(location, 2, 80),
     about: lengthProblem(about, 20, 1000),

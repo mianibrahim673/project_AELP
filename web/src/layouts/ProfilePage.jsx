@@ -7,8 +7,9 @@ export const PROFILE_FORM_ID = 'profile-form';
 
 // The frame of every role's profile page: title, buttons, messages and the card with the photo.
 // profile: the result of useProfile. summary: a function that returns the text under the name.
+// footer: an optional function for what comes under the photo button.
 // children: a function too, because there is nothing to show before the profile is loaded.
-export default function ProfilePage({ title, text, profile, summary, actions, children }) {
+export default function ProfilePage({ title, text, profile, summary, footer, actions, children }) {
   const { saved, message, notice, saving, load, changePhoto } = profile;
 
   if (!saved) {
@@ -61,6 +62,7 @@ export default function ProfilePage({ title, text, profile, summary, actions, ch
             <h2>{saved.fullName}</h2>
             {summary(saved)}
           </PhotoPicker>
+          {footer?.(saved)}
         </Card>
         <div className="stack">{children()}</div>
       </div>

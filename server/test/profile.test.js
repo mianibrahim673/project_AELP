@@ -11,6 +11,7 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import ClientProfile from '../src/models/ClientProfile.js';
 import InstructorProfile from '../src/models/InstructorProfile.js';
+import StudentProfile from '../src/models/StudentProfile.js';
 import User from '../src/models/User.js';
 
 const SECRET = 'test-only-secret-with-more-than-32-characters';
@@ -22,6 +23,9 @@ const form = (changes = {}) => ({
   website: 'https://example.com/bilal',
   ...changes,
 });
+
+// The collections with the details of each role.
+const PROFILES = [InstructorProfile, ClientProfile, StudentProfile];
 
 let database;
 let app;
@@ -59,7 +63,7 @@ before(async () => {
   process.env.UPLOADS_DIR = uploads;
   database = await MongoMemoryServer.create();
   await mongoose.connect(database.getUri());
-  await Promise.all([User.init(), InstructorProfile.init(), ClientProfile.init()]);
+  await Promise.all([User, ...PROFILES].map((model) => model.init()));
   app = createApp({ photoLimit: 1000 });
 });
 
@@ -70,7 +74,7 @@ after(async () => {
 });
 
 beforeEach(async () => {
-  await Promise.all([User.deleteMany({}), InstructorProfile.deleteMany({}), ClientProfile.deleteMany({})]);
+  await Promise.all([User, ...PROFILES].map((model) => model.deleteMany({})));
   for (const name of await readdir(uploads)) await rm(path.join(uploads, name));
 });
 
@@ -307,6 +311,134 @@ describe('client profile', () => {
         assert.deepEqual(Object.keys(response.body.fields), [field], JSON.stringify(value));
       }
       assert.equal(await ClientProfile.countDocuments(), 0);
+    });
+  }
+});
+
+describe('student profile', () => {
+  const studentForm = (changes = {}) => ({
+    fullName: 'Ayesha Khan',
+    city: 'Lahore',
+    education: 'BS Computer Science',
+    about: 'I study computer science and enjoy drawing.',
+    teaches: ['Graphic design'],
+    learns: ['React', 'Node.js'],
+    ...changes,
+  });
+  const addStudent = (changes) => addUser({ fullName: 'Ayesha Khan', roles: ['student'], ...changes });
+  const readStudent = (cookie) => send('get', '/student', cookie);
+  const saveStudent = (cookie, changes) => send('put', '/student', cookie).send(studentForm(changes));
+
+  test('starts empty and only offers the interest from sign-up', async () => {
+    const { user, cookie } = await addStudent({ mainInterest: 'Web development' });
+    const response = await readStudent(cookie);
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body.profile, {
+      fullName: 'Ayesha Khan',
+      photoUrl: null,
+      email: user.email,
+      mainInterest: 'Web development',
+      city: '',
+      education: '',
+      about: '',
+      teaches: [],
+      learns: [],
+    });
+    assert.equal(await StudentProfile.countDocuments(), 0);
+
+    // Saving without it does not add it either.
+    assert.deepEqual((await saveStudent(cookie, { learns: [] })).body.profile.learns, []);
+  });
+
+  test('is created once and then changed', async () => {
+    const { cookie } = await addStudent();
+    assert.equal((await saveStudent(cookie)).status, 200);
+    const response = await saveStudent(cookie, { city: ' Karachi ', learns: ['  Data   science '], teaches: [] });
+
+    assert.equal(response.body.profile.city, 'Karachi');
+    assert.deepEqual(response.body.profile.learns, ['Data science']);
+    assert.deepEqual(response.body.profile.teaches, []);
+    assert.deepEqual((await readStudent(cookie)).body, response.body);
+    assert.equal(await StudentProfile.countDocuments(), 1);
+  });
+
+  test('needs only the name', async () => {
+    const { cookie } = await addStudent();
+    const response = await saveStudent(cookie, { city: '', education: '', about: '', teaches: [], learns: [] });
+    assert.equal(response.status, 200);
+  });
+
+  test('changes only the profile of the logged-in user', async () => {
+    const first = await addStudent();
+    const second = await addStudent();
+    await saveStudent(second.cookie, { city: 'Multan' });
+    await saveStudent(first.cookie, { user: second.user.id, id: second.user.id, _id: second.user.id });
+    assert.equal((await readStudent(second.cookie)).body.profile.city, 'Multan');
+  });
+
+  test('ignores role, email, verified and the sign-up interest', async () => {
+    const { user, cookie } = await addStudent({ mainInterest: 'Web development' });
+    const response = await saveStudent(cookie, {
+      roles: ['admin'],
+      email: 'new@example.com',
+      emailVerified: false,
+      verified: true,
+      mainInterest: 'Something else',
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.body.profile.email, user.email);
+
+    const stored = await User.findById(user.id);
+    assert.deepEqual([...stored.roles], ['student']);
+    assert.equal(stored.emailVerified, true);
+    assert.equal(stored.mainInterest, 'Web development');
+  });
+
+  test('is refused without login and for other roles', async () => {
+    const { cookie } = await addUser({ roles: ['client', 'instructor', 'freelancer'] });
+    assert.equal((await readStudent()).status, 401);
+    assert.equal((await saveStudent()).status, 401);
+    assert.equal((await readStudent(cookie)).status, 403);
+    assert.equal((await saveStudent(cookie)).status, 403);
+    assert.equal(await StudentProfile.countDocuments(), 0);
+  });
+
+  const numbered = (length) => Array.from({ length }, (_, index) => `Skill ${index}`);
+  test('accepts ten skills in each list', async () => {
+    const { cookie } = await addStudent();
+    assert.equal((await saveStudent(cookie, { teaches: numbered(10), learns: numbered(10) })).status, 200);
+  });
+
+  const wrongTags = [
+    'React',
+    { $gt: '' },
+    ['R'],
+    [''],
+    ['x'.repeat(41)],
+    [5],
+    [{ $ne: null }],
+    [['React']],
+    ['React', ' react '],
+    ['Data science', 'data  SCIENCE'],
+    numbered(11),
+  ];
+  const invalidStudent = {
+    fullName: ['', 'A', 'x'.repeat(81), { $ne: null }],
+    city: ['L', 'x'.repeat(81)],
+    education: ['B', 'x'.repeat(81)],
+    about: ['too short', 'x'.repeat(1001)],
+    teaches: wrongTags,
+    learns: wrongTags,
+  };
+  for (const [field, values] of Object.entries(invalidStudent)) {
+    test(`refuses a wrong ${field} and saves nothing`, async () => {
+      const { cookie } = await addStudent();
+      for (const value of values) {
+        const response = await saveStudent(cookie, { [field]: value });
+        assert.equal(response.status, 400, JSON.stringify(value));
+        assert.deepEqual(Object.keys(response.body.fields), [field], JSON.stringify(value));
+      }
+      assert.equal(await StudentProfile.countDocuments(), 0);
     });
   }
 });

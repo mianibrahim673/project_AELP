@@ -29,16 +29,17 @@ export function useProfile(role, fields) {
     load();
   }, [load]);
 
+  function change(name, value) {
+    setForm((current) => ({ ...current, [name]: value }));
+    setNotice('');
+  }
+
   // Connects one form field: <Field label="Full name" {...field('fullName')} />
   const field = (name) => ({
     name,
     value: form[name],
     error: errors[name],
-    onChange: (event) => {
-      const { value } = event.target;
-      setForm((current) => ({ ...current, [name]: value }));
-      setNotice('');
-    },
+    onChange: (event) => change(name, event.target.value),
   });
 
   // The photo is already saved. The rest of the form stays as it is.
@@ -68,5 +69,5 @@ export function useProfile(role, fields) {
     }
   }
 
-  return { form, saved, message, notice, saving, load, field, changePhoto, save };
+  return { form, saved, errors, message, notice, saving, load, field, change, changePhoto, save };
 }

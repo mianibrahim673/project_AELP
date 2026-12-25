@@ -15,7 +15,11 @@ import ResetPassword from './pages/ResetPassword.jsx';
 import RoleHome from './pages/RoleHome.jsx';
 import SignupForm from './pages/SignupForm.jsx';
 import SignupRole from './pages/SignupRole.jsx';
+import StudentProfile from './pages/StudentProfile.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
+
+// The page behind "Settings" in the dashboard of each role.
+const PROFILE_PAGES = { student: StudentProfile, client: ClientProfile, instructor: InstructorProfile };
 
 export default function App() {
   return (
@@ -35,15 +39,17 @@ export default function App() {
       </Route>
 
       {/* /student, /freelancer, /client and /instructor */}
-      {ROLES.map((role) => (
-        <Route key={role.value} element={<ProtectedRoute role={role.value} />}>
-          <Route path={rolePath(role.value)} element={<RoleLayout role={role} />}>
-            <Route index element={<RoleHome role={role} />} />
-            {role.value === 'client' && <Route path="settings" element={<ClientProfile />} />}
-            {role.value === 'instructor' && <Route path="settings" element={<InstructorProfile />} />}
+      {ROLES.map((role) => {
+        const ProfilePage = PROFILE_PAGES[role.value];
+        return (
+          <Route key={role.value} element={<ProtectedRoute role={role.value} />}>
+            <Route path={rolePath(role.value)} element={<RoleLayout role={role} />}>
+              <Route index element={<RoleHome role={role} />} />
+              {ProfilePage && <Route path="settings" element={<ProfilePage />} />}
+            </Route>
           </Route>
-        </Route>
-      ))}
+        );
+      })}
 
       <Route path="*" element={<NotFound />} />
     </Routes>

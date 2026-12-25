@@ -178,6 +178,47 @@ textarea.control {
   color: var(--red);
 }
 
+.control[readonly] {
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.tag-input {
+  display: flex;
+  gap: 8px;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.tag-list button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin-right: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
 /* Card */
 .card {
   padding: 22px;
@@ -614,6 +655,15 @@ textarea.control {
 .profile-summary h2,
 .profile-summary p {
   margin: 0;
+}
+
+.profile-progress {
+  width: 100%;
+}
+
+.profile-progress progress {
+  width: 100%;
+  accent-color: var(--blue);
 }
 
 .avatar {

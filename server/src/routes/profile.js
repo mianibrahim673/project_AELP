@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { clientProfile, instructorProfile, savePhoto } from '../controllers/profileController.js';
+import { clientProfile, instructorProfile, savePhoto, studentProfile } from '../controllers/profileController.js';
 import { limitRequests } from '../middleware/limitRequests.js';
 import { readPhoto } from '../middleware/readPhoto.js';
 import { requireAuth } from '../middleware/requireAuth.js';
@@ -8,7 +8,7 @@ import { requireRole } from '../middleware/requireRole.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 // The address of each profile is the role that may use it.
-const PROFILES = { instructor: instructorProfile, client: clientProfile };
+const PROFILES = { student: studentProfile, instructor: instructorProfile, client: clientProfile };
 
 export function createProfileRouter({ photoLimit = 20 } = {}) {
   const router = Router();

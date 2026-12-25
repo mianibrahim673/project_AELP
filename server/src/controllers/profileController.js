@@ -1,9 +1,10 @@
 import ClientProfile from '../models/ClientProfile.js';
 import InstructorProfile from '../models/InstructorProfile.js';
+import StudentProfile from '../models/StudentProfile.js';
 import User from '../models/User.js';
 import { preparePhoto } from '../services/photo.js';
 import { storage } from '../services/storage.js';
-import { parseClientProfile, parseInstructorProfile } from '../validators/profile.js';
+import { parseClientProfile, parseInstructorProfile, parseStudentProfile } from '../validators/profile.js';
 
 // The user is always req.user, never an id from the request, so nobody can reach another profile.
 
@@ -27,6 +28,18 @@ const clientView = (user, profile) => ({
   industry: profile?.industry ?? '',
   location: profile?.location ?? '',
   about: profile?.about ?? '',
+});
+
+const studentView = (user, profile) => ({
+  ...sharedPart(user),
+  email: user.email,
+  // From sign-up. The page offers it as a skill to learn, but only the student can add it.
+  mainInterest: user.mainInterest ?? '',
+  city: profile?.city ?? '',
+  education: profile?.education ?? '',
+  about: profile?.about ?? '',
+  teaches: profile?.teaches ?? [],
+  learns: profile?.learns ?? [],
 });
 
 // The two requests of one role. Model holds the details of that role, parse checks the form and
@@ -58,6 +71,7 @@ const profileHandlers = (Model, parse, view) => ({
 });
 
 export const instructorProfile = profileHandlers(InstructorProfile, parseInstructorProfile, instructorView);
+export const studentProfile = profileHandlers(StudentProfile, parseStudentProfile, studentView);
 export const clientProfile = profileHandlers(ClientProfile, parseClientProfile, clientView);
 
 export async function savePhoto(req, res) {
