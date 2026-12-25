@@ -271,8 +271,8 @@ textarea.control {
 }
 
 .nav-link.active {
-  background: var(--blue-soft);
-  color: var(--blue);
+  background: var(--blue);
+  color: var(--surface);
 }
 
 .dashboard-content {
@@ -532,4 +532,7 @@ textarea.control {
   .auth-main {
     place-items: start center;
   }
+}
+.checkbox-below {
+  margin: 16px 0 0;
 }

@@ -3,16 +3,8 @@ import User from '../models/User.js';
 import { mailer } from '../services/mailer.js';
 import { createVerification, MAX_ATTEMPTS, RESEND_WAIT_MS } from '../services/verificationCode.js';
 import { HttpError } from '../utils/httpError.js';
+import { publicUser } from '../utils/publicUser.js';
 import { parseEmail, parseRegistration, parseVerification } from '../validators/auth.js';
-
-// Only these values ever leave the server.
-const publicUser = (user) => ({
-  id: user.id,
-  fullName: user.fullName,
-  email: user.email,
-  roles: user.roles,
-  emailVerified: user.emailVerified,
-});
 
 const emailTaken = () =>
   new HttpError(409, 'Please check the form', { email: 'An account with this email already exists' });

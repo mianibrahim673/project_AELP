@@ -10,14 +10,15 @@ const RESEND_WAIT_SECONDS = 60;
 
 export default function VerifyEmail() {
   // Someone who opens this page directly types the email instead.
-  const knownEmail = useLocation().state?.email;
+  // needsNewCode: sent here from login, so the first code is probably too old.
+  const { email: knownEmail, needsNewCode } = useLocation().state ?? {};
   const [email, setEmail] = useState(knownEmail ?? '');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [verified, setVerified] = useState(false);
-  const [wait, setWait] = useState(knownEmail ? RESEND_WAIT_SECONDS : 0);
+  const [wait, setWait] = useState(knownEmail && !needsNewCode ? RESEND_WAIT_SECONDS : 0);
 
   useEffect(() => {
     if (wait === 0) return undefined;
@@ -55,9 +56,9 @@ export default function VerifyEmail() {
     return (
       <>
         <h1>Your email is verified</h1>
-        <p className="muted">Your account is ready.</p>
-        <Button to="/" className="button-block">
-          Go to home page
+        <p className="muted">Your account is ready. You can log in now.</p>
+        <Button to="/login" className="button-block">
+          Log in
         </Button>
       </>
     );
@@ -69,6 +70,9 @@ export default function VerifyEmail() {
       <p className="muted">
         {knownEmail ? `Enter the 6-digit code we sent to ${knownEmail}.` : 'Enter your email and the 6-digit code we sent.'}
       </p>
+      {needsNewCode && (
+        <p>Your email is not verified yet. If your code is older than 10 minutes, ask for a new one below.</p>
+      )}
       <form onSubmit={handleSubmit}>
         {!knownEmail && (
           <Field

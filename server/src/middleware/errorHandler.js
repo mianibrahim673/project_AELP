@@ -20,5 +20,6 @@ export function errorHandler(error, req, res, next) {
   // Details of unexpected errors stay in the server log. HttpError messages are written for users.
   const isSafe = status < 500 || error instanceof HttpError;
   const message = isSafe ? error.message : 'Something went wrong on the server';
-  res.status(status).json({ message, fields: error.fields });
+  const code = error instanceof HttpError ? error.code : undefined;
+  res.status(status).json({ message, fields: error.fields, code });
 }

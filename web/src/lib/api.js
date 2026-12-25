@@ -1,12 +1,14 @@
 const API_URL = import.meta.env.VITE_API_URL;
 
 export class ApiError extends Error {
-  constructor(message, status, fields) {
+  constructor(message, status, fields, code) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     // Messages per form field, for example { email: 'Enter a valid email address' }
     this.fields = fields;
+    // A fixed name to check in code, for example EMAIL_NOT_VERIFIED
+    this.code = code;
   }
 }
 
@@ -28,6 +30,7 @@ export async function api(path, { method = 'GET', body, headers = {}, signal } =
   const response = await fetch(`${API_URL}${path}`, {
     method,
     signal,
+    credentials: 'include', // sends the login cookie
     headers: { ...(hasJson && { 'Content-Type': 'application/json' }), ...headers },
     body: hasJson ? JSON.stringify(body) : body,
   });
@@ -35,7 +38,7 @@ export async function api(path, { method = 'GET', body, headers = {}, signal } =
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new ApiError(data?.message || 'Request failed', response.status, data?.fields);
+    throw new ApiError(data?.message || 'Request failed', response.status, data?.fields, data?.code);
   }
 
   return data;

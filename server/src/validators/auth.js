@@ -50,6 +50,20 @@ export function parseEmail(body) {
   return email;
 }
 
+export function parseLogin(body) {
+  const fields = {};
+  const email = readEmail(body);
+  const password = typeof body?.password === 'string' ? body.password : '';
+
+  if (!email) fields.email = 'Enter a valid email address';
+  if (!password) fields.password = 'Enter your password';
+  if (Object.keys(fields).length > 0) {
+    throw new HttpError(400, 'Please check the form', fields);
+  }
+
+  return { email, password, rememberMe: body.rememberMe === true };
+}
+
 export function parseVerification(body) {
   const email = parseEmail(body);
   const code = text(body?.code);

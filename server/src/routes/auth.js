@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { register, resendCode, verifyEmail } from '../controllers/authController.js';
+import { currentUser, login, logout } from '../controllers/sessionController.js';
+import { requireAuth } from '../middleware/requireAuth.js';
 import { requireDatabase } from '../middleware/requireDatabase.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
-// authLimit: how many requests one address may send to each route in 15 minutes.
+// authLimit: how many requests one address may send to each limited route in 15 minutes.
 export function createAuthRouter({ authLimit = 20 } = {}) {
   const router = Router();
   const limiter = () =>
@@ -19,6 +21,10 @@ export function createAuthRouter({ authLimit = 20 } = {}) {
   router.post('/register', limiter(), requireDatabase, asyncHandler(register));
   router.post('/verify-email', limiter(), requireDatabase, asyncHandler(verifyEmail));
   router.post('/resend-code', limiter(), requireDatabase, asyncHandler(resendCode));
+
+  router.post('/login', limiter(), requireDatabase, asyncHandler(login));
+  router.post('/logout', logout);
+  router.get('/me', requireDatabase, requireAuth, currentUser);
 
   return router;
 }
