@@ -12,7 +12,6 @@ import { createApp } from '../src/app.js';
 import Category from '../src/models/Category.js';
 import Course from '../src/models/Course.js';
 import User from '../src/models/User.js';
-import { lessons } from '../src/services/lessons.js';
 import { isDay, today } from '../src/utils/day.js';
 
 const SECRET = 'test-only-secret-with-more-than-32-characters';
@@ -71,6 +70,14 @@ const missing = ({ checklist }) => checklist.filter(({ done }) => !done).map(({ 
 const setPrice = (id, changes, cookie) => send('put', `/${id}/price`, cookie).send({ price: 3500, publishOn: '', ...changes });
 const submit = (id, cookie) => send('post', `/${id}/submit`, cookie);
 const withdraw = (id, cookie) => send('post', `/${id}/withdraw`, cookie);
+// Adds a lesson with a video. The uploads themselves are tested in lesson.test.js.
+const addLesson = (id) => {
+  const section = new mongoose.Types.ObjectId();
+  return Course.updateOne(
+    { _id: id },
+    { sections: [{ _id: section, title: 'Start' }], lessons: [{ title: 'Why types?', section, file: 'a.mp4' }] },
+  );
+};
 // Adds a course that has everything except lessons.
 async function addComplete() {
   const { id } = await added({ description: DESCRIPTION, outcomes: ['Write types'] });
@@ -119,8 +126,8 @@ describe('courses of an instructor', () => {
   test('are created as a draft with honest values', async () => {
     const response = await add({ title: '  TypeScript basics ' });
     assert.equal(response.status, 201);
-    const { id, updatedAt, checklist, resources, ...course } = response.body.course;
-    assert.deepEqual(resources, []);
+    const { id, updatedAt, checklist, resources, sections, lessons, ...course } = response.body.course;
+    assert.deepEqual([resources, sections, lessons], [[], [], []]);
     assert.deepEqual(missing({ checklist }), NOTHING_YET);
     assert.ok(updatedAt);
     assert.deepEqual(course, {
@@ -137,9 +144,9 @@ describe('courses of an instructor', () => {
       rating: null,
     });
     const priceRules = { minPrice: 100, maxPrice: 100000, feePercent: 10 };
-    const { resourceRules, ...opened } = (await open(id)).body;
+    const { resourceRules, lessonRules, ...opened } = (await open(id)).body;
     assert.deepEqual(opened, { ...response.body, priceRules });
-    assert.equal(resourceRules.maxMegabytes, 50);
+    assert.deepEqual([resourceRules.maxMegabytes, lessonRules.maxMegabytes], [50, 500]);
     assert.deepEqual(await list(), [{ id, updatedAt, ...course }]);
     assert.ok((await Course.findById(id)).instructor.equals(instructor.user.id));
   });
@@ -416,7 +423,6 @@ describe('submitting a course', () => {
     assert.equal(empty.status, 400);
     for (const need of NOTHING_YET) assert.ok(empty.body.message.includes(need), need);
 
-    // There are no lessons yet, so today not even this one can be submitted.
     const complete = await submit(await addComplete());
     assert.equal(complete.status, 400);
     assert.equal(complete.body.message, 'This course still needs: At least one lesson');
@@ -425,11 +431,10 @@ describe('submitting a course', () => {
 
   test('works when everything is there, and stops every change until it is withdrawn', async () => {
     const id = await addComplete();
-    const count = mock.method(lessons, 'count', async () => 1);
+    await addLesson(id);
     const submitted = await submit(id);
     assert.equal(submitted.status, 200);
     assert.equal(submitted.body.course.status, 'review');
-    assert.equal(String(count.mock.calls.at(-1).arguments[0]), id);
 
     const before = (await open(id)).body.course;
     const files = await readdir(uploads);
@@ -458,17 +463,21 @@ describe('submitting a course', () => {
 
   test('checks again when the course changes at the same moment', async () => {
     const id = await addComplete();
-    mock.method(lessons, 'count', async () => {
+    await addLesson(id);
+    // Changes the course right after submit has read it.
+    const { findOne } = Course;
+    mock.method(Course, 'findOne', async (...search) => {
+      const course = await findOne.apply(Course, search);
       await Course.updateOne({ _id: id }, { $set: { outcomes: [], updatedAt: new Date(Date.now() + 1000) } });
-      return 1;
-    });
+      return course;
+    }, { times: 1 });
     assert.equal((await submit(id)).status, 409);
     assert.equal((await Course.findById(id)).status, 'draft');
   });
 
   test('never publishes, and a published course cannot be changed or withdrawn', async () => {
     const id = await addComplete();
-    mock.method(lessons, 'count', async () => 1);
+    await addLesson(id);
     const response = await send('post', `/${id}/submit`).send({ status: 'published' });
     assert.equal(response.body.course.status, 'review');
     await Course.updateOne({ _id: id }, { status: 'published' });

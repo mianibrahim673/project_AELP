@@ -18,7 +18,6 @@ const CHOICES = [
   { value: 'paid', label: 'Paid course', summary: 'Set one price for full access' },
   { value: 'free', label: 'Free course', summary: 'Anyone can enroll' },
 ];
-const LESSONS_READY = COURSE_STEPS.find(({ label }) => label === 'Lessons').ready;
 
 // In the course, null is "not chosen yet" and 0 is "free".
 function toForm({ price, publishOn }) {
@@ -165,10 +164,7 @@ export default function CoursePrice() {
   // Why the course cannot be submitted now, or empty.
   let reason = '';
   if (unsaved) reason = 'Save your changes before you submit the course.';
-  else if (!complete) {
-    reason = 'You can submit the course when everything under “Before you publish” is done.';
-    if (!LESSONS_READY) reason += ' Lessons cannot be added yet, so no course can be submitted for now.';
-  }
+  else if (!complete) reason = 'You can submit the course when everything under “Before you publish” is done.';
 
   return (
     <>

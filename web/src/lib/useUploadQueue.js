@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { errorMessage } from './api.js';
 
 // Uploads files one after another.
-// check(file) returns what is wrong with a file, or empty. upload(file, { onProgress, signal })
-// sends one file. Returns { items, busy, add, remove }. An item is { key, name, size, state,
-// progress, error }, where state is waiting, sending or failed. A sent file leaves the list.
+// check(file) returns what is wrong with a file, or empty. upload(file, { target, onProgress, signal })
+// sends one file. Returns { items, busy, add, remove }. add(file, target) takes an optional target,
+// for example the id of a lesson. An item is { key, target, name, size, state, progress, error },
+// where state is waiting, sending or failed. A sent file leaves the list.
 export function useUploadQueue({ check, upload }) {
   const [items, setItems] = useState([]);
   const waiting = useRef([]);
@@ -28,12 +29,12 @@ export function useUploadQueue({ check, upload }) {
   async function run() {
     if (current.current) return;
     while (waiting.current.length > 0) {
-      const { key, file } = waiting.current.shift();
+      const { key, target, file } = waiting.current.shift();
       const stop = new AbortController();
       current.current = { key, stop };
       change(key, { state: 'sending' });
       try {
-        await upload(file, { signal: stop.signal, onProgress: (progress) => change(key, { progress }) });
+        await upload(file, { target, signal: stop.signal, onProgress: (progress) => change(key, { progress }) });
         drop(key);
       } catch (error) {
         if (stop.signal.aborted) drop(key);
@@ -43,14 +44,14 @@ export function useUploadQueue({ check, upload }) {
     }
   }
 
-  function add(file) {
+  function add(file, target) {
     lastKey.current += 1;
     const key = lastKey.current;
     const error = check(file);
     const state = error ? 'failed' : 'waiting';
-    setItems((list) => [...list, { key, name: file.name, size: file.size, state, progress: 0, error }]);
+    setItems((list) => [...list, { key, target, name: file.name, size: file.size, state, progress: 0, error }]);
     if (error) return;
-    waiting.current.push({ key, file });
+    waiting.current.push({ key, target, file });
     run();
   }
 

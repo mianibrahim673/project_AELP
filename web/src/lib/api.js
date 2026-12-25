@@ -22,10 +22,10 @@ export const fileUrl = (url) => (url.startsWith('/') ? `${API_URL}${url}` : url)
 
 // Sends one large file. fetch cannot tell how much was sent, so this uses the older XMLHttpRequest.
 // onProgress gets a number from 0 to 1. signal stops the upload.
-export function uploadFile(path, file, { onProgress, signal }) {
+export function uploadFile(path, file, { method = 'POST', onProgress, signal }) {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
-    request.open('POST', `${API_URL}${path}`);
+    request.open(method, `${API_URL}${path}`);
     request.withCredentials = true; // sends the login cookie
     request.responseType = 'json';
     request.setRequestHeader('Content-Type', 'application/octet-stream');

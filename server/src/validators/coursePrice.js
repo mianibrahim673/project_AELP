@@ -1,7 +1,6 @@
 import { PRICE_RULES } from '../config/courses.js';
-import { isDay, today } from '../utils/day.js';
 import { text } from '../utils/text.js';
-import { refuseProblems } from './fields.js';
+import { dayProblem, refuseProblems } from './fields.js';
 
 const { minPrice, maxPrice } = PRICE_RULES;
 
@@ -11,13 +10,6 @@ function priceProblem(price) {
   if (price === null || price === 0) return null;
   if (Number.isInteger(price) && price >= minPrice && price <= maxPrice) return null;
   return `Enter whole rupees from ${minPrice.toLocaleString('en-US')} to ${maxPrice.toLocaleString('en-US')}`;
-}
-
-// saved: the day that the course has already. It may stay after it has passed.
-function dayProblem(day, saved) {
-  if (!day || day === saved) return null;
-  if (!isDay(day)) return 'Choose a real date';
-  return day < today() ? 'Choose today or a later day' : null;
 }
 
 export function parseCoursePrice(body, savedDay) {

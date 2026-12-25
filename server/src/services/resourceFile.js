@@ -1,5 +1,6 @@
 import { open } from 'node:fs/promises';
 import { HttpError } from '../utils/httpError.js';
+import { readPart } from '../utils/readPart.js';
 
 // Checks what a file really is, because its name can be faked. Only small parts of the file are
 // read. DOCX and PPTX are ZIP files with fixed names inside. Nothing is ever unpacked, so a small
@@ -18,13 +19,6 @@ const NEEDED = {
   pptx: ['[Content_Types].xml', 'ppt/presentation.xml'],
   zip: [],
 };
-
-// Reads a part of the file, or returns null when the file does not have all of it.
-async function readPart(handle, start, length) {
-  if (start < 0) return null;
-  const { buffer, bytesRead } = await handle.read(Buffer.alloc(length), 0, length, start);
-  return bytesRead === length ? buffer : null;
-}
 
 async function isPdf(handle, size) {
   const start = await readPart(handle, 0, 5);

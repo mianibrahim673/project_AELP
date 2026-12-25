@@ -12,7 +12,7 @@ export const COURSE_STATUSES = [
 // path: what comes after the address of the course.
 export const COURSE_STEPS = [
   { label: 'Course info', ready: true, path: '' },
-  { label: 'Lessons' },
+  { label: 'Lessons', ready: true, path: '/lessons' },
   { label: 'Resources', ready: true, path: '/resources' },
   { label: 'Price and publish', ready: true, path: '/price' },
 ];

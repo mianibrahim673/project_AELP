@@ -12,10 +12,32 @@ const resourceSchema = new mongoose.Schema({
   type: { type: String, enum: RESOURCE_RULES.types, required: true },
   // In bytes.
   size: { type: Number, required: true },
-  // null: the whole course. AELP-57 adds sections, and then this can be the id of one.
+  // The id of a section, or null for the whole course.
   section: { type: mongoose.Schema.Types.ObjectId, default: null },
   // The instructor's choice. Nothing uses it before students can open a course.
   allowDownload: { type: Boolean, default: true },
+});
+
+const sectionSchema = new mongoose.Schema({ title: { type: String, required: true } });
+
+// A video lesson. The order in the course is the order in the list. It is saved before its video is
+// uploaded, so a failed upload does not lose the title.
+const lessonSchema = new mongoose.Schema({
+  title: { type: String, required: true },
+  section: { type: mongoose.Schema.Types.ObjectId, required: true },
+  // A day in Pakistan, or null for as soon as the course is published. See utils/day.js.
+  availableFrom: { type: String, default: null },
+  // The instructor's choice. Nothing uses it before students can open a course.
+  freePreview: { type: Boolean, default: false },
+  // The name in private storage, or null while there is no video. It is never sent to the website.
+  file: { type: String, default: null },
+  // The user's own name for the video. Only for display.
+  name: { type: String, default: null },
+  // In bytes.
+  size: { type: Number, default: 0 },
+  // In seconds, or null when the video does not say it.
+  duration: { type: Number, default: null },
+  uploadedAt: { type: Date, default: null },
 });
 
 // A course starts as a draft. Everything after the level may be empty in a draft, and later steps
@@ -30,6 +52,9 @@ const courseSchema = new mongoose.Schema(
     outcomes: { type: [String], default: [] },
     // The name in public storage, or null when there is no picture.
     cover: { type: String, default: null },
+    sections: { type: [sectionSchema], default: [] },
+    // In one list and not inside the sections, so moving a lesson never copies it.
+    lessons: { type: [lessonSchema], default: [] },
     resources: { type: [resourceSchema], default: [] },
     // Whole rupees. null: not chosen yet. 0: free.
     price: { type: Number, default: null },

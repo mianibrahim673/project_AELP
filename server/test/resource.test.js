@@ -235,6 +235,25 @@ describe('course files', () => {
     assert.equal((await saved())[0].title, 'notes');
   });
 
+  test('can belong to a section of the same course', async () => {
+    const { id } = await uploaded();
+    const other = await uploaded(ZIP, 'code.zip');
+    await Course.updateOne({ _id: courseId }, { sections: [{ title: 'Start' }, { title: 'More' }] });
+    const [first, second] = (await Course.findById(courseId)).sections.map((section) => section.id);
+    const changed = await change(id, { section: first });
+    assert.deepEqual(changed.body.resources.map(({ section }) => section), [first, null]);
+    await change(other.id, { section: second });
+    assert.equal((await change(id, { section: null })).body.resources[0].section, null);
+    await change(id, { section: first });
+
+    // Without its section, the file belongs to the whole course.
+    const removed = await send('delete', `/sections/${first}`);
+    assert.equal(removed.body.movedResources, 1);
+    const { resources } = (await send('get', '')).body.course;
+    assert.deepEqual(resources.map(({ section }) => section), [null, second]);
+    assert.deepEqual((await change(id, { section: first })).body.fields, { section: 'This section is not there any more' });
+  });
+
   test('are deleted with the draft', async () => {
     await uploaded();
     await uploaded(ZIP, 'code.zip');

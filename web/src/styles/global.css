@@ -1162,6 +1162,58 @@ textarea.control {
   margin: 0;
 }
 
+.icon-button {
+  padding: 6px;
+  vertical-align: middle;
+}
+
+.icon-button[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.drag-handle {
+  display: grid;
+  padding: 6px 0;
+  color: var(--muted);
+  cursor: grab;
+}
+
+/* The line where a dragged lesson will go. */
+.resource-list .drop-before {
+  box-shadow: 0 -3px 0 var(--blue);
+}
+
+.resource-list.drop-end {
+  box-shadow: 0 3px 0 var(--blue);
+}
+
+.add-lesson {
+  margin-top: 16px;
+}
+
+.lesson-video {
+  margin-bottom: 16px;
+}
+
+.lesson-video video {
+  width: 100%;
+  max-height: 260px;
+  border-radius: var(--radius-card);
+  background: var(--ink);
+}
+
+.notice-blue {
+  padding: 14px 18px;
+  border-radius: var(--radius-card);
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.notice-blue p {
+  margin: 0;
+}
+
 .notice-green {
   padding: 14px 18px;
   border-radius: var(--radius-card);

@@ -12,6 +12,17 @@ import {
   withdrawCourse,
 } from '../controllers/courseController.js';
 import {
+  addLesson,
+  addSection,
+  changeLesson,
+  changeOutline,
+  changeSection,
+  deleteLesson,
+  deleteSection,
+  playVideo,
+  saveVideo,
+} from '../controllers/lessonController.js';
+import {
   addResource,
   changeResource,
   deleteResource,
@@ -27,7 +38,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 const readCover = readUpload({ types: ['image/jpeg', 'image/png'], megabytes: 5 });
 
 // An instructor's own courses.
-export function createCourseRouter({ courseCoverLimit = 30, resourceLimit = 100 } = {}) {
+export function createCourseRouter({ courseCoverLimit = 30, resourceLimit = 100, videoLimit = 100 } = {}) {
   const router = Router();
   router.use(requireDatabase, requireAuth, requireRole('instructor'));
 
@@ -45,7 +56,23 @@ export function createCourseRouter({ courseCoverLimit = 30, resourceLimit = 100 
     .put(limitRequests(courseCoverLimit), readCover, asyncHandler(saveCourseCover))
     .delete(asyncHandler(deleteCourseCover));
 
-  // The body of an upload is the file itself. See readUploadHeaders in validators/resource.js.
+  router.post('/:id/sections', asyncHandler(addSection));
+  router
+    .route('/:id/sections/:sectionId')
+    .put(asyncHandler(changeSection))
+    .delete(asyncHandler(deleteSection));
+  router.put('/:id/outline', asyncHandler(changeOutline));
+  router.post('/:id/lessons', asyncHandler(addLesson));
+  router
+    .route('/:id/lessons/:lessonId')
+    .put(asyncHandler(changeLesson))
+    .delete(asyncHandler(deleteLesson));
+
+  // The body of an upload is the file itself. See readUploadHeaders in validators/upload.js.
+  router
+    .route('/:id/lessons/:lessonId/video')
+    .put(limitRequests(videoLimit), asyncHandler(saveVideo))
+    .get(asyncHandler(playVideo));
   router.post('/:id/resources', limitRequests(resourceLimit), asyncHandler(addResource));
   router
     .route('/:id/resources/:resourceId')

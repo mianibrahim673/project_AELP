@@ -1,4 +1,4 @@
-import { PRICE_RULES, RESOURCE_RULES } from '../config/courses.js';
+import { LESSON_RULES, PRICE_RULES, RESOURCE_RULES } from '../config/courses.js';
 import Category from '../models/Category.js';
 import Course from '../models/Course.js';
 import { courseChecklist } from '../services/courseReadiness.js';
@@ -8,6 +8,7 @@ import { HttpError } from '../utils/httpError.js';
 import { parseCourse } from '../validators/course.js';
 import { parseCoursePrice } from '../validators/coursePrice.js';
 import { coverHandlers } from './coverHandlers.js';
+import { outlineView } from './lessonController.js';
 import { notDraft, notFound, ownCourse, ownDraft } from './ownCourse.js';
 import { resourceView } from './resourceController.js';
 
@@ -31,11 +32,12 @@ const courseView = (course) => ({
   rating: null,
 });
 
-// One open course, with its files and with what it needs before it can be submitted.
-const fullView = async (course) => ({
+// One open course, with its content and with what it needs before it can be submitted.
+const fullView = (course) => ({
   ...courseView(course),
+  ...outlineView(course),
   resources: course.resources.map(resourceView),
-  checklist: await courseChecklist(course),
+  checklist: courseChecklist(course),
 });
 
 // Changes the user's own course and sends it. own: which one, and the status that it must have.
@@ -46,7 +48,7 @@ async function update(own, changes, res, refusal = notDraft) {
     { returnDocument: 'after', runValidators: true },
   ).populate(WITH_CATEGORY);
   if (!course) throw await refusal(own);
-  res.json({ course: await fullView(course) });
+  res.json({ course: fullView(course) });
 }
 
 // A new choice must be one that the public list shows: visible, and not under a hidden parent.
@@ -60,7 +62,7 @@ async function checkCategory(id) {
 // Last changed first.
 export async function listCourses(req, res) {
   const courses = await Course.find({ instructor: req.user._id })
-    .select('-resources')
+    .select('-sections -lessons -resources')
     .sort({ updatedAt: -1, _id: -1 })
     .populate(WITH_CATEGORY);
   res.json({ courses: courses.map(courseView) });
@@ -69,14 +71,19 @@ export async function listCourses(req, res) {
 export async function openCourse(req, res) {
   const course = await Course.findOne(ownCourse(req)).populate(WITH_CATEGORY);
   if (!course) throw notFound();
-  res.json({ course: await fullView(course), priceRules: PRICE_RULES, resourceRules: RESOURCE_RULES });
+  res.json({
+    course: fullView(course),
+    priceRules: PRICE_RULES,
+    resourceRules: RESOURCE_RULES,
+    lessonRules: LESSON_RULES,
+  });
 }
 
 export async function addCourse(req, res) {
   const details = parseCourse(req.body);
   await checkCategory(details.category);
   const course = await Course.create({ ...details, instructor: req.user._id });
-  res.status(201).json({ course: await fullView(await course.populate(WITH_CATEGORY)) });
+  res.status(201).json({ course: fullView(await course.populate(WITH_CATEGORY)) });
 }
 
 export async function changeCourse(req, res) {
@@ -103,7 +110,7 @@ export async function submitCourse(req, res) {
   const course = await Course.findOne(own);
   if (!course) throw await notDraft(own);
 
-  const needs = (await courseChecklist(course)).filter(({ done }) => !done).map(({ need }) => need);
+  const needs = courseChecklist(course).filter(({ done }) => !done).map(({ need }) => need);
   if (needs.length > 0) throw new HttpError(400, `This course still needs: ${needs.join('; ')}`);
 
   // With updatedAt, a change made since the check above is not submitted unchecked.
@@ -126,7 +133,8 @@ export async function deleteCourse(req, res) {
   const course = await Course.findOneAndDelete(own);
   if (!course) throw await notDraft(own);
   if (course.cover) await storage.discard(course.cover);
-  await Promise.all(course.resources.map(({ file }) => privateStorage.discard(file)));
+  const files = [...course.lessons, ...course.resources].map(({ file }) => file).filter(Boolean);
+  await Promise.all(files.map((file) => privateStorage.discard(file)));
   res.json({ deleted: true });
 }
 
@@ -135,5 +143,5 @@ export const { save: saveCourseCover, remove: deleteCourseCover } = coverHandler
   findOwn: ownDraft,
   prepare: prepareCourseCover,
   notFound: notDraft,
-  view: async (course) => ({ coverUrl: storage.url(course.cover), checklist: await courseChecklist(course) }),
+  view: (course) => ({ coverUrl: storage.url(course.cover), checklist: courseChecklist(course) }),
 });

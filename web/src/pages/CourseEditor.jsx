@@ -173,7 +173,11 @@ export default function CourseEditor() {
           <Button type="submit" form={FORM_ID} variant="secondary" disabled={busy || !isDraft || options.length === 0}>
             {busy ? 'Please wait...' : 'Save draft'}
           </Button>
-          <Button disabled>Next: lessons</Button>
+          {course ? (
+            <Button to={`${PAGE}/${course.id}/lessons`}>Next: lessons</Button>
+          ) : (
+            <Button disabled>Next: lessons</Button>
+          )}
         </div>
       </div>
 

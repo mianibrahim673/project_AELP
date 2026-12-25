@@ -15,3 +15,12 @@ export const RESOURCE_RULES = {
   maxFiles: 30,
   maxTotalMegabytes: 500,
 };
+
+// The sections and video lessons of one course. The website gets these from the server too.
+export const LESSON_RULES = {
+  types: ['mp4'],
+  maxMegabytes: 500,
+  maxTotalMegabytes: 5000,
+  maxSections: 20,
+  maxLessons: 50,
+};

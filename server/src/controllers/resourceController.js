@@ -1,12 +1,12 @@
 import { pipeline } from 'node:stream/promises';
-import mongoose from 'mongoose';
 import { RESOURCE_RULES } from '../config/courses.js';
 import Course from '../models/Course.js';
 import { checkResourceFile } from '../services/resourceFile.js';
-import { privateStorage } from '../services/storage.js';
+import { privateStorage, wasStopped } from '../services/storage.js';
 import { HttpError } from '../utils/httpError.js';
-import { parseResource, readUploadHeaders } from '../validators/resource.js';
-import { notDraft, notFound, ownCourse, ownDraft } from './ownCourse.js';
+import { parseResource } from '../validators/resource.js';
+import { readUploadHeaders } from '../validators/upload.js';
+import { notDraft, notFound, ownCourse, ownDraft, readId } from './ownCourse.js';
 
 const { maxFiles, maxTotalMegabytes } = RESOURCE_RULES;
 const MAX_TOTAL = maxTotalMegabytes * 1024 * 1024;
@@ -46,7 +46,7 @@ const noRoom = async (own) =>
 
 export async function addResource(req, res) {
   const own = ownDraft(req);
-  const { name, type, size } = readUploadHeaders(req);
+  const { name, type, size } = readUploadHeaders(req, RESOURCE_RULES, 'Choose a PDF, DOCX, PPTX or ZIP file');
   // Before the file is read, so a refused file is not saved first.
   if (!(await Course.exists(withRoom(own, size)))) throw await noRoom(own);
 
@@ -54,8 +54,7 @@ export async function addResource(req, res) {
   try {
     file = await privateStorage.receive(req, type, (path) => checkResourceFile(path, type));
   } catch (error) {
-    // The user closed the page or stopped the upload, so nobody waits for an answer.
-    if (['ERR_STREAM_PREMATURE_CLOSE', 'ECONNRESET'].includes(error.code)) return;
+    if (wasStopped(error)) return; // nobody waits for an answer
     throw error;
   }
 
@@ -76,42 +75,46 @@ export async function addResource(req, res) {
   sendResources(res, course);
 }
 
-// Finds the course by its status and the file in it.
-function withResource(own, req) {
-  if (!mongoose.isValidObjectId(req.params.resourceId)) throw fileNotFound();
-  return { ...own, 'resources._id': req.params.resourceId };
-}
-
+const resourceId = (req) => readId(req.params.resourceId, fileNotFound());
 const noResource = async (own) => ((await Course.exists(own)) ? fileNotFound() : notDraft(own));
 
 export async function changeResource(req, res) {
   const own = ownDraft(req);
+  const id = resourceId(req);
   const { title, section, allowDownload } = parseResource(req.body);
+  const wanted = { ...own, 'resources._id': id };
   const course = await Course.findOneAndUpdate(
-    withResource(own, req),
+    // The section must be in the same course.
+    section ? { ...wanted, 'sections._id': section } : wanted,
     {
       $set: {
-        'resources.$.title': title,
-        'resources.$.section': section,
-        'resources.$.allowDownload': allowDownload,
+        'resources.$[one].title': title,
+        'resources.$[one].section': section,
+        'resources.$[one].allowDownload': allowDownload,
       },
     },
-    { returnDocument: 'after', runValidators: true },
+    { returnDocument: 'after', runValidators: true, arrayFilters: [{ 'one._id': id }] },
   );
-  if (!course) throw await noResource(own);
+  if (!course) {
+    if (await Course.exists(wanted)) {
+      throw new HttpError(400, 'Please check the form', { section: 'This section is not there any more' });
+    }
+    throw await noResource(own);
+  }
   sendResources(res, course);
 }
 
 export async function deleteResource(req, res) {
   const own = ownDraft(req);
+  const id = resourceId(req);
   const course = await Course.findOneAndUpdate(
-    withResource(own, req),
-    { $pull: { resources: { _id: req.params.resourceId } } },
+    { ...own, 'resources._id': id },
+    { $pull: { resources: { _id: id } } },
     { returnDocument: 'before' },
   );
   if (!course) throw await noResource(own);
 
-  const old = course.resources.id(req.params.resourceId);
+  const old = course.resources.id(id);
   await privateStorage.discard(old.file);
   course.resources.pull(old);
   sendResources(res, course);

@@ -12,6 +12,12 @@ export function ownCourse(req) {
 
 export const ownDraft = (req) => ({ ...ownCourse(req), status: 'draft' });
 
+// Reads an id from the address, for example of a lesson. notFound: the error for a wrong one.
+export function readId(value, notFoundError) {
+  if (!mongoose.isValidObjectId(value)) throw notFoundError;
+  return new mongoose.Types.ObjectId(value);
+}
+
 // The error when the user's own draft was not found.
 export async function notDraft({ _id, instructor }) {
   const course = await Course.findOne({ _id, instructor });

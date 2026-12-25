@@ -19,8 +19,6 @@ import { useUploadQueue } from '../lib/useUploadQueue.js';
 const PAGE = '/instructor/courses';
 const FORM_ID = 'resource-form';
 const WHOLE_COURSE = 'Whole course';
-// AELP-57 adds the sections of the course here.
-const PLACES = [{ value: '', label: WHOLE_COURSE }];
 
 // One file that is not on the server yet, or that the server refused.
 function UploadRow({ item, onRemove }) {
@@ -56,7 +54,7 @@ export default function CourseResources() {
   const [course, setCourse] = useState(null);
   const [rules, setRules] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
-  // Details that are not saved yet: { [id of the file]: { title, allowDownload } }
+  // Details that are not saved yet: { [id of the file]: { title, section, allowDownload } }
   const [edits, setEdits] = useState({});
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
@@ -180,6 +178,11 @@ export default function CourseResources() {
 
   const isDraft = course.status === 'draft';
   const isFull = resources.length >= rules.maxFiles;
+  const places = [
+    { value: '', label: WHOLE_COURSE },
+    ...course.sections.map((section) => ({ value: section.id, label: section.title })),
+  ];
+  const placeOf = ({ section }) => places.find(({ value }) => value === (section ?? '')).label;
 
   return (
     <>
@@ -244,7 +247,7 @@ export default function CourseResources() {
                   <p className="muted small">
                     {resource.name}
                     <br />
-                    {fileSize(resource.size)}, {WHOLE_COURSE}
+                    {fileSize(resource.size)}, {placeOf(resource)}
                   </p>
                 </div>
                 <div>
@@ -288,11 +291,11 @@ export default function CourseResources() {
                 />
                 <Select
                   label="Attach to"
-                  options={PLACES}
-                  value=""
-                  hint="You can choose a section after lessons are added to this website."
+                  options={places}
+                  value={form.section ?? ''}
+                  hint={course.sections.length === 0 ? 'Add sections in step 2 to choose one here.' : ''}
                   error={errors.section}
-                  onChange={() => {}}
+                  onChange={(event) => change('section', event.target.value || null)}
                 />
                 <Switch
                   label="Allow download"

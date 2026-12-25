@@ -48,6 +48,9 @@ export const storage = {
     }),
 };
 
+// Whether an upload ended because the user closed the page or stopped it.
+export const wasStopped = (error) => ['ERR_STREAM_PREMATURE_CLOSE', 'ECONNRESET'].includes(error.code);
+
 // For files that need a check before every download. They have no address: a controller checks
 // who is asking and then sends the content.
 export const privateStorage = {
@@ -55,7 +58,7 @@ export const privateStorage = {
   read: (name) => readFile(path.join(privateFolder(), name)),
 
   // For large files: writes them to the disk piece by piece, so they never fill the memory.
-  // check(path) looks at the whole file and throws when it is refused. Returns the new file name.
+  // check(path) looks at the saved file and throws when it is refused. Returns the new file name.
   // Until then the file ends in ".part", and it is deleted when anything goes wrong.
   async receive(stream, extension, check) {
     const name = `${randomUUID()}.${extension}`;
@@ -83,4 +86,14 @@ export const privateStorage = {
     const { size } = await handle.stat();
     return { size, stream: handle.createReadStream() };
   },
+
+  // Answers a request with a file. The browser may ask for one part of it, so a user can jump to any
+  // place in a video. headers: only set when the file is really sent.
+  send: (res, name, headers) =>
+    new Promise((resolve, reject) => {
+      res.sendFile(name, { root: path.resolve(privateFolder()), headers, cacheControl: false }, (error) =>
+        // After the answer has started, an error only means that the user stopped it.
+        !error || res.headersSent ? resolve() : reject(error),
+      );
+    }),
 };
