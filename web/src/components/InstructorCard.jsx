@@ -1,7 +1,6 @@
 import Avatar from './Avatar.jsx';
 import Badge from './Badge.jsx';
-import TagList from './TagList.jsx';
-import { yearsText } from '../lib/format.js';
+import { ExperienceSection, SkillsSection } from './CardSections.jsx';
 
 // How students see an instructor. The course page can use it too. Proof files are private, so
 // nothing about them appears here.
@@ -31,12 +30,7 @@ export default function InstructorCard({ profile }) {
             )}
           </p>
         )}
-        {skills.length > 0 && (
-          <>
-            <h4>Skills</h4>
-            <TagList tags={skills} />
-          </>
-        )}
+        <SkillsSection skills={skills} />
         {qualifications.length > 0 && (
           <>
             <h4>Qualifications</h4>
@@ -49,18 +43,7 @@ export default function InstructorCard({ profile }) {
             </ul>
           </>
         )}
-        {experience.length > 0 && (
-          <>
-            <h4>Experience</h4>
-            <ul>
-              {experience.map((item) => (
-                <li key={`${item.role}|${item.startYear}|${item.endYear}`}>
-                  {item.role}, {yearsText(item)}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        <ExperienceSection experience={experience} />
       </div>
     </article>
   );

@@ -8,9 +8,20 @@ export const PROFILE_FORM_ID = 'profile-form';
 // The frame of every role's profile page: title, buttons, messages and the card with the photo.
 // profile: the result of useProfile. tabs: optional, for a role with more than one page.
 // summary: a function that returns the text under the name. Without it there is no photo card.
+// saveInHeader: false when the page has its own button for saving.
 // footer: an optional function for what comes under the photo button.
 // children: a function too, because there is nothing to show before the profile is loaded.
-export default function ProfilePage({ title, text, profile, summary, footer, actions, tabs, children }) {
+export default function ProfilePage({
+  title,
+  text,
+  profile,
+  summary,
+  footer,
+  actions,
+  saveInHeader = true,
+  tabs,
+  children,
+}) {
   const { saved, message, notice, saving, load, changePhoto } = profile;
 
   if (!saved) {
@@ -42,9 +53,11 @@ export default function ProfilePage({ title, text, profile, summary, footer, act
         </div>
         <div className="header-actions">
           {actions}
-          <Button type="submit" form={PROFILE_FORM_ID} disabled={saving}>
-            {saving ? 'Saving...' : 'Save changes'}
-          </Button>
+          {saveInHeader && (
+            <Button type="submit" form={PROFILE_FORM_ID} disabled={saving}>
+              {saving ? 'Saving...' : 'Save changes'}
+            </Button>
+          )}
         </div>
       </div>
 

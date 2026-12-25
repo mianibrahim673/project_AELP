@@ -1,8 +1,16 @@
 import { Router } from 'express';
 import {
+  addPortfolioItem,
+  changePortfolioItem,
+  deleteCover,
+  deletePortfolioItem,
+  saveCover,
+} from '../controllers/portfolioController.js';
+import {
   clientProfile,
   freelancerProfile,
   instructorProfile,
+  saveFreelancerBackground,
   saveInstructorBackground,
   savePhoto,
   studentProfile,
@@ -23,10 +31,11 @@ const PROFILES = {
   client: clientProfile,
 };
 
+// For profile photos and the covers of projects.
 const readPhoto = readUpload({ types: ['image/jpeg', 'image/png'], megabytes: 2 });
 const readProof = readUpload({ types: ['application/pdf', 'image/jpeg'], megabytes: 5 });
 
-export function createProfileRouter({ photoLimit = 20, proofLimit = 30 } = {}) {
+export function createProfileRouter({ photoLimit = 20, proofLimit = 30, coverLimit = 30 } = {}) {
   const router = Router();
   router.use(requireDatabase, requireAuth);
 
@@ -46,6 +55,22 @@ export function createProfileRouter({ photoLimit = 20, proofLimit = 30 } = {}) {
     .get(asyncHandler(openProof))
     .put(limitRequests(proofLimit), readProof, asyncHandler(saveProof))
     .delete(asyncHandler(deleteProof));
+
+  const freelancer = Router();
+  freelancer.use(requireRole('freelancer'));
+  router.use('/freelancer', freelancer);
+
+  // Skills and experience. Reading them and the portfolio is part of GET /freelancer.
+  freelancer.put('/background', asyncHandler(saveFreelancerBackground));
+  freelancer.post('/portfolio', asyncHandler(addPortfolioItem));
+  freelancer
+    .route('/portfolio/:id')
+    .put(asyncHandler(changePortfolioItem))
+    .delete(asyncHandler(deletePortfolioItem));
+  freelancer
+    .route('/portfolio/:id/cover')
+    .put(limitRequests(coverLimit), readPhoto, asyncHandler(saveCover))
+    .delete(asyncHandler(deleteCover));
 
   return router;
 }

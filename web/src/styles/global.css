@@ -650,6 +650,92 @@ textarea.control {
   gap: 20px;
 }
 
+.work-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 20px;
+}
+
+.save-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 16px 0 28px;
+}
+
+.portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.modal .portfolio-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.portfolio-title {
+  margin-top: 24px;
+}
+
+.portfolio-item {
+  padding: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.portfolio-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+.portfolio-text p {
+  flex-basis: 100%;
+  margin: 0;
+  white-space: pre-line;
+}
+
+.cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--blue-soft);
+  object-fit: cover;
+}
+
+.portfolio-item:nth-child(3n + 2) .cover {
+  background: var(--gold-soft);
+}
+
+.portfolio-item:nth-child(3n) .cover {
+  background: var(--green-soft);
+}
+
+.cover-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.cover-field .cover {
+  width: 160px;
+  border-radius: var(--radius-control);
+}
+
+.cover-field p {
+  margin: 8px 0 0;
+}
+
 .card-button {
   margin-top: 16px;
 }
@@ -836,12 +922,19 @@ textarea.control {
 
 @media (max-width: 960px) {
   .profile-layout,
-  .background-layout {
+  .background-layout,
+  .work-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .portfolio-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 560px) {
+  .portfolio-grid,
+  .modal .portfolio-grid,
   .form-grid {
     grid-template-columns: minmax(0, 1fr);
   }

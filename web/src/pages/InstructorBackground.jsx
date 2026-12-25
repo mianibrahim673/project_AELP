@@ -1,14 +1,12 @@
 import Badge from '../components/Badge.jsx';
 import Card from '../components/Card.jsx';
+import ExperienceCard from '../components/ExperienceCard.jsx';
 import Field from '../components/Field.jsx';
 import ItemsCard from '../components/ItemsCard.jsx';
 import ProofUpload from '../components/ProofUpload.jsx';
 import TagEditor from '../components/TagEditor.jsx';
+import YearField from '../components/YearField.jsx';
 import { PROFILE_FORM_ID } from '../layouts/ProfilePage.jsx';
-import { yearsText } from '../lib/format.js';
-
-const FIRST_YEAR = 1950;
-const THIS_YEAR = new Date().getFullYear();
 
 // A number field gives text. The server accepts only numbers.
 const cleanQualification = ({ title, institution, year, ...rest }) => ({
@@ -17,15 +15,6 @@ const cleanQualification = ({ title, institution, year, ...rest }) => ({
   institution: institution.trim(),
   year: Number(year),
 });
-const cleanExperience = ({ role, startYear, endYear }) => ({
-  role: role.trim(),
-  startYear: Number(startYear),
-  endYear: endYear === null ? null : Number(endYear),
-});
-
-function YearField({ min = FIRST_YEAR, ...props }) {
-  return <Field type="number" min={min} max={THIS_YEAR} step="1" required {...props} />;
-}
 
 // The tab "Qualifications and skills" of the instructor's profile page.
 // profile: the result of useProfile for the background.
@@ -84,49 +73,10 @@ export default function InstructorBackground({ profile }) {
           )}
         />
 
-        <ItemsCard
-          title="Experience"
-          noun="experience"
+        <ExperienceCard
           items={form.experience}
           onChange={(items) => change('experience', items)}
           error={errors.experience}
-          newItem={{ role: '', startYear: '', endYear: null }}
-          clean={cleanExperience}
-          renderItem={(item) => ({ title: item.role, text: yearsText(item) })}
-          renderFields={(item, set) => (
-            <>
-              <Field
-                label="Role"
-                placeholder="Frontend developer, Systems Limited"
-                required
-                minLength={2}
-                maxLength={100}
-                value={item.role}
-                onChange={(event) => set({ role: event.target.value })}
-              />
-              <YearField
-                label="From year"
-                value={item.startYear}
-                onChange={(event) => set({ startYear: event.target.value })}
-              />
-              <label className="checkbox">
-                <input
-                  type="checkbox"
-                  checked={item.endYear === null}
-                  onChange={(event) => set({ endYear: event.target.checked ? null : '' })}
-                />
-                I still do this
-              </label>
-              {item.endYear !== null && (
-                <YearField
-                  label="To year"
-                  min={item.startYear || FIRST_YEAR}
-                  value={item.endYear}
-                  onChange={(event) => set({ endYear: event.target.value })}
-                />
-              )}
-            </>
-          )}
         />
         <p className="muted small">Press “Save changes” at the top to keep your changes.</p>
       </div>

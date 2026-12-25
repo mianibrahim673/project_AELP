@@ -10,19 +10,23 @@ const publicFolder = () => process.env.UPLOADS_DIR || DEFAULT_FOLDER;
 // Beside the public folder and not inside it, so the public address can never reach it.
 const privateFolder = () => `${publicFolder()}-private`;
 
-const filesIn = (folder) => ({
-  // Returns the new file name. It is random, so nobody can guess or overwrite another file.
-  async save(buffer, extension) {
-    const name = `${randomUUID()}.${extension}`;
-    await mkdir(folder(), { recursive: true });
-    await writeFile(path.join(folder(), name), buffer);
-    return name;
-  },
+const filesIn = (folder) => {
+  const remove = (name) => rm(path.join(folder(), name), { force: true });
 
-  async remove(name) {
-    await rm(path.join(folder(), name), { force: true });
-  },
-});
+  return {
+    // Returns the new file name. It is random, so nobody can guess or overwrite another file.
+    async save(buffer, extension) {
+      const name = `${randomUUID()}.${extension}`;
+      await mkdir(folder(), { recursive: true });
+      await writeFile(path.join(folder(), name), buffer);
+      return name;
+    },
+
+    // For a file that the database no longer names. The user's request has worked already, so a
+    // file that cannot be deleted is only worth a note in the log.
+    discard: (name) => remove(name).catch((error) => console.error('File not deleted:', error.message)),
+  };
+};
 
 // For files that anyone with the address may see, such as profile photos.
 export const storage = {

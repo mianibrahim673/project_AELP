@@ -22,7 +22,7 @@ import VerifyEmail from './pages/VerifyEmail.jsx';
 // The page behind "Settings" in the dashboard of each role.
 const PROFILE_PAGES = {
   student: { path: 'settings', Page: StudentProfile },
-  freelancer: { path: 'settings', Page: FreelancerProfile },
+  freelancer: { path: 'settings/:tab?', Page: FreelancerProfile },
   client: { path: 'settings', Page: ClientProfile },
   instructor: { path: 'settings/:tab?', Page: InstructorProfile },
 };

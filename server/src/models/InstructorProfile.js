@@ -1,16 +1,10 @@
 import mongoose from 'mongoose';
+import { experienceSchema } from './experienceSchema.js';
 
 const qualificationSchema = new mongoose.Schema({
   title: { type: String, required: true },
   institution: { type: String, required: true },
   year: { type: Number, required: true },
-});
-
-const experienceSchema = new mongoose.Schema({
-  role: { type: String, required: true },
-  startYear: { type: Number, required: true },
-  // null means until today.
-  endYear: { type: Number, default: null },
 });
 
 // Only what belongs to the instructor role. Name and photo are on User, shared by every role.

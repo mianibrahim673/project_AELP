@@ -22,6 +22,8 @@ function refuseProblems(problems) {
   }
 }
 
+const WEBSITE_PROBLEM = 'Enter a full address, for example https://example.com';
+
 // Returns the full address, an empty text when none was given, or null when it is not allowed.
 // Only http and https, because a link such as javascript:... would run code in a visitor's browser.
 function readWebsite(value) {
@@ -46,7 +48,7 @@ export function parseInstructorProfile(body) {
     headline: lengthProblem(headline, 3, 80),
     bio: lengthProblem(bio, 20, 1000),
     language: LANGUAGES.includes(language) ? null : 'Choose a language',
-    website: website === null ? 'Enter a full address, for example https://example.com' : null,
+    website: website === null ? WEBSITE_PROBLEM : null,
   });
 
   return { fullName, details: { headline, bio, language, website } };
@@ -96,6 +98,9 @@ function readExperience(value) {
   return { item, problem };
 }
 
+const readExperienceList = (value) =>
+  readItems(value, 'experience', readExperience, (item) => `${item.role}|${item.startYear}|${item.endYear}`);
+
 // All three lists must be sent. A missing one is refused and not read as empty, because an
 // empty list deletes what was saved.
 export function parseInstructorBackground(body) {
@@ -105,12 +110,7 @@ export function parseInstructorBackground(body) {
     readQualification,
     (item) => `${item.title}|${item.institution}|${item.year}`,
   );
-  const experience = readItems(
-    body?.experience,
-    'experience',
-    readExperience,
-    (item) => `${item.role}|${item.startYear}|${item.endYear}`,
-  );
+  const experience = readExperienceList(body?.experience);
   const skills = readTags(body?.skills ?? null);
 
   refuseProblems({
@@ -163,6 +163,30 @@ export function parseFreelancerProfile(body) {
   });
 
   return { fullName, details: { title, overview, hourlyRate, availability, city, language } };
+}
+
+// Both lists must be sent, for the same reason as in parseInstructorBackground.
+export function parseFreelancerBackground(body) {
+  const experience = readExperienceList(body?.experience);
+  const skills = readTags(body?.skills ?? null);
+  refuseProblems({ experience: experience.problem, skills: skills.problem });
+  return { experience: experience.items, skills: skills.tags };
+}
+
+export function parsePortfolioItem(body) {
+  const title = text(body?.title);
+  const description = text(body?.description);
+  const link = readWebsite(body?.link);
+  const skills = readTags(body?.skills);
+
+  refuseProblems({
+    title: lengthProblem(title, 2, 80),
+    description: lengthProblem(description, 10, 500),
+    link: link === null ? WEBSITE_PROBLEM : null,
+    skills: skills.problem,
+  });
+
+  return { title, description, link, skills: skills.tags };
 }
 
 export function parseClientProfile(body) {

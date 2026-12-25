@@ -12,6 +12,7 @@ import { createApp } from '../src/app.js';
 import ClientProfile from '../src/models/ClientProfile.js';
 import FreelancerProfile from '../src/models/FreelancerProfile.js';
 import InstructorProfile from '../src/models/InstructorProfile.js';
+import PortfolioItem from '../src/models/PortfolioItem.js';
 import Proof from '../src/models/Proof.js';
 import StudentProfile from '../src/models/StudentProfile.js';
 import User from '../src/models/User.js';
@@ -27,7 +28,7 @@ const form = (changes = {}) => ({
 });
 
 // The collections with the details of each role.
-const PROFILES = [InstructorProfile, ClientProfile, StudentProfile, FreelancerProfile, Proof];
+const PROFILES = [InstructorProfile, ClientProfile, StudentProfile, FreelancerProfile, Proof, PortfolioItem];
 
 let database;
 let app;
@@ -69,7 +70,7 @@ before(async () => {
   database = await MongoMemoryServer.create();
   await mongoose.connect(database.getUri());
   await Promise.all([User, ...PROFILES].map((model) => model.init()));
-  app = createApp({ photoLimit: 1000, proofLimit: 1000 });
+  app = createApp({ photoLimit: 1000, proofLimit: 1000, coverLimit: 1000 });
 });
 
 after(async () => {
@@ -750,6 +751,9 @@ describe('freelancer profile', () => {
       availability: '',
       city: '',
       language: '',
+      skills: [],
+      experience: [],
+      portfolio: [],
     });
   });
 
@@ -825,6 +829,190 @@ describe('freelancer profile', () => {
       assert.equal(await FreelancerProfile.countDocuments(), 0);
     });
   }
+});
+
+describe('freelancer work', () => {
+  const addFreelancer = () => addUser({ roles: ['freelancer'] });
+  const portfolioOf = async (cookie) => (await send('get', '/freelancer', cookie)).body.profile.portfolio;
+  const job = { role: 'Frontend developer', startYear: 2022, endYear: null };
+  const saveWork = (cookie, changes) =>
+    send('put', '/freelancer/background', cookie).send({ skills: ['React'], experience: [job], ...changes });
+  const project = (changes = {}) => ({
+    title: 'Grocery store',
+    description: 'An online shop for a small grocery store.',
+    link: 'https://example.com/grocery',
+    skills: ['React', 'Node.js'],
+    ...changes,
+  });
+  const itemUrl = (id) => `/freelancer/portfolio/${id}`;
+  const addItem = (cookie, changes) => send('post', '/freelancer/portfolio', cookie).send(project(changes));
+  const changeItem = (cookie, id, changes) => send('put', itemUrl(id), cookie).send(project(changes));
+  const uploadCover = (cookie, id, file, type = 'image/png', client) =>
+    send('put', `${itemUrl(id)}/cover`, cookie, client).set('Content-Type', type).send(file);
+
+  // A freelancer with one project. id: the id of the project.
+  async function addWithItem() {
+    const added = await addFreelancer();
+    return { ...added, id: (await addItem(added.cookie)).body.item.id };
+  }
+
+  test('skills and experience are saved apart from the rest of the profile', async () => {
+    const { cookie } = await addFreelancer();
+    const response = await saveWork(cookie);
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body.profile.skills, ['React']);
+    assert.deepEqual(response.body.profile.experience.map(({ id, ...item }) => item), [job]);
+    assert.equal(response.body.profile.title, '');
+    assert.deepEqual((await saveWork(cookie, { skills: [], experience: [] })).body.profile.skills, []);
+    assert.equal(await FreelancerProfile.countDocuments(), 1);
+  });
+
+  test('wrong or missing skills and experience are refused', async () => {
+    const { cookie } = await addFreelancer();
+    const wrong = {
+      skills: [undefined, 'React', ['React', 'react'], ['x']],
+      experience: [undefined, 'job', [{ ...job, startYear: 2023, endYear: 2022 }], [job, job]],
+    };
+    for (const [field, values] of Object.entries(wrong)) {
+      for (const value of values) {
+        const response = await saveWork(cookie, { [field]: value });
+        assert.equal(response.status, 400, JSON.stringify(value));
+        assert.deepEqual(Object.keys(response.body.fields), [field], JSON.stringify(value));
+      }
+    }
+    assert.equal(await FreelancerProfile.countDocuments(), 0);
+  });
+
+  test('a project is added, changed and deleted', async () => {
+    const { cookie } = await addFreelancer();
+    const added = await addItem(cookie);
+    assert.equal(added.status, 201);
+    const { id, ...item } = added.body.item;
+    assert.deepEqual(item, { ...project(), coverUrl: null });
+
+    const second = (await addItem(cookie, { title: ' Travel blog ', link: '', skills: [] })).body.item;
+    assert.deepEqual((await portfolioOf(cookie)).map(({ title }) => title), ['Travel blog', 'Grocery store']);
+
+    const changed = await changeItem(cookie, id, { title: 'Clinic booking' });
+    assert.equal(changed.body.item.title, 'Clinic booking');
+    assert.equal(changed.body.item.id, id);
+
+    assert.equal((await send('delete', itemUrl(id), cookie)).status, 200);
+    assert.deepEqual(await portfolioOf(cookie), [second]);
+    assert.equal((await send('delete', itemUrl(id), cookie)).status, 404);
+  });
+
+  test('a project of someone else cannot be changed or deleted', async () => {
+    const owner = await addWithItem();
+    await uploadCover(owner.cookie, owner.id, await picture().toBuffer());
+    const before = await portfolioOf(owner.cookie);
+
+    const other = await addFreelancer();
+    assert.equal((await changeItem(other.cookie, owner.id, { title: 'Stolen' })).status, 404);
+    assert.equal((await uploadCover(other.cookie, owner.id, await picture().toBuffer())).status, 404);
+    assert.equal((await send('delete', `${itemUrl(owner.id)}/cover`, other.cookie)).status, 404);
+    assert.equal((await send('delete', itemUrl(owner.id), other.cookie)).status, 404);
+    assert.equal((await changeItem(other.cookie, 'unknown')).status, 404);
+
+    assert.deepEqual(await portfolioOf(owner.cookie), before);
+    assert.deepEqual(await portfolioOf(other.cookie), []);
+    assert.equal((await readdir(uploads)).length, 1);
+  });
+
+  test('a claimed owner, id or cover is ignored', async () => {
+    const other = await addFreelancer();
+    const { cookie } = await addFreelancer();
+    const claimed = { user: other.user.id, _id: other.user.id, cover: '../secret.txt', coverUrl: '/files/x.jpg' };
+    const { item } = (await addItem(cookie, claimed)).body;
+    assert.notEqual(item.id, other.user.id);
+    assert.equal(item.coverUrl, null);
+    assert.equal((await changeItem(cookie, item.id, claimed)).body.item.coverUrl, null);
+    assert.equal((await portfolioOf(cookie)).length, 1);
+    assert.deepEqual(await portfolioOf(other.cookie), []);
+  });
+
+  test('a cover is shown, replaced and deleted with its project', async () => {
+    const { cookie, id } = await addWithItem();
+    const first = await uploadCover(cookie, id, await picture().toBuffer());
+    assert.equal(first.status, 200);
+    const file = await request(app).get(`/api${first.body.coverUrl}`);
+    const { width, height, format } = await sharp(file.body).metadata();
+    assert.deepEqual([width, height, format], [960, 540, 'jpeg']);
+
+    // Changing the text keeps the cover.
+    assert.equal((await changeItem(cookie, id)).body.item.coverUrl, first.body.coverUrl);
+
+    const second = await uploadCover(cookie, id, await picture('jpeg').toBuffer(), 'image/jpeg');
+    assert.deepEqual(await readdir(uploads), [path.basename(second.body.coverUrl)]);
+    assert.equal((await portfolioOf(cookie))[0].coverUrl, second.body.coverUrl);
+
+    assert.deepEqual((await send('delete', `${itemUrl(id)}/cover`, cookie)).body, { coverUrl: null });
+    assert.deepEqual(await readdir(uploads), []);
+
+    await uploadCover(cookie, id, await picture().toBuffer());
+    await send('delete', itemUrl(id), cookie);
+    assert.deepEqual(await readdir(uploads), []);
+  });
+
+  test('other files are refused as a cover', async () => {
+    const { cookie, id } = await addWithItem();
+    for (const file of [Buffer.from('not a picture'), await picture('gif').toBuffer(), Buffer.alloc(0)]) {
+      assert.equal((await uploadCover(cookie, id, file)).status, 400);
+    }
+    assert.equal((await uploadCover(cookie, id, Buffer.alloc(2 * 1024 * 1024 + 1, 1))).status, 413);
+    assert.deepEqual(await readdir(uploads), []);
+  });
+
+  test('covers have a limit on the number of uploads', async () => {
+    const { cookie, id } = await addWithItem();
+    const limited = request(createApp({ coverLimit: 1 }));
+    assert.equal((await uploadCover(cookie, id, Buffer.from('x'), 'image/png', limited)).status, 400);
+    assert.equal((await uploadCover(cookie, id, Buffer.from('x'), 'image/png', limited)).status, 429);
+  });
+
+  test('there can be twelve projects', async () => {
+    const { cookie } = await addFreelancer();
+    for (let i = 0; i < 12; i += 1) assert.equal((await addItem(cookie)).status, 201);
+    assert.equal((await addItem(cookie)).status, 409);
+    assert.equal(await PortfolioItem.countDocuments(), 12);
+  });
+
+  const wrongItem = {
+    title: ['', 'x', 'x'.repeat(81), { $ne: null }],
+    description: ['', 'too short', 'x'.repeat(501), 5],
+    link: ['example.com', 'javascript:alert(1)', 'ftp://example.com', 'https://localhost'],
+    skills: ['React', ['React', 'react'], ['x'], Array.from({ length: 11 }, (_, i) => `Skill ${i}`)],
+  };
+  for (const [field, values] of Object.entries(wrongItem)) {
+    test(`refuses a project with a wrong ${field}`, async () => {
+      const { cookie, id } = await addWithItem();
+      const before = await portfolioOf(cookie);
+      for (const value of values) {
+        for (const response of [
+          await addItem(cookie, { [field]: value }),
+          await changeItem(cookie, id, { [field]: value }),
+        ]) {
+          assert.equal(response.status, 400, JSON.stringify(value));
+          assert.deepEqual(Object.keys(response.body.fields), [field], JSON.stringify(value));
+        }
+      }
+      assert.deepEqual(await portfolioOf(cookie), before);
+    });
+  }
+
+  test('everything is refused without login and for other roles', async () => {
+    const { id } = await addWithItem();
+    const { cookie } = await addUser({ roles: ['student', 'client', 'instructor'] });
+    for (const [who, status] of [[undefined, 401], [cookie, 403]]) {
+      assert.equal((await saveWork(who)).status, status);
+      assert.equal((await addItem(who)).status, status);
+      assert.equal((await changeItem(who, id)).status, status);
+      assert.equal((await uploadCover(who, id, Buffer.from('x'))).status, status);
+      assert.equal((await send('delete', `${itemUrl(id)}/cover`, who)).status, status);
+      assert.equal((await send('delete', itemUrl(id), who)).status, status);
+    }
+    assert.equal(await PortfolioItem.countDocuments(), 1);
+  });
 });
 
 describe('photo', () => {

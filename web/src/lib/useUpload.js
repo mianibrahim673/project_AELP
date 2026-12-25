@@ -29,18 +29,19 @@ export function useUpload({ types, megabytes, wrongType }) {
     }
   }
 
-  async function upload(path, file, done) {
+  // Shows what is wrong with a file and returns whether it may be sent.
+  // Only saves a wasted upload. The server checks the real content.
+  function check(file) {
     clear();
-    // Only saves a wasted upload. The server checks the real content.
-    const problem = !types.includes(file.type)
-      ? wrongType
-      : file.size > megabytes * 1024 * 1024 && `Choose a file up to ${megabytes} MB`;
-    if (problem) {
-      setError(problem);
-      return null;
-    }
-    return run(path, { method: 'PUT', body: file }, done);
+    if (!types.includes(file.type)) setError(wrongType);
+    else if (file.size > megabytes * 1024 * 1024) setError(`Choose a file up to ${megabytes} MB`);
+    else return true;
+    return false;
   }
 
-  return { busy, error, notice, clear, run, upload };
+  async function upload(path, file, done) {
+    return check(file) ? run(path, { method: 'PUT', body: file }, done) : null;
+  }
+
+  return { busy, error, notice, clear, check, run, upload };
 }

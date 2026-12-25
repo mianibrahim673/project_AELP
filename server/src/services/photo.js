@@ -1,7 +1,6 @@
 import sharp from 'sharp';
 import { HttpError } from '../utils/httpError.js';
 
-const SIZE = 512;
 const MAX_PIXELS = 50_000_000;
 
 // The first bytes of a file show its real type. The file name and content type can be faked.
@@ -28,10 +27,15 @@ export async function redrawPicture(buffer, resize) {
   }
 }
 
-// Returns a small square JPG for a profile.
-export async function preparePhoto(buffer) {
+async function prepare(buffer, width, height) {
   if (!Buffer.isBuffer(buffer) || !(isJpg(buffer) || isPng(buffer))) {
     throw new HttpError(400, 'Choose a JPG or PNG photo');
   }
-  return redrawPicture(buffer, { width: SIZE, height: SIZE, fit: 'cover' });
+  return redrawPicture(buffer, { width, height, fit: 'cover' });
 }
+
+// A small square JPG for a profile.
+export const preparePhoto = (buffer) => prepare(buffer, 512, 512);
+
+// A wide JPG for the cover of a project.
+export const prepareCover = (buffer) => prepare(buffer, 960, 540);

@@ -8,17 +8,22 @@ import { preparePhoto } from '../services/photo.js';
 import { storage } from '../services/storage.js';
 import {
   parseClientProfile,
+  parseFreelancerBackground,
   parseFreelancerProfile,
   parseInstructorBackground,
   parseInstructorProfile,
   parseStudentProfile,
 } from '../validators/profile.js';
+import { findPortfolio } from './portfolioController.js';
 import { deleteOtherProofs } from './proofController.js';
 
 // The user is always req.user, never an id from the request, so nobody can reach another profile.
 
 // The part of a profile that every role shares.
 const sharedPart = (user) => ({ fullName: user.fullName, photoUrl: storage.url(user.photo) });
+
+const experienceView = (profile) =>
+  (profile?.experience ?? []).map(({ id, role, startYear, endYear }) => ({ id, role, startYear, endYear }));
 
 async function instructorView(user, profile) {
   const proofs = await Proof.find({ user: user._id });
@@ -39,12 +44,7 @@ async function instructorView(user, profile) {
       year,
       proof: proofOf(id),
     })),
-    experience: (profile?.experience ?? []).map(({ id, role, startYear, endYear }) => ({
-      id,
-      role,
-      startYear,
-      endYear,
-    })),
+    experience: experienceView(profile),
     skills: profile?.skills ?? [],
   };
 }
@@ -71,7 +71,7 @@ const studentView = (user, profile) => ({
   learns: profile?.learns ?? [],
 });
 
-const freelancerView = (user, profile) => ({
+const freelancerView = async (user, profile) => ({
   ...sharedPart(user),
   title: profile?.title ?? '',
   overview: profile?.overview ?? '',
@@ -79,6 +79,9 @@ const freelancerView = (user, profile) => ({
   availability: profile?.availability ?? '',
   city: profile?.city ?? '',
   language: profile?.language ?? '',
+  skills: profile?.skills ?? [],
+  experience: experienceView(profile),
+  portfolio: await findPortfolio(user),
 });
 
 // The two requests of one role. Model holds the details of that role, parse checks the form and
@@ -134,6 +137,16 @@ export async function saveInstructorBackground(req, res) {
   res.json({ profile: await instructorView(req.user, profile) });
 }
 
+// The skills and experience on the second tab of the freelancer's page.
+export async function saveFreelancerBackground(req, res) {
+  const profile = await FreelancerProfile.findOneAndUpdate(
+    { user: req.user._id },
+    { $set: parseFreelancerBackground(req.body) },
+    { upsert: true, returnDocument: 'after', runValidators: true },
+  );
+  res.json({ profile: await freelancerView(req.user, profile) });
+}
+
 export async function savePhoto(req, res) {
   const photo = await storage.save(await preparePhoto(req.body), 'jpg');
 
@@ -142,13 +155,10 @@ export async function savePhoto(req, res) {
     // Returns the user as it was before, so the old photo is known even when two uploads meet.
     before = await User.findByIdAndUpdate(req.user._id, { $set: { photo } }, { returnDocument: 'before' });
   } catch (error) {
-    await storage.remove(photo);
+    await storage.discard(photo);
     throw error;
   }
 
-  if (before?.photo) {
-    // The new photo is already saved, so a leftover file is only worth a note in the log.
-    await storage.remove(before.photo).catch((error) => console.error('Old photo not deleted:', error.message));
-  }
+  if (before?.photo) await storage.discard(before.photo);
   res.json({ photoUrl: storage.url(photo) });
 }
