@@ -631,8 +631,33 @@ textarea.control {
   object-fit: cover;
 }
 
+.stack {
+  display: grid;
+  gap: 16px;
+}
+
+.status-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.status-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  overflow-wrap: anywhere;
+}
+
+.status-list p {
+  margin: 0;
+}
+
 .notice-green {
-  margin-bottom: 16px;
   padding: 14px 18px;
   border-radius: var(--radius-card);
   background: var(--green-soft);

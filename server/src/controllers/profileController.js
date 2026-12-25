@@ -1,12 +1,13 @@
+import ClientProfile from '../models/ClientProfile.js';
 import InstructorProfile from '../models/InstructorProfile.js';
 import User from '../models/User.js';
 import { preparePhoto } from '../services/photo.js';
 import { storage } from '../services/storage.js';
-import { parseInstructorProfile } from '../validators/profile.js';
+import { parseClientProfile, parseInstructorProfile } from '../validators/profile.js';
 
 // The user is always req.user, never an id from the request, so nobody can reach another profile.
 
-// Shared by the profiles of every role.
+// The part of a profile that every role shares.
 const sharedPart = (user) => ({ fullName: user.fullName, photoUrl: storage.url(user.photo) });
 
 const instructorView = (user, profile) => ({
@@ -18,26 +19,46 @@ const instructorView = (user, profile) => ({
   verified: profile?.verified ?? false,
 });
 
-export async function getInstructorProfile(req, res) {
-  const profile = await InstructorProfile.findOne({ user: req.user._id });
-  res.json({ profile: instructorView(req.user, profile) });
-}
+const clientView = (user, profile) => ({
+  ...sharedPart(user),
+  email: user.email,
+  emailVerified: user.emailVerified,
+  companyName: profile?.companyName ?? '',
+  industry: profile?.industry ?? '',
+  location: profile?.location ?? '',
+  about: profile?.about ?? '',
+});
 
-export async function saveInstructorProfile(req, res) {
-  const { fullName, details } = parseInstructorProfile(req.body);
-  // A verified profile with a new name needs a new review.
-  if (fullName !== req.user.fullName) details.verified = false;
+// The two requests of one role. Model holds the details of that role, parse checks the form and
+// view chooses what is sent back.
+const profileHandlers = (Model, parse, view) => ({
+  async get(req, res) {
+    const profile = await Model.findOne({ user: req.user._id });
+    res.json({ profile: view(req.user, profile) });
+  },
 
-  // Creates the profile the first time and changes it after that.
-  const profile = await InstructorProfile.findOneAndUpdate(
-    { user: req.user._id },
-    { $set: details },
-    { upsert: true, returnDocument: 'after', runValidators: true },
-  );
-  const user = await User.findByIdAndUpdate(req.user._id, { $set: { fullName } }, { returnDocument: 'after' });
+  async save(req, res) {
+    const { fullName, details } = parse(req.body);
+    // The name belongs to every role, so a new one ends the instructor's verification
+    // no matter which profile it was changed in.
+    if (fullName !== req.user.fullName) {
+      await InstructorProfile.updateOne({ user: req.user._id }, { $set: { verified: false } });
+    }
 
-  res.json({ profile: instructorView(user, profile) });
-}
+    // Creates the profile the first time and changes it after that.
+    const profile = await Model.findOneAndUpdate(
+      { user: req.user._id },
+      { $set: details },
+      { upsert: true, returnDocument: 'after', runValidators: true },
+    );
+    const user = await User.findByIdAndUpdate(req.user._id, { $set: { fullName } }, { returnDocument: 'after' });
+
+    res.json({ profile: view(user, profile) });
+  },
+});
+
+export const instructorProfile = profileHandlers(InstructorProfile, parseInstructorProfile, instructorView);
+export const clientProfile = profileHandlers(ClientProfile, parseClientProfile, clientView);
 
 export async function savePhoto(req, res) {
   const photo = await storage.save(await preparePhoto(req.body), 'jpg');

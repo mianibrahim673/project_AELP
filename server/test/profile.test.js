@@ -9,6 +9,7 @@ import mongoose from 'mongoose';
 import sharp from 'sharp';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
+import ClientProfile from '../src/models/ClientProfile.js';
 import InstructorProfile from '../src/models/InstructorProfile.js';
 import User from '../src/models/User.js';
 
@@ -58,7 +59,7 @@ before(async () => {
   process.env.UPLOADS_DIR = uploads;
   database = await MongoMemoryServer.create();
   await mongoose.connect(database.getUri());
-  await Promise.all([User.init(), InstructorProfile.init()]);
+  await Promise.all([User.init(), InstructorProfile.init(), ClientProfile.init()]);
   app = createApp({ photoLimit: 1000 });
 });
 
@@ -69,7 +70,7 @@ after(async () => {
 });
 
 beforeEach(async () => {
-  await Promise.all([User.deleteMany({}), InstructorProfile.deleteMany({})]);
+  await Promise.all([User.deleteMany({}), InstructorProfile.deleteMany({}), ClientProfile.deleteMany({})]);
   for (const name of await readdir(uploads)) await rm(path.join(uploads, name));
 });
 
@@ -189,6 +190,123 @@ describe('instructor profile', () => {
         assert.deepEqual(Object.keys(response.body.fields), [field], JSON.stringify(value));
       }
       assert.equal(await InstructorProfile.countDocuments(), 0);
+    });
+  }
+});
+
+describe('client profile', () => {
+  const clientForm = (changes = {}) => ({
+    fullName: 'Hina Malik',
+    companyName: 'Malik Studio',
+    industry: 'Media and design',
+    location: 'Lahore',
+    about: 'We design brands and websites for small shops.',
+    ...changes,
+  });
+  const addClient = (changes) => addUser({ fullName: 'Hina Malik', roles: ['client'], ...changes });
+  const readClient = (cookie) => send('get', '/client', cookie);
+  const saveClient = (cookie, changes) => send('put', '/client', cookie).send(clientForm(changes));
+
+  test('starts with the name and the real email from sign-up', async () => {
+    const { user, cookie } = await addClient();
+    const response = await readClient(cookie);
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body.profile, {
+      fullName: 'Hina Malik',
+      photoUrl: null,
+      email: user.email,
+      emailVerified: true,
+      companyName: '',
+      industry: '',
+      location: '',
+      about: '',
+    });
+  });
+
+  test('is created once and then changed', async () => {
+    const { cookie } = await addClient();
+    assert.equal((await saveClient(cookie)).status, 200);
+    const response = await saveClient(cookie, { fullName: 'Hina M. Malik', location: ' Karachi ' });
+
+    assert.equal(response.body.profile.location, 'Karachi');
+    assert.equal(response.body.profile.companyName, 'Malik Studio');
+    assert.deepEqual((await readClient(cookie)).body, response.body);
+    assert.equal(await ClientProfile.countDocuments(), 1);
+  });
+
+  test('allows a client without a company', async () => {
+    const { cookie } = await addClient();
+    await saveClient(cookie);
+    const response = await saveClient(cookie, { companyName: '' });
+    assert.equal(response.status, 200);
+    assert.equal(response.body.profile.companyName, '');
+  });
+
+  test('changes only the profile of the logged-in user', async () => {
+    const first = await addClient();
+    const second = await addClient();
+    await saveClient(second.cookie, { companyName: 'Second Company' });
+    await saveClient(first.cookie, { user: second.user.id, id: second.user.id, _id: second.user.id });
+    assert.equal((await readClient(second.cookie)).body.profile.companyName, 'Second Company');
+  });
+
+  test('ignores role, email, verified and a rating', async () => {
+    const { user, cookie } = await addClient();
+    const response = await saveClient(cookie, {
+      roles: ['admin'],
+      email: 'new@example.com',
+      emailVerified: false,
+      verified: true,
+      identityVerified: true,
+      rating: 5,
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.body.profile.email, user.email);
+    assert.equal(response.body.profile.emailVerified, true);
+    assert.doesNotMatch(response.text, /identity|rating/);
+    assert.deepEqual([...(await User.findById(user.id)).roles], ['client']);
+  });
+
+  test('is refused without login and for other roles', async () => {
+    const { cookie } = await addUser({ roles: ['student', 'instructor', 'freelancer'] });
+    assert.equal((await readClient()).status, 401);
+    assert.equal((await saveClient()).status, 401);
+    assert.equal((await readClient(cookie)).status, 403);
+    assert.equal((await saveClient(cookie)).status, 403);
+    assert.equal(await ClientProfile.countDocuments(), 0);
+  });
+
+  test('shares the name with the instructor profile, and a new name ends its verification', async () => {
+    const { user, cookie } = await addUser({ roles: ['client', 'instructor'] });
+    await save(cookie);
+    await InstructorProfile.updateOne({ user: user.id }, { verified: true });
+
+    await saveClient(cookie, { fullName: 'Bilal Ahmed' });
+    assert.equal((await read(cookie)).body.profile.verified, true);
+
+    await saveClient(cookie, { fullName: 'Another Name' });
+    const { profile } = (await read(cookie)).body;
+    assert.equal(profile.fullName, 'Another Name');
+    assert.equal(profile.verified, false);
+    assert.equal(profile.headline, 'Frontend instructor');
+  });
+
+  const invalidClient = {
+    fullName: ['', 'H', 'x'.repeat(81), { $ne: null }],
+    companyName: ['M', 'x'.repeat(81)],
+    industry: ['', 'Spying', { $gt: '' }],
+    location: ['', 'L', 'x'.repeat(81), ['Lahore']],
+    about: ['', 'too short', 'x'.repeat(1001), 5],
+  };
+  for (const [field, values] of Object.entries(invalidClient)) {
+    test(`refuses a wrong ${field} and saves nothing`, async () => {
+      const { cookie } = await addClient();
+      for (const value of values) {
+        const response = await saveClient(cookie, { [field]: value });
+        assert.equal(response.status, 400, JSON.stringify(value));
+        assert.deepEqual(Object.keys(response.body.fields), [field], JSON.stringify(value));
+      }
+      assert.equal(await ClientProfile.countDocuments(), 0);
     });
   }
 });
