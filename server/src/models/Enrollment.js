@@ -10,6 +10,8 @@ const enrollmentSchema = new mongoose.Schema(
     // The lesson that was opened last, and when. "My learning" shows the last opened course first.
     lastLesson: { type: mongoose.Schema.Types.ObjectId, default: null },
     openedAt: { type: Date, default: Date.now },
+    // Where the student stopped inside the videos: { [id of the lesson]: second }.
+    positions: { type: Map, of: Number, default: {} },
   },
   { timestamps: { updatedAt: false } },
 );

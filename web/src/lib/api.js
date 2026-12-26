@@ -56,7 +56,7 @@ export function uploadFile(path, file, { method = 'POST', onProgress, signal }) 
 }
 
 // Example: api('/courses', { method: 'POST', body: { title } })
-export async function api(path, { method = 'GET', body, headers = {}, signal } = {}) {
+export async function api(path, { method = 'GET', body, headers = {}, signal, keepalive } = {}) {
   if (!API_URL) {
     throw new ApiError('VITE_API_URL is not set. Copy web/.env.example to web/.env.', 0);
   }
@@ -68,6 +68,7 @@ export async function api(path, { method = 'GET', body, headers = {}, signal } =
   const response = await fetch(`${API_URL}${path}`, {
     method,
     signal,
+    keepalive, // true: the browser also sends it when the page closes
     credentials: 'include', // sends the login cookie
     headers: { ...(hasJson && { 'Content-Type': 'application/json' }), ...headers },
     body: hasJson ? JSON.stringify(body) : body,

@@ -1,10 +1,10 @@
 import { CircleCheck, FileText, Lock, Play, Video } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
 import DownloadLink from '../components/DownloadLink.jsx';
-import LessonVideo from '../components/LessonVideo.jsx';
+import LessonPlayer from '../components/LessonPlayer.jsx';
 import LoadState from '../components/LoadState.jsx';
 import ProgressLine from '../components/ProgressLine.jsx';
 import { api, errorMessage } from '../lib/api.js';
@@ -124,9 +124,14 @@ function Files({ course, base }) {
 function Room({ course, saved }) {
   const { lessonId } = useParams();
   const { state } = useLocation();
+  const navigate = useNavigate();
   const [progress, setProgress] = useState(saved);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  // Where the student stopped in each video: { [id of the lesson]: second }.
+  const [places, setPlaces] = useState(() => Object.fromEntries(course.lessons.map((one) => [one.id, one.position])));
+  // The lesson that starts by itself, because the one before it has ended.
+  const [autoplayId, setAutoplayId] = useState(null);
   const path = `/student/learning/${course.id}`;
 
   const open = course.lessons.filter((lesson) => lesson.isOpen);
@@ -171,11 +176,19 @@ function Room({ course, saved }) {
         <div>
           {current ? (
             <Card title={current.title} className="lesson-player">
-              <LessonVideo
+              <LessonPlayer
                 key={currentId}
-                path={`${path}/lessons/${currentId}/video`}
+                path={`${path}/lessons/${currentId}`}
                 title={current.title}
-                onEnded={() => mark(true)}
+                startAt={places[currentId]}
+                autoPlay={currentId === autoplayId}
+                onPlace={(second) => setPlaces((all) => ({ ...all, [currentId]: second }))}
+                onEnded={(playNext) => {
+                  mark(true);
+                  if (!playNext || !next) return;
+                  setAutoplayId(next.id);
+                  navigate(`${path}/${next.id}`);
+                }}
               />
               {message && (
                 <p className="form-error small" role="alert">

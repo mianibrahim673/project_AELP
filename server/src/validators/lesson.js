@@ -10,6 +10,15 @@ export function parsePreview(body) {
   return body.freePreview;
 }
 
+const DAY = 24 * 60 * 60;
+
+// A place inside a video, in whole seconds.
+export function parseSecond(body) {
+  const second = body?.second;
+  if (!Number.isInteger(second) || second < 0 || second > DAY) throw new HttpError(400, 'Send the second of the video');
+  return second;
+}
+
 const readTitle = (body) => text(body?.title).replace(/\s+/g, ' ');
 
 export function parseSection(body) {

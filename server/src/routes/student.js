@@ -6,6 +6,7 @@ import {
   openCourseState,
   openLearning,
   playLesson,
+  savePosition,
   saveProgress,
 } from '../controllers/learningController.js';
 import { buy, openReceipt } from '../controllers/paymentController.js';
@@ -29,6 +30,7 @@ export function createStudentRouter() {
   router.get('/learning/:id', asyncHandler(openLearning));
   router.get('/learning/:id/lessons/:lessonId/video', asyncHandler(playLesson));
   router.put('/learning/:id/lessons/:lessonId/progress', asyncHandler(saveProgress));
+  router.put('/learning/:id/lessons/:lessonId/position', asyncHandler(savePosition));
   router.get('/learning/:id/resources/:resourceId/file', asyncHandler(downloadLearningFile));
   router.get('/wishlist', asyncHandler(listWishlist));
   router.route('/wishlist/:id').put(asyncHandler(addToWishlist)).delete(asyncHandler(removeFromWishlist));

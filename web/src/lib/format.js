@@ -20,6 +20,13 @@ export function durationText(seconds) {
   return [hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(' ');
 }
 
+// A place inside a video: "7:32" or "1:04:09"
+export function clockText(seconds) {
+  const two = (number) => String(number).padStart(2, '0');
+  const [hours, minutes] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60];
+  return `${hours ? `${hours}:${two(minutes)}` : minutes}:${two(seconds % 60)}`;
+}
+
 // The day in Pakistan now, such as "2026-12-31". The form of a date field. The server checks it too.
 export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 

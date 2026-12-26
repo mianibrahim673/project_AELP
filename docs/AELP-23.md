@@ -54,8 +54,8 @@ Login aur student ka role zaroori hai.
 
 ## Abhi kya nahi hai
 
-- Figma mein score, certificate, "Autoplay next lesson" aur AI notes bhi hain. Yeh is sprint mein nahi.
-- Video ke andar ka minute yaad nahi rehta, sirf lesson.
+- Figma mein score, certificate, "Autoplay next lesson" aur AI notes bhi hain. Autoplay AELP-24 mein bana.
+- Video ke andar ka minute yahan yaad nahi rehta, sirf lesson. Woh AELP-24 mein bana.
 
 ## Chala kar dekhein
 

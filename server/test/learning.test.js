@@ -207,10 +207,42 @@ describe('the course of an enrolled student', () => {
     assert.equal((await list())[0].isComplete, false);
   });
 
+  test('remembers the second where the student stopped in each video', async () => {
+    await useMoreLessons();
+    const stop = (title, second, cookie) =>
+      send('put', `/learning/${course.id}/lessons/${idOf(title)}/position`, cookie).send({ second });
+    const places = async (cookie) => (await learn('', cookie)).body.course.lessons.map(({ position }) => position);
+    assert.deepEqual(await places(), [0, 0, 0]);
+    await Promise.all([stop('Why', 12).expect(200), stop('Hooks', 75).expect(200)]);
+    await stop('Why', 30).expect(200);
+    assert.deepEqual(await places(), [30, 0, 75]);
+
+    // A finished video starts from the beginning. The others stay.
+    await save('Why', true).expect(200);
+    assert.deepEqual(await places(), [0, 0, 75]);
+    await stop('Why', 5).expect(200);
+    assert.deepEqual((await learn()).body.progress.done, [idOf('Why')]);
+
+    for (const second of [undefined, null, '5', -1, 1.5, 1e9, { $gt: 0 }]) assert.equal((await stop('Why', second)).status, 400);
+    const other = await addUser(['student']);
+    assert.equal((await stop('Why', 9, other.cookie)).status, 404);
+    await enroll(other.cookie).expect(200);
+    assert.deepEqual(await places(other.cookie), [0, 0, 0]);
+    assert.equal((await stop('Why', 9, null)).status, 401);
+    assert.equal((await send('put', `/learning/${course.id}/lessons/x/position`).send({ second: 1 })).status, 404);
+    // Enrollments from before this story have no places yet.
+    await Enrollment.collection.updateMany({}, { $unset: { positions: 1 } });
+    assert.deepEqual(await places(), [0, 0, 0]);
+    await stop('Why', 7).expect(200);
+    assert.deepEqual(await places(), [7, 0, 0]);
+  });
+
   test('is not complete while a lesson opens later', async () => {
     const { progress } = (await save('Why?', true)).body;
     assert.deepEqual([progress.next, progress.total, progress.isComplete], [null, 2, false]);
     assert.equal((await save('Later', true)).status, 403);
+    const later = `/learning/${course.id}/lessons/${idOf('Later')}/position`;
+    assert.equal((await send('put', later).send({ second: 3 })).status, 403);
   });
 
   test('is in the list of its student only, the last opened first', async () => {

@@ -9,6 +9,7 @@ import { findEnrolledCourse } from '../services/enrollment.js';
 import { lessonsInOrder, progressOf } from '../services/progress.js';
 import { storage } from '../services/storage.js';
 import { HttpError } from '../utils/httpError.js';
+import { parseSecond } from '../validators/lesson.js';
 import { fileNotFound, lessonNotFound, sendResource, sendVideo } from './courseFiles.js';
 import { notFound, readId } from './ownCourse.js';
 import { resourceView } from './resourceController.js';
@@ -54,13 +55,15 @@ async function findOwn(req) {
   return found;
 }
 
-const lessonView = (lesson) => ({
+const lessonView = (lesson, positions) => ({
   id: lesson.id,
   title: lesson.title,
   section: lesson.section.toString(),
   duration: lesson.duration,
   availableFrom: lesson.availableFrom,
   isOpen: isLessonOpen(lesson),
+  // The second where the student stopped.
+  position: positions?.get(lesson.id) ?? 0,
 });
 
 // Only here a student gets the link of the meeting.
@@ -108,7 +111,7 @@ export async function openLearning(req, res) {
       title: course.title,
       instructor: instructor?.fullName ?? 'Deleted account',
       sections: course.sections.map(({ id, title }) => ({ id, title })),
-      lessons: lessonsInOrder(course).map(lessonView),
+      lessons: lessonsInOrder(course).map((lesson) => lessonView(lesson, enrollment.positions)),
       resources: course.resources.map(resourceView),
       liveClasses: classes.map(classView),
     },
@@ -124,6 +127,7 @@ function findOpenLesson(req, course) {
 }
 
 // Remembers the lesson as the last opened one. With done: true or false, also whether it is finished.
+// A finished video starts from the beginning next time.
 export async function saveProgress(req, res) {
   const { enrollment, course } = await findOwn(req);
   const { _id: lesson } = findOpenLesson(req, course);
@@ -132,13 +136,26 @@ export async function saveProgress(req, res) {
     { _id: enrollment._id },
     {
       $set: { lastLesson: lesson, openedAt: new Date() },
-      ...(done === true && { $addToSet: { done: lesson } }),
+      ...(done === true && { $addToSet: { done: lesson }, $unset: { [`positions.${lesson}`]: 1 } }),
       ...(done === false && { $pull: { done: lesson } }),
     },
     { returnDocument: 'after' },
   );
   if (!changed) throw notFound();
   res.json({ progress: progressOf(changed, course) });
+}
+
+// Remembers the second where the student stopped in the video.
+export async function savePosition(req, res) {
+  const second = parseSecond(req.body);
+  const { enrollment, course } = await findOwn(req);
+  const { _id: lesson } = findOpenLesson(req, course);
+  const { matchedCount } = await Enrollment.updateOne(
+    { _id: enrollment._id },
+    { $set: { [`positions.${lesson}`]: second } },
+  );
+  if (matchedCount === 0) throw notFound();
+  res.json({ saved: true });
 }
 
 export async function playLesson(req, res) {

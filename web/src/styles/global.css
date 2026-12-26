@@ -1267,6 +1267,14 @@ textarea.control {
   aspect-ratio: 16 / 9;
 }
 
+.player-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
 .lesson-links {
   display: grid;
   gap: 4px;
