@@ -30,6 +30,7 @@ import SignupRole from './pages/SignupRole.jsx';
 import StudentCourse from './pages/StudentCourse.jsx';
 import StudentCourses from './pages/StudentCourses.jsx';
 import StudentProfile from './pages/StudentProfile.jsx';
+import StudentWishlist from './pages/StudentWishlist.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
 
 // The pages of each dashboard after Home. RoleLayout.jsx has their links in the sidebar.
@@ -37,6 +38,7 @@ const ROLE_PAGES = {
   student: [
     { path: 'courses', Page: StudentCourses },
     { path: 'courses/:id', Page: StudentCourse },
+    { path: 'wishlist', Page: StudentWishlist },
     { path: 'settings', Page: StudentProfile },
   ],
   freelancer: [{ path: 'settings/:tab?', Page: FreelancerProfile }],

@@ -10,6 +10,7 @@ import { createAuthRouter } from './auth.js';
 import { createCourseRouter } from './course.js';
 import { createLiveClassRouter } from './liveClass.js';
 import { createProfileRouter } from './profile.js';
+import { createStudentRouter } from './student.js';
 
 export function createRoutes(options) {
   const router = Router();
@@ -27,6 +28,7 @@ export function createRoutes(options) {
   router.use('/admin', createAdminRouter());
   router.use('/instructor/courses', createCourseRouter(options));
   router.use('/instructor/live-classes', createLiveClassRouter());
+  router.use('/student', createStudentRouter());
   router.get('/categories', requireDatabase, asyncHandler(listVisibleCategories));
   router.get('/courses', requireDatabase, asyncHandler(listCatalog));
   router.get('/courses/:id', requireDatabase, asyncHandler(openCatalogCourse));

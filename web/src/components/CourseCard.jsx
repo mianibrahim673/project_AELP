@@ -4,8 +4,9 @@ import { priceText } from '../lib/format.js';
 import StoredImage from './StoredImage.jsx';
 
 // A published course in a list. A click anywhere on the card opens it.
+// children: buttons below everything. They stay above the link of the card.
 // base: the address of the list. search: its search, so the course page can go back to it.
-export default function CourseCard({ course, base, search = '' }) {
+export default function CourseCard({ course, base, search = '', children }) {
   return (
     <li className="card course-card">
       <StoredImage className="cover" url={course.coverUrl} alt="" fallback={<span className="cover" />} />
@@ -25,6 +26,7 @@ export default function CourseCard({ course, base, search = '' }) {
         </span>
         <strong>{priceText(course.price)}</strong>
       </div>
+      {children && <div className="course-card-actions">{children}</div>}
     </li>
   );
 }

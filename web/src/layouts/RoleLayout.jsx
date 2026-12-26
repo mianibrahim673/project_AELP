@@ -9,6 +9,7 @@ import DashboardLayout from './DashboardLayout.jsx';
 const PAGES = {
   student: [
     { to: '/student/courses', label: 'Courses' },
+    { to: '/student/wishlist', label: 'Wishlist' },
     { to: '/student/settings', label: 'Settings' },
   ],
   freelancer: [{ to: '/freelancer/settings', label: 'Settings' }],

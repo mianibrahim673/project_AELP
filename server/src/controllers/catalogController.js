@@ -11,8 +11,8 @@ import { publicInstructorView } from './profileController.js';
 
 const PAGE_SIZE = 12;
 const RELATED = 3;
-const CARD_FIELDS = 'title instructor category level cover price rating';
-const WITH_NAMES = [
+export const CARD_FIELDS = 'title instructor category level cover price rating';
+export const WITH_NAMES = [
   { path: 'category', select: 'name' },
   { path: 'instructor', select: 'fullName' },
 ];

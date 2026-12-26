@@ -1140,8 +1140,12 @@ textarea.control {
   grid-row: 1 / 3;
 }
 
+.course-layout > .card .button {
+  gap: 8px;
+}
+
 .course-layout .fee-lines {
-  margin-bottom: 0;
+  margin: 16px 0 0;
 }
 
 .course-price {
@@ -1163,6 +1167,12 @@ textarea.control {
   gap: 8px;
   margin-top: auto;
   padding-top: 8px;
+}
+
+.course-card-actions {
+  position: relative;
+  z-index: 1;
+  margin-top: 12px;
 }
 
 .course-rating {
