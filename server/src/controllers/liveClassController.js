@@ -1,4 +1,5 @@
 import { LIVE_CLASS_RULES } from '../config/liveClasses.js';
+import Attendance from '../models/Attendance.js';
 import Course from '../models/Course.js';
 import LiveClass from '../models/LiveClass.js';
 import { HttpError } from '../utils/httpError.js';
@@ -87,7 +88,8 @@ export async function addLiveClass(req, res) {
 
 export async function changeLiveClass(req, res) {
   const own = ownWaiting(req);
-  if (!(await LiveClass.exists(own))) throw await refusal(req);
+  const before = await LiveClass.findOne(own).select('startsAt');
+  if (!before) throw await refusal(req);
   const details = parseLiveClass(req.body);
   await checkFree(own.instructor, details, own._id);
 
@@ -99,11 +101,15 @@ export async function changeLiveClass(req, res) {
     .populate(WITH_COURSE)
     .catch(refuseDuplicate);
   if (!liveClass) throw await refusal(req);
+  // Who joined early came to the old time.
+  if (liveClass.startsAt.getTime() !== before.startsAt.getTime()) await Attendance.deleteMany({ liveClass: own._id });
   res.json({ liveClass: classView(liveClass) });
 }
 
 export async function deleteLiveClass(req, res) {
-  const { deletedCount } = await LiveClass.deleteOne(ownWaiting(req));
+  const own = ownWaiting(req);
+  const { deletedCount } = await LiveClass.deleteOne(own);
   if (deletedCount === 0) throw await refusal(req);
+  await Attendance.deleteMany({ liveClass: own._id });
   res.json({ deleted: true });
 }

@@ -8,11 +8,9 @@ import LoadState from '../components/LoadState.jsx';
 import Modal from '../components/Modal.jsx';
 import { api, errorMessage } from '../lib/api.js';
 import { durationText, momentText } from '../lib/format.js';
+import { useNow } from '../lib/useNow.js';
 
 const PAGE = '/instructor/live-classes';
-// The button "Start" appears this long before a class.
-const START_EARLY_MS = 15 * 60 * 1000;
-const CLOCK_MS = 15 * 1000;
 
 const courseTitle = ({ course }) => course?.title ?? 'Deleted course';
 
@@ -81,13 +79,13 @@ export default function InstructorLiveClasses() {
   // What the form shows. A new number gives it a new key, so it starts fresh.
   const [open, setOpen] = useState({ number: 0, liveClass: null });
   const [cancelling, setCancelling] = useState(null);
-  const [now, setNow] = useState(Date.now);
+  // So "Start" appears, and an ended class moves down, without a reload.
+  const now = useNow();
 
   const load = useCallback(async () => {
     setMessage('');
     try {
       setData(await api(PAGE));
-      setNow(Date.now());
     } catch (error) {
       setMessage(errorMessage(error));
     }
@@ -96,12 +94,6 @@ export default function InstructorLiveClasses() {
   useEffect(() => {
     load();
   }, [load]);
-
-  // So "Start" appears, and an ended class moves down, without a reload.
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), CLOCK_MS);
-    return () => clearInterval(timer);
-  }, []);
 
   const show = (liveClass) => setOpen(({ number }) => ({ number: number + 1, liveClass }));
 
@@ -162,7 +154,7 @@ export default function InstructorLiveClasses() {
                 return (
                   <ClassRow key={one.id} liveClass={one}>
                     {started && <Badge tone="green">Live now</Badge>}
-                    {wait <= START_EARLY_MS && (
+                    {wait <= data.rules.joinEarlyMinutes * 60_000 && (
                       <a
                         className="text-link"
                         href={one.meetingUrl}

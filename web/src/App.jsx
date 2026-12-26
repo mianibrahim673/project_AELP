@@ -34,6 +34,7 @@ import SignupForm from './pages/SignupForm.jsx';
 import SignupRole from './pages/SignupRole.jsx';
 import StudentAddMoney from './pages/StudentAddMoney.jsx';
 import StudentCheckout from './pages/StudentCheckout.jsx';
+import StudentClass from './pages/StudentClass.jsx';
 import StudentCourse from './pages/StudentCourse.jsx';
 import StudentCourses from './pages/StudentCourses.jsx';
 import StudentLearning from './pages/StudentLearning.jsx';
@@ -56,6 +57,7 @@ const ROLE_PAGES = {
     { path: 'learning', Page: StudentLearning },
     { path: 'learning/completed', Page: CompletedLearning },
     { path: 'learning/wishlist', Page: StudentWishlist },
+    { path: 'classes/:id', Page: StudentClass },
     { path: 'learning/:id/files', Page: LearnFiles },
     { path: 'learning/:id/:lessonId?', Page: LearnCourse },
     { path: 'wallet', Page: StudentWallet },

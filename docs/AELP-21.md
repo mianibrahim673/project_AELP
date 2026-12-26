@@ -11,7 +11,7 @@ Commit se pehle yeh file parhein aur code khud chala kar dekhein. Viva mein is s
 2. Foran course ka seekhne wala page khulta hai. Us mein:
    - lesson ki video, "Previous lesson" aur "Next lesson"
    - lessons ki list. Baad mein khulne wale lesson par taala aur tareekh
-   - aane wali live classes, "Join" link ke saath
+   - aane wali live classes. Link ab class ke waqt milta hai (AELP-25)
    - files, "Download" ke saath
 3. Dobara course ke page par aaye to "Enroll now" ki jagah "Go to course" hota hai.
 
@@ -24,7 +24,7 @@ Instructor ki "My courses" mein ab students ki asal tadaad nazar aati hai.
 | Free preview ki video | Haan | Haan |
 | Baqi videos | Nahi | Haan, jab lesson ka din aa jaye |
 | Files | Nahi | Haan, agar instructor ne "Allow download" on rakha ho |
-| Live class ka link | Nahi | Haan |
+| Live class ka link | Nahi | Haan, class ke waqt (AELP-25) |
 
 ## Code kahan hai
 

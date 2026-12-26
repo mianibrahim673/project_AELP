@@ -63,7 +63,7 @@ function LiveClasses({ classes }) {
   return (
     <Card title="Live classes">
       <ul className="status-list">
-        {classes.map(({ id, title, startsAt, minutes, meetingUrl }) => (
+        {classes.map(({ id, title, startsAt, minutes }) => (
           <li key={id}>
             <span className="role-icon">
               <Video size={20} aria-hidden="true" />
@@ -74,15 +74,9 @@ function LiveClasses({ classes }) {
                 {momentText(startsAt)}, {durationText(minutes * 60)}
               </span>
             </div>
-            <a
-              className="button button-secondary"
-              href={meetingUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Join ${title}`}
-            >
-              Join
-            </a>
+            <Button variant="secondary" to={`/student/classes/${id}`} aria-label={`Open class ${title}`}>
+              Open class
+            </Button>
           </li>
         ))}
       </ul>

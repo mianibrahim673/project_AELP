@@ -284,15 +284,14 @@ describe('the course of an enrolled student', () => {
     for (const url of ['', videoUrl(0), fileUrl(0)]) assert.equal((await learn(url, other.cookie)).status, 404);
   });
 
-  test('has the coming live classes with their links', async () => {
+  test('has the coming live classes, without their links', async () => {
     const now = Date.now();
     await addClass('Tomorrow', new Date(now + 24 * HOUR));
     await addClass('Running now', new Date(now - HOUR / 2));
     await addClass('Over', new Date(now - 5 * HOUR));
     const { liveClasses } = (await learn()).body.course;
     assert.deepEqual(liveClasses.map(({ title }) => title), ['Running now', 'Tomorrow']);
-    assert.deepEqual([liveClasses[0].minutes, liveClasses[0].meetingUrl], [60, 'https://meet.example.com/abc']);
-    // Nobody finds the link on the public page.
+    assert.deepEqual([liveClasses[0].minutes, liveClasses[0].meetingUrl], [60, undefined]);
     assert.doesNotMatch(JSON.stringify((await request(app).get(`/api/courses/${course.id}`)).body), /meet\.example/);
   });
 });

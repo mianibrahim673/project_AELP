@@ -66,13 +66,12 @@ const lessonView = (lesson, positions) => ({
   position: positions?.get(lesson.id) ?? 0,
 });
 
-// Only here a student gets the link of the meeting.
-const classView = ({ id, title, startsAt, endsAt, meetingUrl }) => ({
+// Without the link of the meeting. A student gets it from joinClass in classRoomController.js.
+const classView = ({ id, title, startsAt, endsAt }) => ({
   id,
   title,
   startsAt,
   minutes: (endsAt - startsAt) / 60_000,
-  meetingUrl,
 });
 
 // The courses of the student, the last opened one first.

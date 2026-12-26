@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { fileState, fileUrl } from '../lib/api.js';
+import { openTab } from '../lib/openTab.js';
 import Button from './Button.jsx';
 
 const PROBLEMS = {
@@ -13,18 +14,15 @@ export default function OpenPdf({ path, children, ...props }) {
 
   async function open() {
     setMessage('');
-    // The tab opens at the click itself. A browser blocks a tab that opens later.
-    const tab = window.open('', '_blank');
-    const url = fileUrl(path);
-    const state = await fileState(url);
-    if (state !== 'there') {
-      tab?.close();
-      setMessage(PROBLEMS[state]);
-    } else if (tab) {
-      tab.opener = null;
-      tab.location.replace(url);
-    } else {
-      setMessage('Your browser blocked the new tab. Allow it, or download the file.');
+    try {
+      const opened = await openTab(async () => {
+        const state = await fileState(fileUrl(path));
+        if (state !== 'there') throw new Error(PROBLEMS[state]);
+        return fileUrl(path);
+      });
+      if (!opened) setMessage('Your browser blocked the new tab. Allow it, or download the file.');
+    } catch (error) {
+      setMessage(error.message);
     }
   }
 

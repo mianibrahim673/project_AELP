@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, describe, test } from 'node:test';
+import jwt from 'jsonwebtoken';
+import { MongoMemoryServer } from 'mongodb-memory-server-core';
+import mongoose from 'mongoose';
+import request from 'supertest';
+import { createApp } from '../src/app.js';
+import Attendance from '../src/models/Attendance.js';
+import Course from '../src/models/Course.js';
+import Enrollment from '../src/models/Enrollment.js';
+import LiveClass from '../src/models/LiveClass.js';
+import User from '../src/models/User.js';
+import { today } from '../src/utils/day.js';
+
+const SECRET = 'test-only-secret-with-more-than-32-characters';
+const LINK = 'https://meet.example.com/abc';
+const MINUTE = 60_000;
+const MODELS = [User, Course, Enrollment, LiveClass, Attendance];
+
+let database;
+let app;
+let teacher;
+let student;
+let course;
+let count = 0;
+
+async function addUser(roles, fullName) {
+  count += 1;
+  const user = await User.create({
+    fullName,
+    email: `user${count}@example.com`,
+    passwordHash: 'not-used-here',
+    roles,
+    termsAcceptedAt: new Date(),
+    emailVerified: true,
+  });
+  return { user, cookie: `session=${jwt.sign({}, SECRET, { subject: user.id, expiresIn: 60 })}` };
+}
+const send = (method, url, cookie = student.cookie) => {
+  const call = request(app)[method](`/api${url}`);
+  return cookie ? call.set('Cookie', cookie) : call;
+};
+const look = (id, cookie) => send('get', `/student/classes/${id}`, cookie);
+const join = (id, cookie) => send('post', `/student/classes/${id}/join`, cookie);
+// A class of one hour. startsIn: minutes from now, or before now when it is negative.
+const addClass = (startsIn) => {
+  const startsAt = new Date(Date.now() + startsIn * MINUTE);
+  const endsAt = new Date(startsAt.getTime() + 60 * MINUTE);
+  return LiveClass.create({ course, instructor: teacher.user, title: 'Hooks', startsAt, endsAt, meetingUrl: LINK });
+};
+
+before(async () => {
+  process.env.JWT_SECRET = SECRET;
+  database = await MongoMemoryServer.create();
+  await mongoose.connect(database.getUri());
+  await Promise.all(MODELS.map((model) => model.init()));
+  app = createApp();
+});
+
+after(async () => {
+  await mongoose.disconnect();
+  await database?.stop();
+});
+
+beforeEach(async () => {
+  await Promise.all(MODELS.map((model) => model.deleteMany({})));
+  teacher = await addUser(['instructor'], 'Bilal Ahmed');
+  student = await addUser(['student'], 'Ayesha Khan');
+  course = await Course.create({
+    title: 'React',
+    instructor: teacher.user,
+    category: new mongoose.Types.ObjectId(),
+    level: 'Beginner',
+    status: 'published',
+  });
+  await Enrollment.create({ user: student.user, course });
+});
+
+describe('joining a live class', () => {
+  test('gives the link only from 15 minutes before the start until the end', async () => {
+    for (const [startsIn, status] of [[16, 409], [14, 200], [-59, 200], [-61, 409]]) {
+      const { id } = await addClass(startsIn);
+      assert.doesNotMatch(JSON.stringify((await look(id).expect(200)).body), /meet\.example/);
+      const answer = await join(id);
+      assert.equal(answer.status, status, `${startsIn} minutes`);
+      assert.equal(answer.body.meetingUrl, status === 200 ? LINK : undefined);
+      assert.equal(await Attendance.countDocuments({ liveClass: id }), status === 200 ? 1 : 0);
+    }
+  });
+
+  test('shows the class with the clock of the server', async () => {
+    const { id, startsAt, endsAt } = await addClass(5);
+    const { liveClass, now } = (await look(id)).body;
+    assert.deepEqual(liveClass, {
+      id,
+      title: 'Hooks',
+      course: { id: course.id, title: 'React' },
+      instructor: 'Bilal Ahmed',
+      startsAt: startsAt.toISOString(),
+      endsAt: endsAt.toISOString(),
+      minutes: 60,
+      opensAt: new Date(startsAt - 15 * MINUTE).toISOString(),
+      joined: false,
+    });
+    assert.ok(Math.abs(Date.parse(now) - Date.now()) < MINUTE);
+  });
+
+  test('remembers only the first click', async () => {
+    const { id } = await addClass(0);
+    const answers = await Promise.all(Array.from({ length: 8 }, () => join(id)));
+    assert.deepEqual([...new Set(answers.map(({ status }) => status))], [200]);
+    const [first, ...others] = await Attendance.find();
+    assert.equal(others.length, 0);
+    await join(id).expect(200);
+    assert.deepEqual((await Attendance.findOne()).joinedAt, first.joinedAt);
+    assert.equal((await look(id)).body.liveClass.joined, true);
+  });
+
+  test('is only for enrolled students, also after the course is unpublished', async () => {
+    const { id } = await addClass(0);
+    const other = await addUser(['student'], 'Usman Raza');
+    for (const [cookie, status] of [[other.cookie, 404], [teacher.cookie, 403], [null, 401]]) {
+      assert.equal((await look(id, cookie)).status, status);
+      assert.equal((await join(id, cookie)).status, status);
+    }
+    for (const wrong of ['x', 'a'.repeat(24)]) assert.equal((await join(wrong)).status, 404);
+    assert.equal(await Attendance.countDocuments(), 0);
+    await Course.updateOne({}, { status: 'unpublished' });
+    await join(id).expect(200);
+  });
+
+  test('is forgotten when the class is moved or cancelled', async () => {
+    const { id } = await addClass(10);
+    await join(id).expect(200);
+    const url = `/instructor/live-classes/${id}`;
+    const body = { title: 'Hooks 2', time: '18:00', minutes: 60, meetingUrl: LINK };
+    const later = today(new Date(Date.now() + 3 * 24 * 60 * MINUTE));
+    await send('put', url, teacher.cookie).send({ ...body, date: later }).expect(200);
+    assert.equal(await Attendance.countDocuments(), 0);
+    assert.equal((await join(id)).status, 409);
+
+    await Attendance.create({ liveClass: id, student: student.user, joinedAt: new Date() });
+    // Another title does not change who came.
+    await send('put', url, teacher.cookie).send({ ...body, title: 'Hooks 3', date: later }).expect(200);
+    assert.equal(await Attendance.countDocuments(), 1);
+    await send('delete', url, teacher.cookie).expect(200);
+    assert.equal(await Attendance.countDocuments(), 0);
+    assert.equal((await look(id)).status, 404);
+  });
+});

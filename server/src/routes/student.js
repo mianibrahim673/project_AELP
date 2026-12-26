@@ -10,6 +10,7 @@ import {
   savePosition,
   saveProgress,
 } from '../controllers/learningController.js';
+import { joinClass, openClass } from '../controllers/classRoomController.js';
 import { buy, openReceipt } from '../controllers/paymentController.js';
 import { addMoney, listTransactions, openWallet } from '../controllers/walletController.js';
 import { addToWishlist, listWishlist, removeFromWishlist } from '../controllers/wishlistController.js';
@@ -34,6 +35,8 @@ export function createStudentRouter() {
   router.put('/learning/:id/lessons/:lessonId/position', asyncHandler(savePosition));
   router.get('/learning/:id/resources/:resourceId/file', asyncHandler(downloadLearningFile));
   router.get('/learning/:id/resources/:resourceId/view', asyncHandler(viewLearningFile));
+  router.get('/classes/:id', asyncHandler(openClass));
+  router.post('/classes/:id/join', asyncHandler(joinClass));
   router.get('/wishlist', asyncHandler(listWishlist));
   router.route('/wishlist/:id').put(asyncHandler(addToWishlist)).delete(asyncHandler(removeFromWishlist));
   router.get('/wallet', asyncHandler(openWallet));

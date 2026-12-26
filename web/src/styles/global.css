@@ -1267,6 +1267,19 @@ textarea.control {
   aspect-ratio: 16 / 9;
 }
 
+.class-stage {
+  text-align: center;
+}
+
+/* The button sits between two texts. */
+.class-stage .button {
+  margin-bottom: 12px;
+}
+
+.class-stage .role-icon {
+  margin: 0 auto 12px;
+}
+
 .player-options {
   display: flex;
   flex-wrap: wrap;
