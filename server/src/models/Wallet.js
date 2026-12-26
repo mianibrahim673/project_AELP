@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
-// The demo money of one account, shared by all its roles. Only services/wallet.js changes it.
+// The demo money of one account, shared by all its roles. Only services/wallet.js
+// and services/purchase.js change it.
 const walletSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true },

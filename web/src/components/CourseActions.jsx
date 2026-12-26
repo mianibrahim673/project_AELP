@@ -59,9 +59,13 @@ function StudentActions({ course }) {
   }
   return (
     <div className="course-actions">
-      {course.price === 0 && (
+      {course.price === 0 ? (
         <Button className="button-block" disabled={busy} onClick={enroll}>
           {busy ? 'Please wait...' : 'Enroll now'}
+        </Button>
+      ) : (
+        <Button className="button-block" to={`/student/courses/${course.id}/checkout`}>
+          Enroll now
         </Button>
       )}
       {message && (

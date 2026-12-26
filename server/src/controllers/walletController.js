@@ -9,7 +9,15 @@ const PAGE_SIZE = 20;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NEWEST = { createdAt: -1, _id: -1 };
 
-const transactionView = ({ id, type, title, amount, createdAt }) => ({ id, type, title, amount, createdAt });
+// course: the id of the bought course, or null.
+const transactionView = ({ id, type, title, amount, course = null, createdAt }) => ({
+  id,
+  type,
+  title,
+  amount,
+  course,
+  createdAt,
+});
 
 export async function openWallet(req, res) {
   const user = req.user._id;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
 import Field from '../components/Field.jsx';
@@ -12,6 +12,8 @@ const AMOUNTS = [1000, 2500, 5000, 10000];
 
 export default function StudentAddMoney() {
   const navigate = useNavigate();
+  // A checkout without enough money sends its address, to continue there.
+  const back = useLocation().state?.returnTo ?? '/student/wallet';
   // { balance, rules }, or null until loaded.
   const [wallet, setWallet] = useState(null);
   const [amount, setAmount] = useState('');
@@ -50,7 +52,7 @@ export default function StudentAddMoney() {
       const body = { amount: Number(amount), requestId: requestId.current };
       await api('/student/wallet/deposits', { method: 'POST', body });
       // replace: the Back button must not return to the form that was sent.
-      navigate('/student/wallet', { replace: true, state: { notice: `${rupees(body.amount)} demo money is added` } });
+      navigate(back, { replace: true, state: { notice: `${rupees(body.amount)} demo money is added` } });
     } catch (error) {
       if (error.fields?.amount) setProblem(error.fields.amount);
       else setMessage(errorMessage(error));
@@ -98,7 +100,7 @@ export default function StudentAddMoney() {
                 <Button type="submit" disabled={busy}>
                   {busy ? 'Please wait...' : 'Add demo money'}
                 </Button>
-                <Button variant="secondary" to="/student/wallet">
+                <Button variant="secondary" to={back}>
                   Cancel
                 </Button>
               </div>

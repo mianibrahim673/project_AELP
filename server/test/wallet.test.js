@@ -74,7 +74,7 @@ describe('the wallet of a student', () => {
     const after = await wallet();
     assert.equal(after.balance, 1500);
     assert.deepEqual(after.recent.map(({ amount }) => amount), [500, 400, 300, 200]);
-    assert.deepEqual(Object.keys(after.recent[0]), ['id', 'type', 'title', 'amount', 'createdAt']);
+    assert.deepEqual(Object.keys(after.recent[0]), ['id', 'type', 'title', 'amount', 'course', 'createdAt']);
   });
 
   test('takes only whole rupees within the limits', async () => {

@@ -9,7 +9,10 @@ const transactionSchema = new mongoose.Schema(
     title: { type: String, required: true },
     // Whole rupees. More than 0: money came in. Less than 0: money went out.
     amount: { type: Number, required: true, validate: (amount) => Number.isInteger(amount) && amount !== 0 },
+    // The course that was bought. Its receipt has the details.
+    course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course' },
     // A random text from the page that sent the request. The same request a second time has the same one.
+    // For a course, services/purchase.js makes it.
     requestId: { type: String, required: true },
   },
   { timestamps: { updatedAt: false } },

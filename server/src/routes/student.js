@@ -6,6 +6,7 @@ import {
   openLearning,
   playLesson,
 } from '../controllers/learningController.js';
+import { buy, openReceipt } from '../controllers/paymentController.js';
 import { addMoney, listTransactions, openWallet } from '../controllers/walletController.js';
 import { addToWishlist, listWishlist, removeFromWishlist } from '../controllers/wishlistController.js';
 import { requireAuth } from '../middleware/requireAuth.js';
@@ -20,6 +21,8 @@ export function createStudentRouter() {
 
   router.get('/courses/:id/state', asyncHandler(openCourseState));
   router.post('/courses/:id/enroll', asyncHandler(enroll));
+  router.post('/courses/:id/buy', asyncHandler(buy));
+  router.get('/courses/:id/receipt', asyncHandler(openReceipt));
   router.get('/learning/:id', asyncHandler(openLearning));
   router.get('/learning/:id/lessons/:lessonId/video', asyncHandler(playLesson));
   router.get('/learning/:id/resources/:resourceId/file', asyncHandler(downloadLearningFile));

@@ -6,6 +6,7 @@ import Field from '../components/Field.jsx';
 import LoadState from '../components/LoadState.jsx';
 import MoneyMove from '../components/MoneyMove.jsx';
 import Select from '../components/Select.jsx';
+import TransactionTitle from '../components/TransactionTitle.jsx';
 import { TRANSACTION_LABELS } from '../config/wallet.js';
 import { api, errorMessage } from '../lib/api.js';
 import { momentText, today } from '../lib/format.js';
@@ -95,9 +96,11 @@ export default function StudentTransactions() {
               </tr>
             </thead>
             <tbody>
-              {found.transactions.map(({ id, type, title, amount, createdAt }) => (
+              {found.transactions.map(({ id, type, title, amount, course, createdAt }) => (
                 <tr key={id}>
-                  <td>{title}</td>
+                  <td>
+                    <TransactionTitle title={title} course={course} />
+                  </td>
                   <td>{TRANSACTION_LABELS[type]}</td>
                   <td>{momentText(createdAt)}</td>
                   <td>

@@ -1180,6 +1180,17 @@ textarea.control {
   margin-top: 16px;
 }
 
+.receipt {
+  max-width: 640px;
+}
+
+/* A name or a title may need more than one line. */
+.receipt .fee-lines dd {
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* The lessons of an enrolled student */
 .lesson-player .lesson-video video {
   max-height: 70vh;

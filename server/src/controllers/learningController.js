@@ -22,7 +22,7 @@ export async function openCourseState(req, res) {
   res.json({ enrolled: Boolean(enrolled), inWishlist: Boolean(inWishlist) });
 }
 
-// Only a free course. The server reads the price itself and never takes it from the website.
+// Only a free course. paymentController.js has the others. The server reads the price itself and never takes it from the website.
 // Enrolling again changes nothing.
 export async function enroll(req, res) {
   const own = ownCourseId(req);
@@ -30,7 +30,7 @@ export async function enroll(req, res) {
     const course = await Course.findOne({ ...visibleCourses(), _id: own.course }).select('price instructor');
     if (!course) throw notFound();
     if (course.instructor.equals(own.user)) throw new HttpError(409, 'This is your own course');
-    if (course.price !== 0) throw new HttpError(409, 'This course is not free');
+    if (course.price !== 0) throw new HttpError(409, 'This course is not free any more');
     try {
       await Enrollment.create(own);
     } catch (error) {

@@ -6,5 +6,6 @@ export const WALLET_RULES = {
   maxBalance: 100_000,
 };
 
-// What moves money in a wallet. deposit: demo money that the user added.
-export const TRANSACTION_TYPES = ['deposit'];
+// What moves money in a wallet. deposit: demo money that the user added. course: a course that
+// the user bought.
+export const TRANSACTION_TYPES = ['deposit', 'course'];

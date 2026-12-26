@@ -4,6 +4,7 @@ import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
 import LoadState from '../components/LoadState.jsx';
 import MoneyMove from '../components/MoneyMove.jsx';
+import TransactionTitle from '../components/TransactionTitle.jsx';
 import { TRANSACTION_LABELS } from '../config/wallet.js';
 import { api, errorMessage } from '../lib/api.js';
 import { momentText, rupees } from '../lib/format.js';
@@ -53,10 +54,12 @@ export default function StudentWallet() {
             ) : (
               <>
                 <ul className="status-list">
-                  {wallet.recent.map(({ id, type, title, amount, createdAt }) => (
+                  {wallet.recent.map(({ id, type, title, amount, course, createdAt }) => (
                     <li key={id}>
                       <div className="resource-name">
-                        <strong>{title}</strong>
+                        <strong>
+                          <TransactionTitle title={title} course={course} />
+                        </strong>
                         <span className="muted small table-note">
                           {TRANSACTION_LABELS[type]}, {momentText(createdAt)}
                         </span>
