@@ -1,3 +1,4 @@
+import { CHECKED_STATUSES } from '../config/courses.js';
 import Course from '../models/Course.js';
 import Enrollment from '../models/Enrollment.js';
 import LiveClass from '../models/LiveClass.js';
@@ -5,6 +6,8 @@ import User from '../models/User.js';
 import WishlistItem from '../models/WishlistItem.js';
 import { isLessonOpen, visibleCourses } from '../services/courseVisibility.js';
 import { findEnrolledCourse } from '../services/enrollment.js';
+import { lessonsInOrder, progressOf } from '../services/progress.js';
+import { storage } from '../services/storage.js';
 import { HttpError } from '../utils/httpError.js';
 import { fileNotFound, lessonNotFound, sendResource, sendVideo } from './courseFiles.js';
 import { notFound, readId } from './ownCourse.js';
@@ -69,8 +72,32 @@ const classView = ({ id, title, startsAt, endsAt, meetingUrl }) => ({
   meetingUrl,
 });
 
+// The courses of the student, the last opened one first.
+export async function listLearning(req, res) {
+  const enrollments = await Enrollment.find({ user: req.user._id }).sort({ openedAt: -1, _id: -1 });
+  const courses = await Course.find({
+    _id: { $in: enrollments.map(({ course }) => course) },
+    status: { $in: CHECKED_STATUSES },
+  })
+    .select('title instructor cover sections lessons')
+    .populate('instructor', 'fullName');
+  const byId = new Map(courses.map((course) => [course.id, course]));
+  res.json({
+    courses: enrollments
+      .map((enrollment) => [enrollment, byId.get(enrollment.course.toString())])
+      .filter(([, course]) => course)
+      .map(([enrollment, course]) => ({
+        id: course.id,
+        title: course.title,
+        instructor: course.instructor?.fullName ?? 'Deleted account',
+        coverUrl: storage.url(course.cover),
+        ...progressOf(enrollment, course),
+      })),
+  });
+}
+
 export async function openLearning(req, res) {
-  const course = await findOwn(req);
+  const { enrollment, course } = await findOwn(req);
   const [instructor, classes] = await Promise.all([
     User.findById(course.instructor).select('fullName'),
     LiveClass.find({ course: course._id, endsAt: { $gt: new Date() } }).sort({ startsAt: 1 }),
@@ -81,23 +108,47 @@ export async function openLearning(req, res) {
       title: course.title,
       instructor: instructor?.fullName ?? 'Deleted account',
       sections: course.sections.map(({ id, title }) => ({ id, title })),
-      lessons: course.lessons.map(lessonView),
+      lessons: lessonsInOrder(course).map(lessonView),
       resources: course.resources.map(resourceView),
       liveClasses: classes.map(classView),
     },
+    progress: progressOf(enrollment, course),
   });
 }
 
-export async function playLesson(req, res) {
-  const course = await findOwn(req);
+function findOpenLesson(req, course) {
   const lesson = course.lessons.id(req.params.lessonId);
   if (!lesson) throw lessonNotFound();
   if (!isLessonOpen(lesson)) throw new HttpError(403, 'This lesson is not open yet');
+  return lesson;
+}
+
+// Remembers the lesson as the last opened one. With done: true or false, also whether it is finished.
+export async function saveProgress(req, res) {
+  const { enrollment, course } = await findOwn(req);
+  const { _id: lesson } = findOpenLesson(req, course);
+  const done = req.body?.done;
+  const changed = await Enrollment.findOneAndUpdate(
+    { _id: enrollment._id },
+    {
+      $set: { lastLesson: lesson, openedAt: new Date() },
+      ...(done === true && { $addToSet: { done: lesson } }),
+      ...(done === false && { $pull: { done: lesson } }),
+    },
+    { returnDocument: 'after' },
+  );
+  if (!changed) throw notFound();
+  res.json({ progress: progressOf(changed, course) });
+}
+
+export async function playLesson(req, res) {
+  const { course } = await findOwn(req);
+  const lesson = findOpenLesson(req, course);
   await sendVideo(res, course, lesson.id);
 }
 
 export async function downloadLearningFile(req, res) {
-  const course = await findOwn(req);
+  const { course } = await findOwn(req);
   const resource = course.resources.id(req.params.resourceId);
   if (!resource) throw fileNotFound();
   if (!resource.allowDownload) throw new HttpError(403, 'The instructor does not allow downloads of this file');

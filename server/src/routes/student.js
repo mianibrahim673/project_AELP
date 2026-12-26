@@ -2,9 +2,11 @@ import { Router } from 'express';
 import {
   downloadLearningFile,
   enroll,
+  listLearning,
   openCourseState,
   openLearning,
   playLesson,
+  saveProgress,
 } from '../controllers/learningController.js';
 import { buy, openReceipt } from '../controllers/paymentController.js';
 import { addMoney, listTransactions, openWallet } from '../controllers/walletController.js';
@@ -23,8 +25,10 @@ export function createStudentRouter() {
   router.post('/courses/:id/enroll', asyncHandler(enroll));
   router.post('/courses/:id/buy', asyncHandler(buy));
   router.get('/courses/:id/receipt', asyncHandler(openReceipt));
+  router.get('/learning', asyncHandler(listLearning));
   router.get('/learning/:id', asyncHandler(openLearning));
   router.get('/learning/:id/lessons/:lessonId/video', asyncHandler(playLesson));
+  router.put('/learning/:id/lessons/:lessonId/progress', asyncHandler(saveProgress));
   router.get('/learning/:id/resources/:resourceId/file', asyncHandler(downloadLearningFile));
   router.get('/wishlist', asyncHandler(listWishlist));
   router.route('/wishlist/:id').put(asyncHandler(addToWishlist)).delete(asyncHandler(removeFromWishlist));

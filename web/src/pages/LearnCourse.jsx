@@ -1,4 +1,4 @@
-import { FileText, Lock, Play, Video } from 'lucide-react';
+import { CircleCheck, FileText, Lock, Play, Video } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import Button from '../components/Button.jsx';
@@ -6,6 +6,7 @@ import Card from '../components/Card.jsx';
 import DownloadLink from '../components/DownloadLink.jsx';
 import LessonVideo from '../components/LessonVideo.jsx';
 import LoadState from '../components/LoadState.jsx';
+import ProgressLine from '../components/ProgressLine.jsx';
 import { api, errorMessage } from '../lib/api.js';
 import { dayText, durationText, fileSize, momentText } from '../lib/format.js';
 
@@ -14,9 +15,11 @@ function lessonText({ duration, availableFrom, isOpen }) {
   return duration === null ? 'Video' : durationText(duration);
 }
 
-function Lessons({ course, path, current }) {
+function Lessons({ course, path, current, progress }) {
+  const { done, total } = progress;
   return (
     <Card title="Lessons">
+      <ProgressLine done={done.length} total={total} label="Your progress" />
       {course.sections
         .map((section) => ({ ...section, lessons: course.lessons.filter((one) => one.section === section.id) }))
         .filter((section) => section.lessons.length > 0)
@@ -25,13 +28,12 @@ function Lessons({ course, path, current }) {
             <h3 className="portfolio-title">{section.title}</h3>
             <ul className="lesson-links">
               {section.lessons.map((lesson) => {
+                const isDone = done.includes(lesson.id);
                 const text = (
                   <>
-                    {lesson.isOpen ? (
-                      <Play size={18} aria-hidden="true" />
-                    ) : (
-                      <Lock size={18} aria-hidden="true" />
-                    )}
+                    {!lesson.isOpen && <Lock size={18} aria-hidden="true" />}
+                    {lesson.isOpen && !isDone && <Play size={18} aria-hidden="true" />}
+                    {isDone && <CircleCheck size={18} className="lesson-done" role="img" aria-label="Done:" />}
                     <span>
                       <strong>{lesson.title}</strong>
                       <span className="muted small table-note">{lessonText(lesson)}</span>
@@ -118,57 +120,72 @@ function Files({ course, base }) {
   );
 }
 
-// The course of an enrolled student: videos, files and live classes.
-export default function LearnCourse() {
-  const { id, lessonId } = useParams();
+// saved: the progress when the page was opened.
+function Room({ course, saved }) {
+  const { lessonId } = useParams();
   const { state } = useLocation();
-  // null until loaded.
-  const [course, setCourse] = useState(null);
+  const [progress, setProgress] = useState(saved);
   const [message, setMessage] = useState('');
-  const path = `/student/learning/${id}`;
-
-  const load = useCallback(async () => {
-    setCourse(null);
-    setMessage('');
-    try {
-      setCourse((await api(`/student/learning/${id}`)).course);
-    } catch (error) {
-      setMessage(errorMessage(error));
-    }
-  }, [id]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  if (!course) {
-    return (
-      <>
-        <h1>Your course</h1>
-        <LoadState message={message} onRetry={load} />
-      </>
-    );
-  }
+  const [busy, setBusy] = useState(false);
+  const path = `/student/learning/${course.id}`;
 
   const open = course.lessons.filter((lesson) => lesson.isOpen);
-  // Without a lesson in the address, the first one. A wrong or closed one also opens the first.
-  const current = open.find((lesson) => lesson.id === lessonId) ?? open[0];
+  // Without a lesson in the address, the page continues where the student stopped.
+  const current = [lessonId, saved.next?.id].map((id) => open.find((lesson) => lesson.id === id)).find(Boolean) ?? open[0];
+  const currentId = current?.id;
   const place = open.indexOf(current);
   const [previous, next] = [open[place - 1], open[place + 1]];
+  const isDone = progress.done.includes(currentId);
+
+  // The next visit starts at this lesson. The page also works when this could not be saved.
+  useEffect(() => {
+    if (currentId) api(`${path}/lessons/${currentId}/progress`, { method: 'PUT', body: {} }).catch(() => {});
+  }, [path, currentId]);
+
+  async function mark(done) {
+    setMessage('');
+    setBusy(true);
+    try {
+      const result = await api(`${path}/lessons/${currentId}/progress`, { method: 'PUT', body: { done } });
+      setProgress(result.progress);
+    } catch (error) {
+      setMessage(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <>
+      <p>
+        <Link to="/student/learning" className="text-link">
+          Back to My learning
+        </Link>
+      </p>
       <h1>{course.title}</h1>
       <p className="muted">By {course.instructor}</p>
       <p className="form-success" role="status">
-        {state?.notice}
+        {progress.isComplete && !saved.isComplete ? 'Well done! You have finished this course.' : state?.notice}
       </p>
       <div className="course-layout">
         <div>
           {current ? (
             <Card title={current.title} className="lesson-player">
-              <LessonVideo key={current.id} path={`${path}/lessons/${current.id}/video`} title={current.title} />
+              <LessonVideo
+                key={currentId}
+                path={`${path}/lessons/${currentId}/video`}
+                title={current.title}
+                onEnded={() => mark(true)}
+              />
+              {message && (
+                <p className="form-error small" role="alert">
+                  {message}
+                </p>
+              )}
               <div className="header-actions">
+                <Button variant="secondary" disabled={busy} onClick={() => mark(!isDone)}>
+                  {isDone ? 'Mark as not done' : 'Mark as done'}
+                </Button>
                 {previous && (
                   <Button variant="secondary" to={`${path}/${previous.id}`}>
                     Previous lesson
@@ -183,7 +200,7 @@ export default function LearnCourse() {
             </Card>
           )}
         </div>
-        <Lessons course={course} path={path} current={current} />
+        <Lessons course={course} path={path} current={current} progress={progress} />
         <div className="stack">
           {course.liveClasses.length > 0 && <LiveClasses classes={course.liveClasses} />}
           {course.resources.length > 0 && <Files course={course} base={path} />}
@@ -191,4 +208,37 @@ export default function LearnCourse() {
       </div>
     </>
   );
+}
+
+// The course of an enrolled student: videos, files and live classes.
+export default function LearnCourse() {
+  const { id } = useParams();
+  // { course, progress }, or null until loaded.
+  const [data, setData] = useState(null);
+  const [message, setMessage] = useState('');
+
+  const load = useCallback(async () => {
+    setData(null);
+    setMessage('');
+    try {
+      setData(await api(`/student/learning/${id}`));
+    } catch (error) {
+      setMessage(errorMessage(error));
+    }
+  }, [id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (!data) {
+    return (
+      <>
+        <h1>Your course</h1>
+        <LoadState message={message} onRetry={load} />
+      </>
+    );
+  }
+
+  return <Room key={data.course.id} course={data.course} saved={data.progress} />;
 }

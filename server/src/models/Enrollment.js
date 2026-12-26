@@ -5,6 +5,11 @@ const enrollmentSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true, index: true },
+    // The ids of the lessons that the student has finished.
+    done: { type: [mongoose.Schema.Types.ObjectId], default: [] },
+    // The lesson that was opened last, and when. "My learning" shows the last opened course first.
+    lastLesson: { type: mongoose.Schema.Types.ObjectId, default: null },
+    openedAt: { type: Date, default: Date.now },
   },
   { timestamps: { updatedAt: false } },
 );

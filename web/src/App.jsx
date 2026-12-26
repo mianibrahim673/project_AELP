@@ -32,12 +32,15 @@ import StudentAddMoney from './pages/StudentAddMoney.jsx';
 import StudentCheckout from './pages/StudentCheckout.jsx';
 import StudentCourse from './pages/StudentCourse.jsx';
 import StudentCourses from './pages/StudentCourses.jsx';
+import StudentLearning from './pages/StudentLearning.jsx';
 import StudentProfile from './pages/StudentProfile.jsx';
 import StudentReceipt from './pages/StudentReceipt.jsx';
 import StudentTransactions from './pages/StudentTransactions.jsx';
 import StudentWallet from './pages/StudentWallet.jsx';
 import StudentWishlist from './pages/StudentWishlist.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
+
+const CompletedLearning = () => <StudentLearning completed />;
 
 // The pages of each dashboard after Home. RoleLayout.jsx has their links in the sidebar.
 const ROLE_PAGES = {
@@ -46,7 +49,9 @@ const ROLE_PAGES = {
     { path: 'courses/:id', Page: StudentCourse },
     { path: 'courses/:id/checkout', Page: StudentCheckout },
     { path: 'courses/:id/receipt', Page: StudentReceipt },
-    { path: 'wishlist', Page: StudentWishlist },
+    { path: 'learning', Page: StudentLearning },
+    { path: 'learning/completed', Page: CompletedLearning },
+    { path: 'learning/wishlist', Page: StudentWishlist },
     { path: 'learning/:id/:lessonId?', Page: LearnCourse },
     { path: 'wallet', Page: StudentWallet },
     { path: 'wallet/add', Page: StudentAddMoney },

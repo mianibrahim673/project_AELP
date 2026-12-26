@@ -171,6 +171,64 @@ describe('the course of an enrolled student', () => {
     await enroll().expect(200);
   });
 
+  // Two sections. "How" was added last, but its section is the first one.
+  async function useMoreLessons() {
+    const [first, second] = [course.sections[0]._id, new mongoose.Types.ObjectId()];
+    const { file, name, size } = course.lessons[0];
+    const lesson = (title, section, more) => ({ title, section, file, name, size, ...more });
+    course.sections.push({ _id: second, title: 'End' });
+    course.lessons = [lesson('Why', first), lesson('Hooks', second), lesson('How', first)];
+    await course.save();
+  }
+  const idOf = (title) => course.lessons.find((lesson) => lesson.title === title).id;
+  const save = (title, done, cookie) =>
+    send('put', `/learning/${course.id}/lessons/${idOf(title)}/progress`, cookie).send({ done });
+  const list = async (cookie) => (await send('get', '/learning', cookie).expect(200)).body.courses;
+
+  test('remembers the finished lessons and what comes next', async () => {
+    await useMoreLessons();
+    const { body } = await learn();
+    assert.deepEqual(body.course.lessons.map(({ title }) => title), ['Why', 'How', 'Hooks']);
+    assert.deepEqual(body.progress, { done: [], total: 3, next: { id: idOf('Why'), title: 'Why' }, isComplete: false });
+
+    // Only opened: continue with the same lesson.
+    assert.equal((await save('How')).body.progress.next.title, 'How');
+    const { progress } = (await save('How', true)).body;
+    assert.deepEqual([progress.done, progress.next.title], [[idOf('How')], 'Hooks']);
+    await save('How', true);
+    // The end is reached, so the lesson that was skipped is next.
+    assert.equal((await save('Hooks', true)).body.progress.next.title, 'Why');
+    const [mine] = await list();
+    assert.deepEqual([mine.title, mine.instructor, mine.done.length, mine.isComplete], ['React', 'Bilal Ahmed', 2, false]);
+
+    await save('Why', true);
+    assert.deepEqual((await list()).map(({ next, isComplete }) => [next, isComplete]), [[null, true]]);
+    await save('Why', false);
+    assert.equal((await list())[0].isComplete, false);
+  });
+
+  test('is not complete while a lesson opens later', async () => {
+    const { progress } = (await save('Why?', true)).body;
+    assert.deepEqual([progress.next, progress.total, progress.isComplete], [null, 2, false]);
+    assert.equal((await save('Later', true)).status, 403);
+  });
+
+  test('is in the list of its student only, the last opened first', async () => {
+    const { _id, ...copy } = course.toObject();
+    const second = await Course.create({ ...copy, title: 'Vue' });
+    await enroll(undefined, second.id).expect(200);
+    assert.deepEqual((await list()).map(({ title }) => title), ['Vue', 'React']);
+    await save('Why?').expect(200);
+    await change({ status: 'unpublished' });
+    assert.deepEqual((await list()).map(({ title }) => title), ['React', 'Vue']);
+
+    const other = await addUser(['student']);
+    assert.deepEqual(await list(other.cookie), []);
+    assert.equal((await save('Why?', true, other.cookie)).status, 404);
+    assert.equal((await save('Why?', true, null)).status, 401);
+    assert.equal((await send('put', `/learning/${course.id}/lessons/x/progress`)).status, 404);
+  });
+
   test('is closed for everyone else', async () => {
     const other = await addUser(['student']);
     for (const url of ['', videoUrl(0), fileUrl(0)]) assert.equal((await learn(url, other.cookie)).status, 404);

@@ -8,7 +8,7 @@ Commit se pehle yeh file parhein aur code khud chala kar dekhein. Viva mein is s
 ## User kya karta hai
 
 1. Student course ke page par "Add to wishlist" dabata hai. Button "Remove from wishlist" ban jata hai.
-2. Dashboard mein "Wishlist" kholta hai. Aakhri save kiya hua course sab se pehle hai.
+2. Dashboard mein "My learning" ka "Wishlist" tab kholta hai. Aakhri save kiya hua course sab se pehle hai.
 3. Card par click se course khulta hai, "Remove" se list se hat jata hai.
 
 Visitor ko button ki jagah "Log in or sign up to save this course for later" nazar aata hai. Login ke baad woh usi course par wapas aata hai.

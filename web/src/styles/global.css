@@ -1192,6 +1192,27 @@ textarea.control {
 }
 
 /* The lessons of an enrolled student */
+.progress-line {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.progress-line progress {
+  width: 100%;
+  accent-color: var(--blue);
+}
+
+.learning-row .cover {
+  width: 96px;
+  margin-bottom: 0;
+  border-radius: var(--radius-control);
+}
+
+.lesson-done {
+  color: var(--green);
+}
+
 .lesson-player .lesson-video video {
   max-height: 70vh;
   aspect-ratio: 16 / 9;

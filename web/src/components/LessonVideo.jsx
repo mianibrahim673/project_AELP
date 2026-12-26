@@ -17,7 +17,8 @@ const HELP = {
 // video: { name, size, uploadedAt } of the file, only for the people who manage it.
 // title: the title of the lesson, for everyone else.
 // canUpload: whether this user can replace the video.
-export default function LessonVideo({ path, video, title, canUpload = false, autoPlay = false }) {
+// onEnded: called when the video has played to its end.
+export default function LessonVideo({ path, video, title, canUpload = false, autoPlay = false, onEnded }) {
   // What went wrong, or null: see PROBLEMS.
   const [problem, setProblem] = useState(null);
   return (
@@ -26,6 +27,7 @@ export default function LessonVideo({ path, video, title, canUpload = false, aut
       <video
         controls
         autoPlay={autoPlay}
+        onEnded={onEnded}
         preload="metadata"
         aria-label={`Video ${title ?? video.name}`}
         src={video ? `${fileUrl(path)}?v=${encodeURIComponent(video.uploadedAt)}` : fileUrl(path)}

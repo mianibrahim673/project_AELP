@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
 import CourseCard from '../components/CourseCard.jsx';
+import LearningHeader from '../components/LearningHeader.jsx';
 import LoadState from '../components/LoadState.jsx';
 import { api, errorMessage } from '../lib/api.js';
 
@@ -43,8 +44,7 @@ export default function StudentWishlist() {
 
   return (
     <>
-      <h1>Wishlist</h1>
-      <p className="muted">Courses you saved for later.</p>
+      <LearningHeader />
       <p className="form-success" role="status">
         {notice}
       </p>
@@ -56,7 +56,7 @@ export default function StudentWishlist() {
       )}
       {wishlist?.hidden > 0 && (
         <p className="muted small">
-          {wishlist.hidden === 1 ? 'One saved course is' : `${wishlist.hidden} saved courses are`} not available now.
+          {wishlist.hidden === 1 ? 'One saved course is' : `${wishlist.hidden} saved courses are`} not available now.{' '}
           {wishlist.hidden === 1 ? 'It is' : 'They are'} shown here again after the instructor publishes the course.
         </p>
       )}
