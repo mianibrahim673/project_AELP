@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react';
 import Badge from '../components/Badge.jsx';
-import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
-import PublicHeader from '../components/PublicHeader.jsx';
+import VisitorHeader from '../components/VisitorHeader.jsx';
 import { PRODUCT_NAME } from '../config/brand.js';
-import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../lib/api.js';
-import { landingPath } from '../lib/landing.js';
 
 const STATUS = {
   checking: { tone: 'neutral', label: 'Checking' },
@@ -16,7 +13,6 @@ const STATUS = {
 };
 
 export default function Home() {
-  const { user } = useAuth();
   const [status, setStatus] = useState('checking');
 
   useEffect(() => {
@@ -35,18 +31,7 @@ export default function Home() {
 
   return (
     <>
-      <PublicHeader>
-        {user ? (
-          <Button to={landingPath(user)}>Go to dashboard</Button>
-        ) : (
-          <>
-            <Button to="/login" variant="secondary">
-              Log in
-            </Button>
-            <Button to="/signup">Sign up</Button>
-          </>
-        )}
-      </PublicHeader>
+      <VisitorHeader />
       <main className="page">
         <h1>{PRODUCT_NAME}</h1>
         <p className="muted">Learn, exchange skills and find freelance work in one place.</p>

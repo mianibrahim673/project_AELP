@@ -7,7 +7,10 @@ import DashboardLayout from './DashboardLayout.jsx';
 
 // Sidebar pages of each role after Home. Later stories add theirs here, and a route in App.jsx.
 const PAGES = {
-  student: [{ to: '/student/settings', label: 'Settings' }],
+  student: [
+    { to: '/student/courses', label: 'Courses' },
+    { to: '/student/settings', label: 'Settings' },
+  ],
   freelancer: [{ to: '/freelancer/settings', label: 'Settings' }],
   client: [{ to: '/client/settings', label: 'Settings' }],
   instructor: [

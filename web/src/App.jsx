@@ -9,6 +9,7 @@ import AdminReview from './pages/AdminReview.jsx';
 import AdminReviews from './pages/AdminReviews.jsx';
 import ChooseRole from './pages/ChooseRole.jsx';
 import ClientProfile from './pages/ClientProfile.jsx';
+import Courses from './pages/Courses.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import CourseEditor from './pages/CourseEditor.jsx';
 import CourseLessons from './pages/CourseLessons.jsx';
@@ -25,12 +26,16 @@ import ResetPassword from './pages/ResetPassword.jsx';
 import RoleHome from './pages/RoleHome.jsx';
 import SignupForm from './pages/SignupForm.jsx';
 import SignupRole from './pages/SignupRole.jsx';
+import StudentCourses from './pages/StudentCourses.jsx';
 import StudentProfile from './pages/StudentProfile.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
 
 // The pages of each dashboard after Home. RoleLayout.jsx has their links in the sidebar.
 const ROLE_PAGES = {
-  student: [{ path: 'settings', Page: StudentProfile }],
+  student: [
+    { path: 'courses', Page: StudentCourses },
+    { path: 'settings', Page: StudentProfile },
+  ],
   freelancer: [{ path: 'settings/:tab?', Page: FreelancerProfile }],
   client: [{ path: 'settings', Page: ClientProfile }],
   instructor: [
@@ -53,6 +58,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route path="/courses" element={<Courses />} />
 
       <Route element={<AuthLayout />}>
         <Route path="/signup" element={<SignupRole />} />

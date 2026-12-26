@@ -1023,6 +1023,66 @@ textarea.control {
   background: var(--green-soft);
 }
 
+/* Courses for students */
+.search-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 640px;
+  margin-bottom: 16px;
+}
+
+.search-form .field {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.course-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.course-card {
+  display: flex;
+  flex-direction: column;
+  padding: 13px;
+  overflow-wrap: anywhere;
+}
+
+.course-card .cover {
+  margin-bottom: 10px;
+  border-radius: var(--radius-control);
+}
+
+.course-card h2 {
+  margin-bottom: 6px;
+  font-size: 17px;
+}
+
+.course-card p {
+  margin-bottom: 4px;
+}
+
+.course-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.course-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .cover-field {
   display: flex;
   flex-wrap: wrap;
@@ -1285,6 +1345,7 @@ textarea.control {
   }
 
   .step-bar,
+  .course-grid,
   .portfolio-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1296,6 +1357,7 @@ textarea.control {
     padding: 12px;
   }
 
+  .course-grid,
   .portfolio-grid,
   .modal .portfolio-grid,
   .form-grid {
