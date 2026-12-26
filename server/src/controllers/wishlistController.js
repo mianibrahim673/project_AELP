@@ -39,8 +39,3 @@ export async function removeFromWishlist(req, res) {
   await WishlistItem.deleteOne(ownItem(req));
   res.json({ inWishlist: false });
 }
-
-// What the page of a course must know about this student.
-export async function openCourseState(req, res) {
-  res.json({ inWishlist: Boolean(await WishlistItem.exists(ownItem(req))) });
-}

@@ -1,0 +1,20 @@
+import { CHECKED_STATUSES } from '../config/courses.js';
+import Course from '../models/Course.js';
+import Enrollment from '../models/Enrollment.js';
+
+// The course of an enrolled student, or null. An unpublished course stays open for its students,
+// because it only is hidden from new ones.
+export async function findEnrolledCourse(user, course) {
+  if (!(await Enrollment.exists({ user, course }))) return null;
+  return Course.findOne({ _id: course, status: { $in: CHECKED_STATUSES } });
+}
+
+// How many students each course has: a Map from course id (text) to number. A course without
+// students is not in it.
+export async function countStudents(courses) {
+  const counts = await Enrollment.aggregate([
+    { $match: { course: { $in: courses } } },
+    { $group: { _id: '$course', students: { $sum: 1 } } },
+  ]);
+  return new Map(counts.map(({ _id, students }) => [_id.toString(), students]));
+}

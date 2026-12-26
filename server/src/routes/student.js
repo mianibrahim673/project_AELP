@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import {
-  addToWishlist,
-  listWishlist,
+  downloadLearningFile,
+  enroll,
   openCourseState,
-  removeFromWishlist,
-} from '../controllers/wishlistController.js';
+  openLearning,
+  playLesson,
+} from '../controllers/learningController.js';
+import { addToWishlist, listWishlist, removeFromWishlist } from '../controllers/wishlistController.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireDatabase } from '../middleware/requireDatabase.js';
 import { requireRole } from '../middleware/requireRole.js';
@@ -16,6 +18,10 @@ export function createStudentRouter() {
   router.use(requireDatabase, requireAuth, requireRole('student'));
 
   router.get('/courses/:id/state', asyncHandler(openCourseState));
+  router.post('/courses/:id/enroll', asyncHandler(enroll));
+  router.get('/learning/:id', asyncHandler(openLearning));
+  router.get('/learning/:id/lessons/:lessonId/video', asyncHandler(playLesson));
+  router.get('/learning/:id/resources/:resourceId/file', asyncHandler(downloadLearningFile));
   router.get('/wishlist', asyncHandler(listWishlist));
   router.route('/wishlist/:id').put(asyncHandler(addToWishlist)).delete(asyncHandler(removeFromWishlist));
 

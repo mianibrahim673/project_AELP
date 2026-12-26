@@ -308,7 +308,7 @@ export default function CourseResources() {
                   onChange={(value) => change('allowDownload', value)}
                 />
                 <p className="muted small">
-                  Your choice is only saved for now. Students cannot open courses on this website yet.
+                  When this is off, students see the title of the file but cannot open it.
                 </p>
               </fieldset>
             </form>

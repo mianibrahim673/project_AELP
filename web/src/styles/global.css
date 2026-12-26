@@ -1148,6 +1148,53 @@ textarea.control {
   margin: 16px 0 0;
 }
 
+.course-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.course-actions .form-error {
+  margin: 0;
+}
+
+/* The lessons of an enrolled student */
+.lesson-player .lesson-video video {
+  max-height: 70vh;
+  aspect-ratio: 16 / 9;
+}
+
+.lesson-links {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-links a,
+.lesson-locked {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.lesson-links svg {
+  flex-shrink: 0;
+}
+
+.lesson-links a:hover {
+  background: var(--bg);
+}
+
+.lesson-links a[aria-current] {
+  background: var(--blue-soft);
+}
+
 .course-price {
   font-size: 32px;
 }

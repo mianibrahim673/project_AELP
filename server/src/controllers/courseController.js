@@ -3,6 +3,7 @@ import Category from '../models/Category.js';
 import Course from '../models/Course.js';
 import LiveClass from '../models/LiveClass.js';
 import { courseChecklist, informationProblems } from '../services/courseReadiness.js';
+import { countStudents } from '../services/enrollment.js';
 import { waitsUntil } from '../services/courseVisibility.js';
 import { prepareCourseCover } from '../services/photo.js';
 import { privateStorage, storage } from '../services/storage.js';
@@ -51,8 +52,6 @@ const courseView = (course) => ({
   refusal: course.refusal,
   // New information that waits for an admin, or that was refused. Everything above is what students see.
   pendingEdit: pendingEditView(course.pendingEdit),
-  // Nobody can enroll or rate yet. The stories that add these fill them in here.
-  students: 0,
   rating: course.rating,
 });
 
@@ -105,7 +104,8 @@ export async function listCourses(req, res) {
     .select('-sections -lessons -resources')
     .sort({ updatedAt: -1, _id: -1 })
     .populate(WITH_CATEGORY);
-  res.json({ courses: courses.map(courseView) });
+  const students = await countStudents(courses.map(({ _id }) => _id));
+  res.json({ courses: courses.map((course) => ({ ...courseView(course), students: students.get(course.id) ?? 0 })) });
 }
 
 export async function openCourse(req, res) {

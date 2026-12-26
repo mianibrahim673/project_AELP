@@ -6,12 +6,12 @@ import { dayText, durationText, priceText, today } from '../lib/format.js';
 import Badge from './Badge.jsx';
 import Button from './Button.jsx';
 import Card from './Card.jsx';
+import CourseActions from './CourseActions.jsx';
 import CourseCard from './CourseCard.jsx';
 import InstructorCard from './InstructorCard.jsx';
 import LessonVideo from './LessonVideo.jsx';
 import LoadState from './LoadState.jsx';
 import StoredImage from './StoredImage.jsx';
-import WishlistButton from './WishlistButton.jsx';
 
 const counted = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
@@ -177,7 +177,7 @@ export default function CourseDetails({ base }) {
         </div>
         <Card>
           <h2 className="course-price">{priceText(course.price)}</h2>
-          <WishlistButton courseId={course.id} />
+          <CourseActions course={course} />
           <dl className="fee-lines">
             <div>
               <dt>Level</dt>

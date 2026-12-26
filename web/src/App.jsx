@@ -21,6 +21,7 @@ import Home from './pages/Home.jsx';
 import InstructorCourses from './pages/InstructorCourses.jsx';
 import InstructorLiveClasses from './pages/InstructorLiveClasses.jsx';
 import InstructorProfile from './pages/InstructorProfile.jsx';
+import LearnCourse from './pages/LearnCourse.jsx';
 import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
@@ -39,6 +40,7 @@ const ROLE_PAGES = {
     { path: 'courses', Page: StudentCourses },
     { path: 'courses/:id', Page: StudentCourse },
     { path: 'wishlist', Page: StudentWishlist },
+    { path: 'learning/:id/:lessonId?', Page: LearnCourse },
     { path: 'settings', Page: StudentProfile },
   ],
   freelancer: [{ path: 'settings/:tab?', Page: FreelancerProfile }],

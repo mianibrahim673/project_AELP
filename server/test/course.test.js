@@ -143,14 +143,13 @@ describe('courses of an instructor', () => {
       waitsUntil: null,
       refusal: null,
       pendingEdit: null,
-      students: 0,
       rating: null,
     });
     const priceRules = { minPrice: 100, maxPrice: 100000, feePercent: 10 };
     const { resourceRules, lessonRules, ...opened } = (await open(id)).body;
     assert.deepEqual(opened, { ...response.body, priceRules });
     assert.deepEqual([resourceRules.maxMegabytes, lessonRules.maxMegabytes], [50, 500]);
-    assert.deepEqual(await list(), [{ id, updatedAt, ...course }]);
+    assert.deepEqual(await list(), [{ id, updatedAt, ...course, students: 0 }]);
     assert.ok((await Course.findById(id)).instructor.equals(instructor.user.id));
   });
 
@@ -207,9 +206,9 @@ describe('courses of an instructor', () => {
     for (const result of [course, (await change(course.id, claimed)).body.course]) {
       assert.equal(result.status, 'draft');
       assert.equal(result.price, null);
-      assert.equal(result.students, 0);
       assert.equal(result.rating, null);
     }
+    assert.equal((await list())[0].students, 0);
     assert.deepEqual(await list(other.cookie), []);
   });
 

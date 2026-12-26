@@ -14,7 +14,7 @@ const resourceSchema = new mongoose.Schema({
   size: { type: Number, required: true },
   // The id of a section, or null for the whole course.
   section: { type: mongoose.Schema.Types.ObjectId, default: null },
-  // The instructor's choice. Nothing uses it before students can open a course.
+  // The instructor's choice. Without it, students only see the title.
   allowDownload: { type: Boolean, default: true },
 });
 

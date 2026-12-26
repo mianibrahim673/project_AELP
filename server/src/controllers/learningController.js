@@ -1,0 +1,105 @@
+import Course from '../models/Course.js';
+import Enrollment from '../models/Enrollment.js';
+import LiveClass from '../models/LiveClass.js';
+import User from '../models/User.js';
+import WishlistItem from '../models/WishlistItem.js';
+import { isLessonOpen, visibleCourses } from '../services/courseVisibility.js';
+import { findEnrolledCourse } from '../services/enrollment.js';
+import { HttpError } from '../utils/httpError.js';
+import { fileNotFound, lessonNotFound, sendResource, sendVideo } from './courseFiles.js';
+import { notFound, readId } from './ownCourse.js';
+import { resourceView } from './resourceController.js';
+
+const DUPLICATE_KEY = 11000;
+
+// The user is always req.user, so nobody can enroll or open a course for someone else.
+const ownCourseId = (req) => ({ user: req.user._id, course: readId(req.params.id, notFound()) });
+
+// What the page of a course must know about this student.
+export async function openCourseState(req, res) {
+  const own = ownCourseId(req);
+  const [enrolled, inWishlist] = await Promise.all([Enrollment.exists(own), WishlistItem.exists(own)]);
+  res.json({ enrolled: Boolean(enrolled), inWishlist: Boolean(inWishlist) });
+}
+
+// Only a free course. The server reads the price itself and never takes it from the website.
+// Enrolling again changes nothing.
+export async function enroll(req, res) {
+  const own = ownCourseId(req);
+  if (!(await Enrollment.exists(own))) {
+    const course = await Course.findOne({ ...visibleCourses(), _id: own.course }).select('price instructor');
+    if (!course) throw notFound();
+    if (course.instructor.equals(own.user)) throw new HttpError(409, 'This is your own course');
+    if (course.price !== 0) throw new HttpError(409, 'This course is not free');
+    try {
+      await Enrollment.create(own);
+    } catch (error) {
+      // Two clicks at the same moment: the other one has enrolled the student.
+      if (error.code !== DUPLICATE_KEY) throw error;
+    }
+  }
+  // The wishlist is for later, and this course has started.
+  await WishlistItem.deleteOne(own);
+  res.json({ enrolled: true });
+}
+
+// Every page, video and file below goes through this, so only enrolled students get them.
+async function findOwn(req) {
+  const { user, course } = ownCourseId(req);
+  const found = await findEnrolledCourse(user, course);
+  if (!found) throw notFound();
+  return found;
+}
+
+const lessonView = (lesson) => ({
+  id: lesson.id,
+  title: lesson.title,
+  section: lesson.section.toString(),
+  duration: lesson.duration,
+  availableFrom: lesson.availableFrom,
+  isOpen: isLessonOpen(lesson),
+});
+
+// Only here a student gets the link of the meeting.
+const classView = ({ id, title, startsAt, endsAt, meetingUrl }) => ({
+  id,
+  title,
+  startsAt,
+  minutes: (endsAt - startsAt) / 60_000,
+  meetingUrl,
+});
+
+export async function openLearning(req, res) {
+  const course = await findOwn(req);
+  const [instructor, classes] = await Promise.all([
+    User.findById(course.instructor).select('fullName'),
+    LiveClass.find({ course: course._id, endsAt: { $gt: new Date() } }).sort({ startsAt: 1 }),
+  ]);
+  res.json({
+    course: {
+      id: course.id,
+      title: course.title,
+      instructor: instructor?.fullName ?? 'Deleted account',
+      sections: course.sections.map(({ id, title }) => ({ id, title })),
+      lessons: course.lessons.map(lessonView),
+      resources: course.resources.map(resourceView),
+      liveClasses: classes.map(classView),
+    },
+  });
+}
+
+export async function playLesson(req, res) {
+  const course = await findOwn(req);
+  const lesson = course.lessons.id(req.params.lessonId);
+  if (!lesson) throw lessonNotFound();
+  if (!isLessonOpen(lesson)) throw new HttpError(403, 'This lesson is not open yet');
+  await sendVideo(res, course, lesson.id);
+}
+
+export async function downloadLearningFile(req, res) {
+  const course = await findOwn(req);
+  const resource = course.resources.id(req.params.resourceId);
+  if (!resource) throw fileNotFound();
+  if (!resource.allowDownload) throw new HttpError(403, 'The instructor does not allow downloads of this file');
+  await sendResource(req, res, course, resource.id);
+}
