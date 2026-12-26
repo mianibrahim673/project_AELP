@@ -11,6 +11,7 @@ import ChooseRole from './pages/ChooseRole.jsx';
 import ClientProfile from './pages/ClientProfile.jsx';
 import Courses from './pages/Courses.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
+import Course from './pages/Course.jsx';
 import CourseEditor from './pages/CourseEditor.jsx';
 import CourseLessons from './pages/CourseLessons.jsx';
 import CoursePrice from './pages/CoursePrice.jsx';
@@ -26,6 +27,7 @@ import ResetPassword from './pages/ResetPassword.jsx';
 import RoleHome from './pages/RoleHome.jsx';
 import SignupForm from './pages/SignupForm.jsx';
 import SignupRole from './pages/SignupRole.jsx';
+import StudentCourse from './pages/StudentCourse.jsx';
 import StudentCourses from './pages/StudentCourses.jsx';
 import StudentProfile from './pages/StudentProfile.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
@@ -34,6 +36,7 @@ import VerifyEmail from './pages/VerifyEmail.jsx';
 const ROLE_PAGES = {
   student: [
     { path: 'courses', Page: StudentCourses },
+    { path: 'courses/:id', Page: StudentCourse },
     { path: 'settings', Page: StudentProfile },
   ],
   freelancer: [{ path: 'settings/:tab?', Page: FreelancerProfile }],
@@ -59,6 +62,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/courses" element={<Courses />} />
+      <Route path="/courses/:id" element={<Course />} />
 
       <Route element={<AuthLayout />}>
         <Route path="/signup" element={<SignupRole />} />

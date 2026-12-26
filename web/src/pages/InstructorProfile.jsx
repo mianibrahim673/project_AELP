@@ -132,6 +132,7 @@ export default function InstructorProfile() {
       {previewing && (
         <Modal title="How students see you" onClose={() => setPreviewing(false)}>
           <InstructorCard
+            preview
             profile={{
               ...about.form,
               qualifications: background.form.qualifications,

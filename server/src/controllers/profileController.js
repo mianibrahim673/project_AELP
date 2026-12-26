@@ -25,28 +25,30 @@ const sharedPart = (user) => ({ fullName: user.fullName, photoUrl: storage.url(u
 const experienceView = (profile) =>
   (profile?.experience ?? []).map(({ id, role, startYear, endYear }) => ({ id, role, startYear, endYear }));
 
+// What everyone may see of an instructor. Never the email or anything about the proof files.
+export const publicInstructorView = (user, profile) => ({
+  ...sharedPart(user),
+  headline: profile?.headline ?? '',
+  bio: profile?.bio ?? '',
+  language: profile?.language ?? '',
+  website: profile?.website ?? '',
+  verified: profile?.verified ?? false,
+  qualifications: (profile?.qualifications ?? []).map(({ id, title, institution, year }) => ({
+    id,
+    title,
+    institution,
+    year,
+  })),
+  experience: experienceView(profile),
+  skills: profile?.skills ?? [],
+});
+
 async function instructorView(user, profile) {
   const proofs = await Proof.find({ user: user._id });
   // pdf, jpg, or null when there is no file.
   const proofOf = (id) => proofs.find(({ qualification }) => qualification.equals(id))?.type ?? null;
-
-  return {
-    ...sharedPart(user),
-    headline: profile?.headline ?? '',
-    bio: profile?.bio ?? '',
-    language: profile?.language ?? '',
-    website: profile?.website ?? '',
-    verified: profile?.verified ?? false,
-    qualifications: (profile?.qualifications ?? []).map(({ id, title, institution, year }) => ({
-      id,
-      title,
-      institution,
-      year,
-      proof: proofOf(id),
-    })),
-    experience: experienceView(profile),
-    skills: profile?.skills ?? [],
-  };
+  const view = publicInstructorView(user, profile);
+  return { ...view, qualifications: view.qualifications.map((one) => ({ ...one, proof: proofOf(one.id) })) };
 }
 
 const clientView = (user, profile) => ({

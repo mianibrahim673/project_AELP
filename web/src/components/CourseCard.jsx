@@ -1,13 +1,19 @@
 import { Star } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { priceText } from '../lib/format.js';
 import StoredImage from './StoredImage.jsx';
 
-// A published course in a list.
-export default function CourseCard({ course }) {
+// A published course in a list. A click anywhere on the card opens it.
+// base: the address of the list. search: its search, so the course page can go back to it.
+export default function CourseCard({ course, base, search = '' }) {
   return (
     <li className="card course-card">
       <StoredImage className="cover" url={course.coverUrl} alt="" fallback={<span className="cover" />} />
-      <h2>{course.title}</h2>
+      <h3>
+        <Link to={`${base}/${course.id}`} state={{ search }}>
+          {course.title}
+        </Link>
+      </h3>
       <p className="muted small">{course.instructor}</p>
       <p className="muted small">
         {[course.category?.name, course.level].filter(Boolean).join(', ')}

@@ -9,7 +9,7 @@ export default function Courses() {
       <main className="page">
         <h1>Browse courses</h1>
         <p className="muted">Find a course by its title or topic.</p>
-        <CourseBrowser />
+        <CourseBrowser base="/courses" />
       </main>
     </>
   );

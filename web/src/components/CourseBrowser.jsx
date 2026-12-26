@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { api, errorMessage } from '../lib/api.js';
 import Button from './Button.jsx';
 import Card from './Card.jsx';
@@ -25,7 +25,9 @@ const countText = (total, q) => `${total} ${total === 1 ? 'course' : 'courses'}$
 
 // The search, the filters and the published courses. The address has all choices, so the back button
 // and a shared link keep them.
-export default function CourseBrowser() {
+// base: the address of the page.
+export default function CourseBrowser({ base }) {
+  const { search: address } = useLocation();
   const [params, setParams] = useSearchParams();
   const q = (params.get('q') ?? '').trim();
   const [text, setText] = useState(q);
@@ -139,7 +141,7 @@ export default function CourseBrowser() {
       {found.courses?.length > 0 && (
         <ul className="course-grid">
           {found.courses.map((course) => (
-            <CourseCard key={course.id} course={course} />
+            <CourseCard key={course.id} course={course} base={base} search={address} />
           ))}
         </ul>
       )}

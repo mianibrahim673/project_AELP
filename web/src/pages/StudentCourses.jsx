@@ -5,7 +5,7 @@ export default function StudentCourses() {
     <>
       <h1>Courses</h1>
       <p className="muted">Find your next course.</p>
-      <CourseBrowser />
+      <CourseBrowser base="/student/courses" />
     </>
   );
 }

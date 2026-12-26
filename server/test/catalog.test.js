@@ -6,6 +6,7 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import Category from '../src/models/Category.js';
 import Course from '../src/models/Course.js';
+import InstructorProfile from '../src/models/InstructorProfile.js';
 import User from '../src/models/User.js';
 import { today } from '../src/utils/day.js';
 
@@ -57,7 +58,7 @@ after(async () => {
 });
 
 beforeEach(async () => {
-  await Promise.all([User, Category, Course].map((model) => model.deleteMany({})));
+  await Promise.all([User, Category, Course, InstructorProfile].map((model) => model.deleteMany({})));
   bilal = await addInstructor('Bilal Ahmed');
   development = await addCategory('Development');
   design = await addCategory('Design');
@@ -169,5 +170,59 @@ describe('the course catalog', () => {
     assert.deepEqual(pages.map(({ courses, hasMore }) => [courses.length, hasMore]), [[12, true], [12, true], [1, false], [0, false]]);
     assert.equal(new Set(pages.flatMap(({ courses }) => courses.map(({ id }) => id))).size, 25);
     assert.equal(pages[0].courses[0].title, 'Course 25');
+  });
+});
+
+describe('the page of a course', () => {
+  const see = (id) => request(app).get(`/api/courses/${id}`);
+
+  test('shows what a student needs before enrolling, and nothing private', async () => {
+    const section = new mongoose.Types.ObjectId();
+    await InstructorProfile.create({
+      user: bilal._id,
+      headline: 'Frontend developer',
+      qualifications: [{ title: 'BS', institution: 'NUST', year: 2015 }],
+    });
+    const { id } = await add('React', {
+      outcomes: ['Write components'],
+      sections: [{ _id: section, title: 'Start' }],
+      lessons: [{ title: 'Why?', section, file: 'secret.mp4', name: 'mine.mp4', size: 5, duration: 480, availableFrom: '2099-01-01' }],
+      resources: [{ title: 'Private sheet', name: 'sheet.pdf', file: 'secret.pdf', type: 'pdf', size: 4 }],
+      pendingEdit: { title: 'New title', description: 'x', category: design._id, level: 'Beginner', outcomes: ['y'] },
+    });
+    const { course } = (await see(id).expect(200)).body;
+    assert.deepEqual([course.title, course.description, course.price, course.files], ['React', 'A secret word: xylophone.', 3500, 1]);
+    assert.deepEqual(course.sections, [{ id: section.toString(), title: 'Start' }]);
+    const [{ id: lessonId, ...lesson }] = course.lessons;
+    assert.ok(lessonId);
+    assert.deepEqual(lesson, { title: 'Why?', section: section.toString(), duration: 480, availableFrom: '2099-01-01' });
+    assert.deepEqual([course.instructor.fullName, course.instructor.headline], ['Bilal Ahmed', 'Frontend developer']);
+    assert.doesNotMatch(JSON.stringify(course), /secret\.|mine\.mp4|sheet|New title|example\.com|proof|pendingEdit|status/i);
+  });
+
+  test('works without a profile, an instructor or a category', async () => {
+    const plain = await add('Plain');
+    assert.equal((await see(plain.id)).body.course.instructor.bio, '');
+    const alone = await add('Alone', { instructor: new mongoose.Types.ObjectId(), category: new mongoose.Types.ObjectId() });
+    const { course, related } = (await see(alone.id).expect(200)).body;
+    assert.deepEqual([course.instructor, course.category, related], [null, null, []]);
+  });
+
+  test('opens only a course that students can find', async () => {
+    const { id } = await add('React');
+    for (const changes of [{ status: 'draft' }, { status: 'review' }, { status: 'unpublished' }, { publishOn: '2099-01-01' }]) {
+      await Course.updateOne({ _id: id }, { status: 'published', publishOn: null, ...changes });
+      assert.equal((await see(id)).status, 404);
+    }
+    for (const wrong of ['a'.repeat(24), 'x']) assert.equal((await see(wrong)).status, 404);
+  });
+
+  test('suggests three other visible courses of the same category', async () => {
+    const { id } = await add('React');
+    await add('Hidden', { status: 'draft' });
+    await add('Posters', { category: design._id });
+    assert.deepEqual((await see(id)).body.related, []);
+    for (const title of ['One', 'Two', 'Three', 'Four']) await add(title);
+    assert.deepEqual((await see(id)).body.related.map(({ title }) => title), ['Four', 'Three', 'Two']);
   });
 });

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { isDatabaseConnected } from '../config/db.js';
-import { listCatalog } from '../controllers/catalogController.js';
+import { listCatalog, openCatalogCourse } from '../controllers/catalogController.js';
 import { listVisibleCategories } from '../controllers/categoryController.js';
 import { requireDatabase } from '../middleware/requireDatabase.js';
 import { storage } from '../services/storage.js';
@@ -29,6 +29,7 @@ export function createRoutes(options) {
   router.use('/instructor/live-classes', createLiveClassRouter());
   router.get('/categories', requireDatabase, asyncHandler(listVisibleCategories));
   router.get('/courses', requireDatabase, asyncHandler(listCatalog));
+  router.get('/courses/:id', requireDatabase, asyncHandler(openCatalogCourse));
 
   // Each story adds its own router here.
 
