@@ -1180,6 +1180,55 @@ textarea.control {
   margin-top: 16px;
 }
 
+/* Earnings of an instructor */
+.balance-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.balance-row .card {
+  margin: 0;
+}
+
+/* The bars stand on one line, and the months are below it. */
+.month-chart {
+  display: grid;
+  grid-auto-columns: minmax(84px, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.month-chart li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.month-value {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.month-bar {
+  width: 48px;
+  border-radius: 4px 4px 0 0;
+  background: var(--blue);
+}
+
+.month-label {
+  width: 100%;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+
 .receipt {
   max-width: 640px;
 }
@@ -1398,6 +1447,8 @@ textarea.control {
 
 .stack {
   display: grid;
+  /* Lets wide content scroll inside its card instead of making the page wider. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
