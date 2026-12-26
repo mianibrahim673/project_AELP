@@ -3,6 +3,13 @@ import { HttpError } from '../utils/httpError.js';
 import { text } from '../utils/text.js';
 import { dayProblem, isId, lengthProblem, refuseProblems } from './fields.js';
 
+const previewProblem = (body) => (typeof body?.freePreview === 'boolean' ? null : 'Choose yes or no');
+
+export function parsePreview(body) {
+  refuseProblems({ freePreview: previewProblem(body) });
+  return body.freePreview;
+}
+
 const readTitle = (body) => text(body?.title).replace(/\s+/g, ' ');
 
 export function parseSection(body) {
@@ -21,7 +28,7 @@ export function parseLesson(body, savedDay) {
     title: lengthProblem(title, 1, 100),
     section: isId(section) ? null : 'Choose a section',
     availableFrom: dayProblem(availableFrom, savedDay),
-    freePreview: typeof body?.freePreview === 'boolean' ? null : 'Choose yes or no',
+    freePreview: previewProblem(body),
   });
   return { title, section, availableFrom: availableFrom || null, freePreview: body.freePreview };
 }

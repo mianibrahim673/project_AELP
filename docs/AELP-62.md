@@ -54,7 +54,7 @@ Agar instructor ne publish ka din chuna tha to approve hone ke baad course us di
 ## Yeh aise kyun banaya
 
 - **Pehli dafa sirf admin publish karta hai.** Instructor `publish` khud bheje to draft par 409 milta hai.
-- **"Unpublished" alag status hai, draft nahi.** Is mein lessons aur files band rehte hain, kyunke enrolled students course khol sakte rahenge. Warna instructor chupa kar lessons badalta aur dobara publish kar deta.
+- **"Unpublished" alag status hai, draft nahi.** Is mein lessons (siwaye "Free preview" switch ke, AELP-20) aur files band rehte hain, kyunke enrolled students course khol sakte rahenge. Warna instructor chupa kar lessons badalta aur dobara publish kar deta.
 - **Admin usi version ko approve karta hai jo parha.** Page ek `version` wapas bhejta hai. Beech mein course badal gaya ho to server 409 deta hai.
 - **Do admins ek saath faisla karein to sirf ek chalta hai,** kyunke status database ki search ke andar check hota hai.
 - **Publish ke din ke liye koi timer nahi chalta.** Har search us din ko aaj se milati hai.

@@ -51,7 +51,7 @@ Published course ki description kam az kam 50 characters ki, aur kam az kam ek o
 - **Purani aur nayi maloomat alag alag save hoti hain.** Is liye review ke dauran course band nahi hota aur students ka kaam nahi rukta.
 - **Har tabdeeli ki apni id hai.** Admin jo version parhega wohi approve hoga, chahe instructor us waqt dobara kuch badal de.
 - **Price foran badalti hai,** kyunke us mein check karne wali koi cheez nahi.
-- **Cover, lessons aur files band hain.** Yeh sab se chhota mehfooz tareeqa hai. In ki tabdeeli ke liye har file ke do version rakhne parte.
+- **Cover, lessons aur files band hain,** siwaye lesson ke "Free preview" switch ke (AELP-20). Yeh sab se chhota mehfooz tareeqa hai. In ki tabdeeli ke liye har file ke do version rakhne parte.
 - **Wohi purani maloomat dobara bheji jaye to kuch intezar mein nahi jata,** taake admin ke paas khali kaam na aaye.
 
 ## Abhi kya nahi hai

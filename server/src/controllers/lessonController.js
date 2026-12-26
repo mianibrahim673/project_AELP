@@ -4,13 +4,14 @@ import Course from '../models/Course.js';
 import { privateStorage, wasStopped } from '../services/storage.js';
 import { checkVideoFile } from '../services/videoFile.js';
 import { HttpError } from '../utils/httpError.js';
-import { parseLesson, parseOutline, parseSection } from '../validators/lesson.js';
+import { parseLesson, parseOutline, parsePreview, parseSection } from '../validators/lesson.js';
 import { readUploadHeaders } from '../validators/upload.js';
 import { lessonNotFound, sendVideo } from './courseFiles.js';
 import { notDraft, notFound, ownCourse, ownDraft, readId } from './ownCourse.js';
 
 // Every change is one step in the database that also checks that the course is a draft. So nothing
 // can slip in after the course was submitted, and two changes at once do not undo each other.
+// Only the free preview can also change later, see changePreview.
 
 const { maxSections, maxLessons, maxTotalMegabytes } = LESSON_RULES;
 const MAX_TOTAL = maxTotalMegabytes * 1024 * 1024;
@@ -179,6 +180,20 @@ export async function changeLesson(req, res) {
     const exists = await Course.exists({ ...own, 'lessons._id': id });
     throw await refusal(own, exists ? wrongSection() : lessonNotFound());
   }
+  res.json(outlineView(course));
+}
+
+// Also for a course that an admin has approved: it shows no new content, only who may watch it.
+// Nothing else in the body is read. During a review the course stays as the admin sees it.
+export async function changePreview(req, res) {
+  const own = { ...ownCourse(req), status: { $ne: 'review' } };
+  const id = lessonId(req);
+  const course = await Course.findOneAndUpdate(
+    { ...own, 'lessons._id': id },
+    { $set: { 'lessons.$.freePreview': parsePreview(req.body) } },
+    AFTER,
+  );
+  if (!course) throw await refusal(own, lessonNotFound());
   res.json(outlineView(course));
 }
 

@@ -13,7 +13,7 @@ Commit se pehle yeh file parhein aur code khud chala kar dekhein. Viva mein is s
 
 Yeh baghair account ke bhi chalta hai.
 
-**Instructor kaise chunta hai:** draft course mein "Lessons" ke page par lesson ka "Free preview" switch on karta hai (AELP-57). Publish hone ke baad lessons band hote hain, is liye yeh pehle chunna hai.
+**Instructor kaise chunta hai:** draft course mein "Lessons" ke page par lesson ka "Free preview" switch on karta hai (AELP-57). Publish hone ke baad bhi yeh switch badal sakta hai, aur foran save hota hai. Sirf review ke dauran band rehta hai.
 
 ## Kaunsa lesson khulta hai
 
@@ -34,7 +34,9 @@ Warna server 404 deta hai.
 | Video bhejna (`playPreview`) | `server/src/controllers/catalogController.js` |
 | Course page par player | `web/src/components/CourseDetails.jsx` |
 | Video ka player | `web/src/components/LessonVideo.jsx` |
-| Tests | `server/test/catalog.test.js`, "the free preview of a course" |
+| Publish ke baad switch badalna (`changePreview`) | `server/src/controllers/lessonController.js` |
+| Switch ka page | `web/src/pages/CourseLessons.jsx` |
+| Tests | `server/test/catalog.test.js`, "the free preview of a course", aur `server/test/lesson.test.js` |
 
 ## API
 
@@ -42,11 +44,14 @@ Warna server 404 deta hai.
 | --- | --- |
 | `GET /api/courses/:id` | Har lesson ke saath `freePreview` |
 | `GET /api/courses/:id/lessons/:lessonId/preview` | Free lesson ki video |
+| `PUT /api/instructor/courses/:id/lessons/:lessonId/preview` | Instructor switch badalta hai. Body: `{ "freePreview": true }` |
 
 ## Yeh aise kyun banaya
 
 - **Faisla server karta hai, page nahi.** Koi band lesson ki id address mein likh de to bhi 404 milta hai. Page par taala sirf dikhane ke liye hai.
 - **Video private folder mein hi rehti hai.** Server har dafa check kar ke bhejta hai, is liye unpublish hote hi preview bhi band ho jata hai.
+- **Publish ke baad sirf yeh switch khula hai.** Lesson admin pehle hi dekh chuka hai, aur switch koi naya content nahi lata. Title, section, tareekh, video, tarteeb aur files band rehte hain. Is request mein kuch aur bheja jaye to server usay parhta hi nahi.
+- **Switch off karte hi video band:** agli request par server 404 deta hai.
 - **Files (PDF waghera) ki preview nahi hai,** kyunke instructor ne sirf lessons ke liye free ka switch chuna hai. Page sirf files ki tadaad batata hai.
 - **Player cover ki jagah khulta hai,** aur neeche se "Watch" dabane par page us tak upar jata hai.
 
@@ -55,6 +60,7 @@ Warna server 404 deta hai.
 1. Instructor se ek draft kholein, "Lessons" mein ek lesson ka "Free preview" on karke save karein.
 2. Submit karein aur admin se approve karein.
 3. Log out karein, `http://localhost:5173/courses` se course kholein aur "Watch free preview" dabayein.
+4. Instructor se wohi published course kholein, "Lessons" mein switch off karein aur course ka page reload karein. Preview chala jana chahiye.
 
 ```powershell
 cd D:\project_AELP\server
@@ -99,3 +105,9 @@ git push https://mianibrahim673@github.com/mianibrahim673/project_AELP.git main
 ```
 
 **4. GitHub par check karein** ke commit par Ibrahim ka naam hai.
+
+**Baad ki tabdeeli** (publish ke baad switch) alag commit hai, baqi commands wohi hain:
+
+```powershell
+git commit -m "AELP-20 Change free preview after publishing"
+```

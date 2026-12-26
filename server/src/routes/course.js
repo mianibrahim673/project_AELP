@@ -19,6 +19,7 @@ import {
   addSection,
   changeLesson,
   changeOutline,
+  changePreview,
   changeSection,
   deleteLesson,
   deleteSection,
@@ -73,6 +74,7 @@ export function createCourseRouter({ courseCoverLimit = 30, resourceLimit = 100,
     .route('/:id/lessons/:lessonId')
     .put(asyncHandler(changeLesson))
     .delete(asyncHandler(deleteLesson));
+  router.put('/:id/lessons/:lessonId/preview', asyncHandler(changePreview));
 
   // The body of an upload is the file itself. See readUploadHeaders in validators/upload.js.
   router

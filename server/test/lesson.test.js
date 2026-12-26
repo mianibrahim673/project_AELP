@@ -201,6 +201,49 @@ describe('lessons', () => {
     assert.equal((await saved()).lessons.length, 1);
   });
 
+  test('can still become a free preview after publishing, but nothing else changes', async () => {
+    const id = await addLesson(await addSection('Start'));
+    await upload(id);
+    const setPreview = (body, cookie) => send('put', `/lessons/${id}/preview`, cookie).send(body);
+    const watch = async () => (await request(app).get(`/api/courses/${courseId}/lessons/${id}/preview`)).status;
+    const other = await addUser();
+    const student = await addUser(['student']);
+
+    for (const status of ['published', 'unpublished']) {
+      await Course.updateOne({ _id: courseId }, { status });
+      const before = (await saved()).toObject();
+      const extra = { title: 'New', section: UNKNOWN_ID, availableFrom: '2099-01-01', file: 'x.mp4', status: 'draft', price: 1 };
+      const answer = await setPreview({ ...extra, freePreview: true });
+      assert.equal(answer.status, 200);
+      assert.equal(answer.body.lessons[0].freePreview, true);
+      const after = (await saved()).toObject();
+      assert.equal(after.lessons[0].freePreview, true);
+      after.lessons[0].freePreview = false;
+      assert.deepEqual({ ...after, updatedAt: null }, { ...before, updatedAt: null });
+      // An unpublished course has no page for visitors.
+      assert.equal(await watch(), status === 'published' ? 200 : 404);
+
+      assert.equal((await setPreview({ freePreview: false }, other.cookie)).status, 404);
+      assert.equal((await setPreview({ freePreview: false }, student.cookie)).status, 403);
+      assert.equal((await setPreview({ freePreview: false }, null)).status, 401);
+      for (const freePreview of [undefined, 'false', null, 1]) assert.equal((await setPreview({ freePreview })).status, 400);
+      assert.equal((await send('put', `/lessons/${UNKNOWN_ID}/preview`).send({ freePreview: false })).status, 404);
+      // The normal way to change a lesson stays closed.
+      const { section } = answer.body.lessons[0];
+      assert.equal((await send('put', `/lessons/${id}`).send(details({ section }))).status, 409);
+      assert.equal((await saved()).lessons[0].freePreview, true);
+
+      assert.equal((await setPreview({ freePreview: false })).status, 200);
+      assert.equal(await watch(), 404);
+    }
+
+    await Course.updateOne({ _id: courseId }, { status: 'review' });
+    const refused = await setPreview({ freePreview: true });
+    assert.equal(refused.status, 409);
+    assert.match(refused.body.message ?? refused.body.error, /in review/);
+    assert.equal((await saved()).lessons[0].freePreview, false);
+  });
+
   test('have a limit for each course', async () => {
     const section = await addSection('Start');
     await Course.updateOne({ _id: courseId }, { lessons: Array.from({ length: 49 }, () => ({ title: 'a', section })) });

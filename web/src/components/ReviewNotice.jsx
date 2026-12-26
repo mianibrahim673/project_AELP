@@ -5,7 +5,7 @@ import Button from './Button.jsx';
 import Card from './Card.jsx';
 
 const PUBLISH = { action: 'publish', done: 'Students can find your course now' };
-const STILL = 'You can still change its information and its price. The cover, lessons and files stay as they were checked.';
+const STILL = 'You can still change its information, its price and which lessons are a free preview. Everything else stays as it was checked.';
 
 // What the instructor reads about the status, and what can be done. done: the text after it worked.
 function describe({ status, waitsUntil, refusal }) {

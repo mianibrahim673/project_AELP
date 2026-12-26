@@ -149,6 +149,20 @@ export default function CourseLessons() {
     }
   }
 
+  // After an approval only this can change, so it is saved at once.
+  async function savePreview(freePreview) {
+    if (busy) return;
+    start();
+    try {
+      showOutline(await api(`${path}/lessons/${selected.id}/preview`, { method: 'PUT', body: { freePreview } }));
+      setNotice(`“${selected.title}” is ${freePreview ? 'now a free preview' : 'not a free preview any more'}`);
+    } catch (error) {
+      setMessage(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   // Saves the lesson first and then uploads its video. Returns the messages for the fields, or null.
   async function addLesson(body, file) {
     start();
@@ -262,6 +276,7 @@ export default function CourseLessons() {
   }
 
   const isDraft = course.status === 'draft';
+  const isApproved = !isDraft && course.status !== 'review';
   const places = sections.map((section) => ({ value: section.id, label: section.title }));
   const videoHint = `MP4 up to ${rules.maxMegabytes} MB`;
   const selectedUpload = selected && uploadOf(selected);
@@ -409,16 +424,18 @@ export default function CourseLessons() {
                         error={errors.availableFrom}
                         onChange={(event) => change('availableFrom', event.target.value)}
                       />
-                      <Switch
-                        label="Free preview"
-                        checked={form.freePreview}
-                        onChange={(value) => change('freePreview', value)}
-                      />
-                      <p className="muted small">
-                        Anyone can watch this lesson on the page of your course, also without an account.
-                      </p>
                     </fieldset>
                   </form>
+                  <Switch
+                    label="Free preview"
+                    checked={form.freePreview}
+                    disabled={course.status === 'review' || (isDraft && busy)}
+                    onChange={(value) => (isDraft ? change('freePreview', value) : savePreview(value))}
+                  />
+                  <p className="muted small">
+                    Anyone can watch this lesson on the page of your course, also without an account.
+                    {isApproved && ' You can change only this switch now. It is saved at once.'}
+                  </p>
                   {isDraft && (!selectedUpload || selectedUpload.state === 'failed') && (
                     <DropArea
                       text={selected.video ? 'To replace the video, drop a new one or' : 'Drop the video of this lesson or'}
