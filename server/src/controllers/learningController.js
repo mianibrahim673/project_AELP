@@ -164,10 +164,23 @@ export async function playLesson(req, res) {
   await sendVideo(res, course, lesson.id);
 }
 
-export async function downloadLearningFile(req, res) {
+async function findOpenFile(req) {
   const { course } = await findOwn(req);
   const resource = course.resources.id(req.params.resourceId);
   if (!resource) throw fileNotFound();
   if (!resource.allowDownload) throw new HttpError(403, 'The instructor does not allow downloads of this file');
+  return { course, resource };
+}
+
+export async function downloadLearningFile(req, res) {
+  const { course, resource } = await findOpenFile(req);
   await sendResource(req, res, course, resource.id);
+}
+
+// Shows a PDF in the browser. Everyone who sees a file can also save it, so the same files are open
+// here as for a download.
+export async function viewLearningFile(req, res) {
+  const { course, resource } = await findOpenFile(req);
+  if (resource.type !== 'pdf') throw new HttpError(409, 'Only a PDF opens in the browser. Please download this file.');
+  await sendResource(req, res, course, resource.id, { inline: true });
 }

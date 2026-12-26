@@ -25,6 +25,7 @@ import InstructorProfile from './pages/InstructorProfile.jsx';
 import InstructorRecords from './pages/InstructorRecords.jsx';
 import InstructorWithdraw from './pages/InstructorWithdraw.jsx';
 import LearnCourse from './pages/LearnCourse.jsx';
+import LearnFiles from './pages/LearnFiles.jsx';
 import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
@@ -55,6 +56,7 @@ const ROLE_PAGES = {
     { path: 'learning', Page: StudentLearning },
     { path: 'learning/completed', Page: CompletedLearning },
     { path: 'learning/wishlist', Page: StudentWishlist },
+    { path: 'learning/:id/files', Page: LearnFiles },
     { path: 'learning/:id/:lessonId?', Page: LearnCourse },
     { path: 'wallet', Page: StudentWallet },
     { path: 'wallet/add', Page: StudentAddMoney },

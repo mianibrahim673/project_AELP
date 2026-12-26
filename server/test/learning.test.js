@@ -165,6 +165,24 @@ describe('the course of an enrolled student', () => {
     for (const url of ['/lessons/x/video', '/resources/x/file']) assert.equal((await learn(url)).status, 404);
   });
 
+  test('shows a PDF in the browser only when its download is allowed', async () => {
+    const viewUrl = (index) => `/resources/${course.resources[index].id}/view`;
+    const { headers, body } = await learn(viewUrl(0)).expect(200);
+    assert.match(headers['content-disposition'], /^inline; filename="sheet\.pdf"/);
+    assert.deepEqual([headers['content-type'], headers['x-content-type-options']], ['application/pdf', 'nosniff']);
+    assert.equal(body.toString(), 'the file');
+    assert.equal((await learn(viewUrl(1))).status, 403);
+    // The download itself stays a download.
+    assert.match((await learn(fileUrl(0))).headers['content-disposition'], /^attachment/);
+
+    await change({ 'resources.0.type': 'zip' });
+    assert.equal((await learn(viewUrl(0))).status, 409);
+    assert.equal((await learn('/resources/x/view')).status, 404);
+    const other = await addUser(['student']);
+    assert.equal((await learn(viewUrl(0), other.cookie)).status, 404);
+    assert.equal((await learn(viewUrl(0), null)).status, 401);
+  });
+
   test('stays open after the course is unpublished or gets a price', async () => {
     await change({ status: 'unpublished', price: 5000 });
     for (const url of ['', videoUrl(0), fileUrl(0)]) assert.equal((await learn(url)).status, 200);

@@ -25,7 +25,8 @@ export async function sendVideo(res, course, lessonId) {
   }
 }
 
-export async function sendResource(req, res, course, resourceId) {
+// inline: shows the file in the browser. Only for a PDF, which cannot run scripts on this site.
+export async function sendResource(req, res, course, resourceId, { inline = false } = {}) {
   const resource = course.resources.id(resourceId);
   if (!resource) throw fileNotFound();
 
@@ -37,13 +38,20 @@ export async function sendResource(req, res, course, resourceId) {
     throw error;
   }
 
-  // It is downloaded and never shown as a page of this site, and no browser or proxy keeps a copy.
+  // Without inline it is downloaded and never shown as a page of this site, and no browser or proxy keeps a copy.
   // attachment() also writes names in Urdu and other scripts safely.
   res.attachment(resource.name).set({
     'Content-Length': file.size,
     'X-Content-Type-Options': 'nosniff',
     'Cache-Control': 'private, no-store',
   });
+  if (inline) {
+    res.set({
+      'Content-Disposition': res.get('Content-Disposition').replace(/^attachment/, 'inline'),
+      // The rules for the pages of the website would stop the PDF viewer of some browsers.
+      'Content-Security-Policy': "frame-ancestors 'none'",
+    });
+  }
   if (req.method === 'HEAD') {
     // The website only asks whether the file is still there.
     file.stream.destroy();

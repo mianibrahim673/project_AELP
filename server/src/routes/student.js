@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   downloadLearningFile,
+  viewLearningFile,
   enroll,
   listLearning,
   openCourseState,
@@ -32,6 +33,7 @@ export function createStudentRouter() {
   router.put('/learning/:id/lessons/:lessonId/progress', asyncHandler(saveProgress));
   router.put('/learning/:id/lessons/:lessonId/position', asyncHandler(savePosition));
   router.get('/learning/:id/resources/:resourceId/file', asyncHandler(downloadLearningFile));
+  router.get('/learning/:id/resources/:resourceId/view', asyncHandler(viewLearningFile));
   router.get('/wishlist', asyncHandler(listWishlist));
   router.route('/wishlist/:id').put(asyncHandler(addToWishlist)).delete(asyncHandler(removeFromWishlist));
   router.get('/wallet', asyncHandler(openWallet));

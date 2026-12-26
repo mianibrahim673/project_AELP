@@ -1,14 +1,14 @@
-import { CircleCheck, FileText, Lock, Play, Video } from 'lucide-react';
+import { CircleCheck, Lock, Play, Video } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
-import DownloadLink from '../components/DownloadLink.jsx';
+import CourseFiles from '../components/CourseFiles.jsx';
 import LessonPlayer from '../components/LessonPlayer.jsx';
 import LoadState from '../components/LoadState.jsx';
 import ProgressLine from '../components/ProgressLine.jsx';
 import { api, errorMessage } from '../lib/api.js';
-import { dayText, durationText, fileSize, momentText } from '../lib/format.js';
+import { dayText, durationText, momentText } from '../lib/format.js';
 
 function lessonText({ duration, availableFrom, isOpen }) {
   if (!isOpen) return `Opens on ${dayText(availableFrom)}`;
@@ -90,32 +90,14 @@ function LiveClasses({ classes }) {
   );
 }
 
-function Files({ course, base }) {
+function Files({ course, path }) {
   const placeOf = (id) => course.sections.find((section) => section.id === id)?.title ?? 'Whole course';
   return (
     <Card title="Files">
-      <ul className="status-list">
-        {course.resources.map(({ id, title, type, size, section, allowDownload }) => (
-          <li key={id}>
-            <span className="role-icon">
-              <FileText size={20} aria-hidden="true" />
-            </span>
-            <div className="resource-name">
-              <strong>{title}</strong>
-              <span className="muted small table-note">
-                {placeOf(section)}, {type.toUpperCase()}, {fileSize(size)}
-              </span>
-            </div>
-            {allowDownload ? (
-              <DownloadLink path={`${base}/resources/${id}/file`} aria-label={`Download ${title}`}>
-                Download
-              </DownloadLink>
-            ) : (
-              <span className="muted small">Download is turned off</span>
-            )}
-          </li>
-        ))}
-      </ul>
+      <CourseFiles files={course.resources} path={path} placeOf={placeOf} />
+      <Button variant="secondary" className="list-button" to={`${path}/files`}>
+        Search all files
+      </Button>
     </Card>
   );
 }
@@ -216,7 +198,7 @@ function Room({ course, saved }) {
         <Lessons course={course} path={path} current={current} progress={progress} />
         <div className="stack">
           {course.liveClasses.length > 0 && <LiveClasses classes={course.liveClasses} />}
-          {course.resources.length > 0 && <Files course={course} base={path} />}
+          {course.resources.length > 0 && <Files course={course} path={path} />}
         </div>
       </div>
     </>
