@@ -7,9 +7,9 @@ const MAX_WORDS = 8;
 // Makes every sign ordinary text, so "C++" finds C++ and nobody can send a slow pattern.
 const escaped = (word) => word.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');
 
-// The categories whose name has the word, and their subcategories. Hidden names never match.
-async function categoriesWith(name) {
-  const found = await Category.distinct('_id', { name, visible: true });
+// The categories of this search, and their subcategories. Hidden ones are never found.
+async function categoriesWith(search) {
+  const found = await Category.distinct('_id', { ...search, visible: true });
   const children = await Category.distinct('_id', { parent: { $in: found }, visible: true });
   return [...found, ...children];
 }
@@ -19,7 +19,7 @@ async function categoriesWith(name) {
 async function matches(word) {
   const name = new RegExp(escaped(word), 'i');
   const [categories, instructors] = await Promise.all([
-    categoriesWith(name),
+    categoriesWith({ name }),
     User.distinct('_id', { roles: 'instructor', fullName: name }),
   ]);
   return {
@@ -32,8 +32,15 @@ async function matches(word) {
   };
 }
 
-// The search for the visible courses that have every word of the text, in any order.
-export async function searchCourses(text) {
+// The search for the visible courses that have every word of the text, in any order, and that pass
+// every filter. See validators/catalog.js for the filters.
+export async function searchCourses({ text, category, level, price, rating }) {
   const words = [...new Set(text.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, MAX_WORDS);
-  return { $and: [visibleCourses(), ...(await Promise.all(words.map(matches)))] };
+  const all = [visibleCourses(), ...(await Promise.all(words.map(matches)))];
+  // A category that is not there any more finds nothing.
+  if (category) all.push({ category: { $in: await categoriesWith({ slug: category }) } });
+  if (level) all.push({ level });
+  if (price) all.push({ price });
+  if (rating) all.push({ rating });
+  return { $and: all };
 }

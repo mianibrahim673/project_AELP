@@ -19,17 +19,16 @@ export const catalogView = (course) => ({
   level: course.level,
   coverUrl: storage.url(course.cover),
   price: course.price,
-  // Reviews do not exist yet, so no course has a rating.
-  rating: null,
+  rating: course.rating,
 });
 
 // For everyone, also without an account. The newest course is first.
 export async function listCatalog(req, res) {
-  const { text, page } = parseCatalog(req.query);
-  const search = await searchCourses(text);
+  const { page, ...wanted } = parseCatalog(req.query);
+  const search = await searchCourses(wanted);
   const [courses, total] = await Promise.all([
     Course.find(search)
-      .select('title instructor category level cover price')
+      .select('title instructor category level cover price rating')
       .sort({ _id: -1 })
       .skip((page - 1) * PAGE_SIZE)
       .limit(PAGE_SIZE)

@@ -130,6 +130,39 @@ describe('the course catalog', () => {
     assert.equal((await open({ q: 'x'.repeat(5000) })).total, 0);
   });
 
+  test('is filtered by category, level, price and rating', async () => {
+    const logos = await addCategory('Logos', { parent: design._id });
+    await add('Free start', { price: 0 });
+    await add('Logo', { category: logos._id, level: 'Advanced', price: 2500 });
+    await add('Posters', { category: design._id, price: 2501, rating: 4.4 });
+    const filtered = async (query) => (await open(query)).courses.map(({ title }) => title);
+    for (const [query, expected] of [
+      [{ category: 'development' }, ['Free start']],
+      [{ category: 'design' }, ['Posters', 'Logo']],
+      [{ category: 'logos' }, ['Logo']],
+      [{ category: 'gone' }, []],
+      [{ level: 'Beginner' }, ['Posters', 'Free start']],
+      [{ price: 'free' }, ['Free start']],
+      [{ price: 'paid' }, ['Posters', 'Logo']],
+      [{ price: '2500' }, ['Logo', 'Free start']],
+      // A course without a rating never matches one.
+      [{ rating: '4' }, ['Posters']],
+      [{ rating: '5' }, []],
+      [{ category: 'design', level: 'Advanced', price: 'paid', q: 'logo' }, ['Logo']],
+      [{ category: 'design', price: 'free' }, []],
+      // Wrong values count as not chosen.
+      [{ level: 'Expert', price: '-5', rating: '9' }, ['Posters', 'Logo', 'Free start']],
+    ]) {
+      assert.deepEqual(await filtered(query), expected, JSON.stringify(query));
+    }
+    assert.equal((await open({ rating: '4' })).courses[0].rating, 4.4);
+    const { body } = await request(app).get('/api/courses?category[$ne]=x&price[$gt]=0&level[$ne]=x&rating[$gte]=1');
+    assert.equal(body.total, 3);
+
+    await Category.updateOne({ _id: design._id }, { visible: false });
+    assert.deepEqual(await filtered({ category: 'design' }), []);
+  });
+
   test('comes in pages of 12 without a course twice', async () => {
     for (let number = 1; number <= 25; number += 1) await add(`Course ${number}`);
     const pages = await Promise.all([1, 2, 3, 4].map((page) => open({ q: 'course', page })));

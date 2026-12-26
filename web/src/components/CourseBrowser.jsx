@@ -4,31 +4,50 @@ import { api, errorMessage } from '../lib/api.js';
 import Button from './Button.jsx';
 import Card from './Card.jsx';
 import CourseCard from './CourseCard.jsx';
+import CourseFilters from './CourseFilters.jsx';
 import Field from './Field.jsx';
 import LoadState from './LoadState.jsx';
 
+// What the address can have. See validators/catalog.js on the server.
+const FILTERS = ['category', 'level', 'price', 'rating'];
 const NOTHING = { courses: null, total: 0, hasMore: false, page: 0 };
+
+// Only what was chosen, always in the same order.
+const toQuery = (choices) =>
+  new URLSearchParams(['q', ...FILTERS].filter((name) => choices[name]).map((name) => [name, choices[name]])).toString();
+
+function emptyText({ rating }, isFiltered) {
+  if (rating) return 'Only courses with ratings can match this rating. Try “Any rating”.';
+  return isFiltered ? 'Try another word, or fewer filters.' : 'Try another word, or fewer words.';
+}
 
 const countText = (total, q) => `${total} ${total === 1 ? 'course' : 'courses'}${q ? ` for “${q}”` : ''}`;
 
-// The search and the published courses. The search is in the address, so the back button and a
-// shared link keep it.
+// The search, the filters and the published courses. The address has all choices, so the back button
+// and a shared link keep them.
 export default function CourseBrowser() {
   const [params, setParams] = useSearchParams();
   const q = (params.get('q') ?? '').trim();
   const [text, setText] = useState(q);
+  const filters = Object.fromEntries(FILTERS.map((name) => [name, params.get(name) ?? '']));
+  const isFiltered = Object.values(filters).some(Boolean);
+  // The choices as one text, so it only changes when a choice changes.
+  const query = toQuery({ q, ...filters });
   // What is shown. courses is null until loaded.
   const [found, setFound] = useState(NOTHING);
   // What to load. A new search starts at page 1, and "Show more" adds the next page.
-  const [wanted, setWanted] = useState({ q, page: 1 });
+  const [wanted, setWanted] = useState({ query, page: 1 });
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
   // The address can also change without the form, for example with the back button.
   useEffect(() => {
     setText(q);
-    setWanted((current) => (current.q === q ? current : { q, page: 1 }));
   }, [q]);
+
+  useEffect(() => {
+    setWanted((current) => (current.query === query ? current : { query, page: 1 }));
+  }, [query]);
 
   useEffect(() => {
     // Stops an older search, so its late answer never replaces a newer one.
@@ -38,7 +57,7 @@ export default function CourseBrowser() {
     setMessage('');
     setBusy(true);
     if (page === 1) setFound(NOTHING);
-    api(`/courses?${new URLSearchParams({ q: wanted.q, page })}`, { signal })
+    api(`/courses?${wanted.query}&page=${page}`, { signal })
       .then(({ courses, total, hasMore }) => {
         if (signal.aborted) return;
         setFound((current) => {
@@ -59,11 +78,22 @@ export default function CourseBrowser() {
 
   const retry = () => setWanted((current) => ({ ...current }));
 
-  function search(value) {
-    const next = value.trim();
+  // Puts the new choices in the address. The others stay.
+  function choose(changes) {
+    const next = toQuery({ q, ...filters, ...changes });
+    if (next === query) retry();
+    else setParams(next);
+  }
+
+  function search() {
+    const next = text.trim();
     setText(next);
-    if (next === q) retry();
-    else setParams(next ? { q: next } : {});
+    choose({ q: next });
+  }
+
+  function showAll() {
+    setText('');
+    setParams({});
   }
 
   return (
@@ -73,7 +103,7 @@ export default function CourseBrowser() {
         className="search-form"
         onSubmit={(event) => {
           event.preventDefault();
-          search(text);
+          search();
         }}
       >
         <Field
@@ -88,17 +118,19 @@ export default function CourseBrowser() {
         <Button type="submit">Search</Button>
       </form>
 
+      <CourseFilters filters={filters} onChange={choose} />
+
       <p className="muted" role="status">
-        {found.courses && countText(found.total, wanted.q)}
+        {found.courses && countText(found.total, q)}
       </p>
       {!found.courses && <LoadState message={message} onRetry={retry} />}
       {found.courses?.length === 0 && (
-        <Card title={wanted.q ? 'No courses found' : 'No courses yet'}>
+        <Card title={query ? 'No courses found' : 'No courses yet'}>
           <p className="muted">
-            {wanted.q ? 'Try another word, or fewer words.' : 'Courses appear here when they are published.'}
+            {query ? emptyText(filters, isFiltered) : 'Courses appear here when they are published.'}
           </p>
-          {wanted.q && (
-            <Button variant="secondary" onClick={() => search('')}>
+          {query && (
+            <Button variant="secondary" onClick={showAll}>
               Show all courses
             </Button>
           )}
@@ -120,7 +152,7 @@ export default function CourseBrowser() {
         <Button
           variant="secondary"
           disabled={busy}
-          onClick={() => setWanted({ q: wanted.q, page: found.page + 1 })}
+          onClick={() => setWanted({ query, page: found.page + 1 })}
         >
           Show more
         </Button>

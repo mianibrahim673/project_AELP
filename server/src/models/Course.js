@@ -73,6 +73,9 @@ const courseSchema = new mongoose.Schema(
     price: { type: Number, default: null },
     // A day in Pakistan such as "2026-12-31", or null for right after the review. See utils/day.js.
     publishOn: { type: String, default: null },
+    // The average of the reviews from 1 to 5, or null while there are none. Nothing sets it yet,
+    // because reviews do not exist yet. It must never be made up.
+    rating: { type: Number, min: 1, max: 5, default: null },
     // Never taken from a form. Only the server changes it.
     status: { type: String, enum: COURSE_STATUSES, default: 'draft' },
     // When it was sent for review the last time.

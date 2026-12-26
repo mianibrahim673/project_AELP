@@ -53,7 +53,7 @@ const courseView = (course) => ({
   pendingEdit: pendingEditView(course.pendingEdit),
   // Nobody can enroll or rate yet. The stories that add these fill them in here.
   students: 0,
-  rating: null,
+  rating: course.rating,
 });
 
 // One open course, with its content and with what it needs before it can be submitted.

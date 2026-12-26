@@ -1038,6 +1038,13 @@ textarea.control {
   margin-bottom: 0;
 }
 
+.filter-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 16px;
+  max-width: 760px;
+}
+
 .course-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1357,6 +1364,7 @@ textarea.control {
     padding: 12px;
   }
 
+  .filter-row,
   .course-grid,
   .portfolio-grid,
   .modal .portfolio-grid,
@@ -1366,5 +1374,14 @@ textarea.control {
 
   .profile-card {
     flex-direction: column;
+  }
+
+  .public-header {
+    padding: 0 16px;
+  }
+
+  .public-header .button {
+    padding: 0 10px;
+    white-space: nowrap;
   }
 }
