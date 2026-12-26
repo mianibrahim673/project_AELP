@@ -28,9 +28,12 @@ import ResetPassword from './pages/ResetPassword.jsx';
 import RoleHome from './pages/RoleHome.jsx';
 import SignupForm from './pages/SignupForm.jsx';
 import SignupRole from './pages/SignupRole.jsx';
+import StudentAddMoney from './pages/StudentAddMoney.jsx';
 import StudentCourse from './pages/StudentCourse.jsx';
 import StudentCourses from './pages/StudentCourses.jsx';
 import StudentProfile from './pages/StudentProfile.jsx';
+import StudentTransactions from './pages/StudentTransactions.jsx';
+import StudentWallet from './pages/StudentWallet.jsx';
 import StudentWishlist from './pages/StudentWishlist.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
 
@@ -41,6 +44,9 @@ const ROLE_PAGES = {
     { path: 'courses/:id', Page: StudentCourse },
     { path: 'wishlist', Page: StudentWishlist },
     { path: 'learning/:id/:lessonId?', Page: LearnCourse },
+    { path: 'wallet', Page: StudentWallet },
+    { path: 'wallet/add', Page: StudentAddMoney },
+    { path: 'wallet/transactions', Page: StudentTransactions },
     { path: 'settings', Page: StudentProfile },
   ],
   freelancer: [{ path: 'settings/:tab?', Page: FreelancerProfile }],

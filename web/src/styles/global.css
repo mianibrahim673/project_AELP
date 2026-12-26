@@ -1157,6 +1157,29 @@ textarea.control {
   margin: 0;
 }
 
+/* Wallet */
+.balance-card h2 {
+  margin: 0;
+}
+
+.balance-card p {
+  margin: 4px 0 0;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.money-move {
+  white-space: nowrap;
+}
+
+.money-in {
+  color: var(--green);
+}
+
+.list-button {
+  margin-top: 16px;
+}
+
 /* The lessons of an enrolled student */
 .lesson-player .lesson-video video {
   max-height: 70vh;

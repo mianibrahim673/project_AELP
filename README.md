@@ -53,7 +53,7 @@ npm.cmd run make-admin -- email@example.com
 | File | Name | Meaning |
 | --- | --- | --- |
 | `server/.env` | `PORT` | Port the server listens on |
-| `server/.env` | `MONGO_URI` | MongoDB connection string |
+| `server/.env` | `MONGO_URI` | MongoDB connection string. Payments need a replica set, which Atlas always is |
 | `server/.env` | `JWT_SECRET` | Long random text for signing logins (used from the login story on) |
 | `server/.env` | `WEB_URL` | Website address allowed to call the server |
 | `server/.env` | `BREVO_API_KEY`, `MAIL_FROM`, `MAIL_FROM_NAME` | Optional in development: send real emails through Brevo |
