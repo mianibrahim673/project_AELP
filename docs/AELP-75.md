@@ -11,7 +11,7 @@ Commit se pehle yeh file parhein aur code khud chala kar dekhein. Viva mein is s
 
 Instructor ke menu mein "Earnings" hai. Us mein:
 
-- **Total earned, This month, Courses sold**
+- **Available, Pending withdrawals, Total earned, This month** (pehle do AELP-77 se)
 - **Monthly earnings:** pichle 6 mahinon ka chart, har bar par raqam
 - **Har course ki line:** kitni sales, students ne kitna diya, platform ki fee, aur instructor ko kitna mila
 
@@ -51,7 +51,7 @@ Fee khareedte waqt `Payment` mein save hoti hai (AELP-22). Baad mein fee ya pric
 
 ## Abhi kya nahi hai
 
-- "Withdraw", "Available" aur "Pending" AELP-77 mein aayenge.
+- Paisa nikalna AELP-77 mein hai.
 - Har payment ki alag line AELP-76 mein aayegi.
 - Free courses yahan nahi aate, kyunke un se kamai nahi hoti.
 

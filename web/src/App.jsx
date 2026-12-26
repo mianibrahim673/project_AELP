@@ -22,6 +22,7 @@ import InstructorCourses from './pages/InstructorCourses.jsx';
 import InstructorEarnings from './pages/InstructorEarnings.jsx';
 import InstructorLiveClasses from './pages/InstructorLiveClasses.jsx';
 import InstructorProfile from './pages/InstructorProfile.jsx';
+import InstructorWithdraw from './pages/InstructorWithdraw.jsx';
 import LearnCourse from './pages/LearnCourse.jsx';
 import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -69,6 +70,7 @@ const ROLE_PAGES = {
     { path: 'courses/:id/price', Page: CoursePrice },
     { path: 'live-classes', Page: InstructorLiveClasses },
     { path: 'earnings', Page: InstructorEarnings },
+    { path: 'earnings/withdraw', Page: InstructorWithdraw },
     { path: 'settings/:tab?', Page: InstructorProfile },
   ],
   admin: [

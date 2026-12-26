@@ -4,7 +4,7 @@ import { today } from '../utils/day.js';
 const MONTHS = 6;
 
 // The instructor's part of a payment.
-const EARNED = { $subtract: ['$price', '$fee'] };
+export const EARNED = { $subtract: ['$price', '$fee'] };
 
 // The last months as texts such as "2026-12", the oldest first. The last one is this month.
 function lastMonths() {

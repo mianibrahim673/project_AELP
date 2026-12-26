@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
 import LoadState from '../components/LoadState.jsx';
 import MonthChart from '../components/MonthChart.jsx';
@@ -70,15 +71,21 @@ export default function InstructorEarnings() {
 
   return (
     <>
-      <h1>Earnings</h1>
-      <p className="muted">Demo money only. Students pay from a demo wallet, so no real money comes in.</p>
+      <div className="page-header">
+        <div>
+          <h1>Earnings</h1>
+          <p className="muted">Demo money only. Students pay from a demo wallet, and withdrawals are simulated.</p>
+        </div>
+        <Button to="/instructor/earnings/withdraw">Withdraw</Button>
+      </div>
       {!earnings && <LoadState message={message} onRetry={load} />}
       {earnings && (
         <div className="stack">
           <div className="balance-row">
-            <Balance label="Total earned">{rupees(earnings.total)}</Balance>
+            <Balance label="Available">{rupees(earnings.available)}</Balance>
+            <Balance label="Pending withdrawals">{rupees(earnings.pending)}</Balance>
             <Balance label="This month">{rupees(earnings.months.at(-1).earned)}</Balance>
-            <Balance label="Courses sold">{earnings.sales}</Balance>
+            <Balance label="Total earned">{rupees(earnings.total)}</Balance>
           </div>
           {earnings.sales === 0 ? (
             <Card title="No sales yet">
