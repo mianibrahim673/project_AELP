@@ -5,13 +5,15 @@ import { parseWithdrawal } from '../validators/withdrawal.js';
 
 const RECENT = 5;
 
+export const withdrawalStatus = (completedAt) => (completedAt > new Date() ? 'pending' : 'completed');
+
 const withdrawalView = ({ id, amount, method, lastDigits, createdAt, completedAt }) => ({
   id,
   amount,
   method,
   lastDigits,
   createdAt,
-  status: completedAt > new Date() ? 'pending' : 'completed',
+  status: withdrawalStatus(completedAt),
 });
 
 export async function openWithdrawals(req, res) {

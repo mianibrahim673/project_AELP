@@ -1,12 +1,11 @@
-import { WALLET_RULES } from '../config/wallet.js';
+import { TRANSACTION_TYPES, WALLET_RULES } from '../config/wallet.js';
 import Transaction from '../models/Transaction.js';
 import { addDemoMoney, readBalance } from '../services/wallet.js';
-import { momentInPakistan } from '../utils/day.js';
+import { createdBetween } from '../utils/day.js';
 import { parseDeposit, parseHistory } from '../validators/wallet.js';
 
 const RECENT = 4;
 const PAGE_SIZE = 20;
-const DAY_MS = 24 * 60 * 60 * 1000;
 const NEWEST = { createdAt: -1, _id: -1 };
 
 // course: the id of the bought course, or null.
@@ -33,16 +32,8 @@ export async function addMoney(req, res) {
 }
 
 export async function listTransactions(req, res) {
-  const { from, to, type, page } = parseHistory(req.query);
-  const wanted = { user: req.user._id };
-  if (type) wanted.type = type;
-  if (from || to) {
-    wanted.createdAt = {
-      ...(from && { $gte: momentInPakistan(from, '00:00') }),
-      // The whole last day belongs to it.
-      ...(to && { $lt: new Date(momentInPakistan(to, '00:00').getTime() + DAY_MS) }),
-    };
-  }
+  const { from, to, type, page } = parseHistory(req.query, TRANSACTION_TYPES);
+  const wanted = { user: req.user._id, ...(type && { type }), ...createdBetween(from, to) };
   const [transactions, total] = await Promise.all([
     Transaction.find(wanted)
       .sort(NEWEST)

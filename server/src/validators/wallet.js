@@ -1,4 +1,4 @@
-import { TRANSACTION_TYPES, WALLET_RULES } from '../config/wallet.js';
+import { WALLET_RULES } from '../config/wallet.js';
 import { isDay } from '../utils/day.js';
 import { HttpError } from '../utils/httpError.js';
 import { text } from '../utils/text.js';
@@ -24,15 +24,15 @@ export function parseDeposit(body) {
   return { amount, requestId: parseRequestId(body) };
 }
 
-// The filters in the address. A wrong value counts as not given.
-export function parseHistory(query) {
+// The filters in the address. A wrong value counts as not given. types: the types of this history.
+export function parseHistory(query, types) {
   const day = (value) => (isDay(text(value)) ? text(value) : null);
   const type = text(query.type);
   const page = Number(text(query.page));
   return {
     from: day(query.from),
     to: day(query.to),
-    type: TRANSACTION_TYPES.includes(type) ? type : null,
+    type: types.includes(type) ? type : null,
     page: Number.isInteger(page) && page >= 1 && page <= MAX_PAGE ? page : 1,
   };
 }

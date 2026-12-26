@@ -25,3 +25,17 @@ export const isTime = (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 // The exact moment of a day and time in Pakistan. Its clocks are 5 hours ahead all year.
 export const momentInPakistan = (day, time) => new Date(`${day}T${time}:00+05:00`);
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// The search for documents that were created on these days or between them. Each may be null.
+export function createdBetween(from, to) {
+  if (!from && !to) return {};
+  return {
+    createdAt: {
+      ...(from && { $gte: momentInPakistan(from, '00:00') }),
+      // The whole last day belongs to it.
+      ...(to && { $lt: new Date(momentInPakistan(to, '00:00').getTime() + DAY_MS) }),
+    },
+  };
+}

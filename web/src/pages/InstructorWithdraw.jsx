@@ -34,6 +34,11 @@ function Track({ withdrawals }) {
           </li>
         ))}
       </ul>
+      {withdrawals.length > 0 && (
+        <Button variant="secondary" className="list-button" to="/instructor/earnings/history">
+          See all
+        </Button>
+      )}
     </Card>
   );
 }

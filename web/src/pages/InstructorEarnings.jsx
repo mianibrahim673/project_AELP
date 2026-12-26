@@ -76,7 +76,12 @@ export default function InstructorEarnings() {
           <h1>Earnings</h1>
           <p className="muted">Demo money only. Students pay from a demo wallet, and withdrawals are simulated.</p>
         </div>
-        <Button to="/instructor/earnings/withdraw">Withdraw</Button>
+        <div className="header-actions">
+          <Button to="/instructor/earnings/withdraw">Withdraw</Button>
+          <Button variant="secondary" to="/instructor/earnings/history">
+            Payment history
+          </Button>
+        </div>
       </div>
       {!earnings && <LoadState message={message} onRetry={load} />}
       {earnings && (
