@@ -12,6 +12,7 @@ const PAGES = {
   client: [{ to: '/client/settings', label: 'Settings' }],
   instructor: [
     { to: '/instructor/courses', label: 'Courses' },
+    { to: '/instructor/live-classes', label: 'Live classes' },
     { to: '/instructor/settings', label: 'Settings' },
   ],
   admin: [{ to: '/admin/categories', label: 'Categories' }],

@@ -19,3 +19,9 @@ export function isDay(value) {
   const date = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
+
+// Whether a text is a time such as "18:30".
+export const isTime = (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+
+// The exact moment of a day and time in Pakistan. Its clocks are 5 hours ahead all year.
+export const momentInPakistan = (day, time) => new Date(`${day}T${time}:00+05:00`);

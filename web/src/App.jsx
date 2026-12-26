@@ -15,6 +15,7 @@ import CourseResources from './pages/CourseResources.jsx';
 import FreelancerProfile from './pages/FreelancerProfile.jsx';
 import Home from './pages/Home.jsx';
 import InstructorCourses from './pages/InstructorCourses.jsx';
+import InstructorLiveClasses from './pages/InstructorLiveClasses.jsx';
 import InstructorProfile from './pages/InstructorProfile.jsx';
 import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -36,6 +37,7 @@ const ROLE_PAGES = {
     { path: 'courses/:id/lessons', Page: CourseLessons },
     { path: 'courses/:id/resources', Page: CourseResources },
     { path: 'courses/:id/price', Page: CoursePrice },
+    { path: 'live-classes', Page: InstructorLiveClasses },
     { path: 'settings/:tab?', Page: InstructorProfile },
   ],
   admin: [{ path: 'categories', Page: AdminCategories }],

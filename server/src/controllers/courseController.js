@@ -1,6 +1,7 @@
 import { LESSON_RULES, PRICE_RULES, RESOURCE_RULES } from '../config/courses.js';
 import Category from '../models/Category.js';
 import Course from '../models/Course.js';
+import LiveClass from '../models/LiveClass.js';
 import { courseChecklist } from '../services/courseReadiness.js';
 import { prepareCourseCover } from '../services/photo.js';
 import { privateStorage, storage } from '../services/storage.js';
@@ -132,6 +133,7 @@ export async function deleteCourse(req, res) {
   const own = ownDraft(req);
   const course = await Course.findOneAndDelete(own);
   if (!course) throw await notDraft(own);
+  await LiveClass.deleteMany({ course: course._id });
   if (course.cover) await storage.discard(course.cover);
   const files = [...course.lessons, ...course.resources].map(({ file }) => file).filter(Boolean);
   await Promise.all(files.map((file) => privateStorage.discard(file)));
