@@ -1,12 +1,14 @@
-import { Check, Lock, Star } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Check, Lock, Play, Star } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { api, errorMessage } from '../lib/api.js';
 import { dayText, durationText, priceText, today } from '../lib/format.js';
 import Badge from './Badge.jsx';
+import Button from './Button.jsx';
 import Card from './Card.jsx';
 import CourseCard from './CourseCard.jsx';
 import InstructorCard from './InstructorCard.jsx';
+import LessonVideo from './LessonVideo.jsx';
 import LoadState from './LoadState.jsx';
 import StoredImage from './StoredImage.jsx';
 
@@ -19,16 +21,18 @@ function sizeText(lessons) {
   return [counted(lessons.length, 'lesson'), known && seconds > 0 && durationText(seconds)].filter(Boolean).join(', ');
 }
 
-// "14 min, opens on Mon, 4 Jan 2027"
-const lessonText = ({ duration, availableFrom }) =>
+// "Free preview, 14 min" or "14 min, opens on Mon, 4 Jan 2027"
+const lessonText = ({ duration, availableFrom, freePreview }) =>
   [
+    freePreview && 'Free preview',
     duration === null ? 'Video' : durationText(duration),
     availableFrom > today() && `opens on ${dayText(availableFrom)}`,
   ]
     .filter(Boolean)
     .join(', ');
 
-function Content({ sections, lessons }) {
+// playing: the id of the free lesson that plays, or null.
+function Content({ sections, lessons, playing, onWatch }) {
   return (
     <Card title="Course content">
       {sections
@@ -41,12 +45,26 @@ function Content({ sections, lessons }) {
               {section.lessons.map((lesson) => (
                 <li key={lesson.id}>
                   <span className="role-icon">
-                    <Lock size={20} aria-hidden="true" />
+                    {lesson.freePreview ? (
+                      <Play size={20} aria-hidden="true" />
+                    ) : (
+                      <Lock size={20} aria-hidden="true" />
+                    )}
                   </span>
                   <div className="resource-name">
                     <strong>{lesson.title}</strong>
                     <span className="muted small table-note">{lessonText(lesson)}</span>
                   </div>
+                  {lesson.freePreview && (
+                    <Button
+                      variant="text"
+                      aria-label={`Watch ${lesson.title}`}
+                      disabled={lesson.id === playing}
+                      onClick={() => onWatch(lesson.id)}
+                    >
+                      {lesson.id === playing ? 'Playing' : 'Watch'}
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -64,11 +82,15 @@ export default function CourseDetails({ base }) {
   // { course, related }, or null until loaded.
   const [data, setData] = useState(null);
   const [message, setMessage] = useState('');
+  // The id of the free lesson that plays in place of the cover, or null.
+  const [playing, setPlaying] = useState(null);
+  const player = useRef(null);
 
   const load = useCallback(
     async (signal) => {
       setMessage('');
       setData(null);
+      setPlaying(null);
       try {
         const result = await api(`/courses/${id}`, { signal });
         if (!signal?.aborted) setData(result);
@@ -86,6 +108,11 @@ export default function CourseDetails({ base }) {
     load(controller.signal);
     return () => controller.abort();
   }, [load]);
+
+  // The player is at the top, and the lesson that was clicked may be far below it.
+  useEffect(() => {
+    if (playing) player.current?.scrollIntoView({ block: 'nearest' });
+  }, [playing]);
 
   const back = (
     <p>
@@ -106,6 +133,8 @@ export default function CourseDetails({ base }) {
 
   const { course, related } = data;
   const { lessons, instructor } = course;
+  const played = lessons.find((lesson) => lesson.id === playing);
+  const firstFree = lessons.find((lesson) => lesson.freePreview);
 
   return (
     <>
@@ -122,7 +151,28 @@ export default function CourseDetails({ base }) {
             <Star size={16} aria-hidden="true" />
             {course.rating ?? 'No ratings yet'}, {sizeText(lessons)}
           </p>
-          <StoredImage className="cover" url={course.coverUrl} alt="" fallback={null} />
+          {played ? (
+            <div ref={player} className="preview-player">
+              <LessonVideo
+                key={playing}
+                path={`/courses/${id}/lessons/${playing}/preview`}
+                title={played.title}
+                autoPlay
+              />
+              <p role="status">
+                Free preview: <strong>{played.title}</strong>
+              </p>
+            </div>
+          ) : (
+            <>
+              <StoredImage className="cover" url={course.coverUrl} alt="" fallback={null} />
+              {firstFree && (
+                <Button variant="secondary" onClick={() => setPlaying(firstFree.id)}>
+                  Watch free preview
+                </Button>
+              )}
+            </>
+          )}
         </div>
         <Card>
           <h2 className="course-price">{priceText(course.price)}</h2>
@@ -152,7 +202,7 @@ export default function CourseDetails({ base }) {
               ))}
             </ul>
           </Card>
-          <Content sections={course.sections} lessons={lessons} />
+          <Content sections={course.sections} lessons={lessons} playing={playing} onWatch={setPlaying} />
           <Card title="Your instructor">
             {instructor ? (
               <InstructorCard profile={instructor} />

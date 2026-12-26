@@ -27,7 +27,7 @@ const lessonSchema = new mongoose.Schema({
   section: { type: mongoose.Schema.Types.ObjectId, required: true },
   // A day in Pakistan, or null for as soon as the course is published. See utils/day.js.
   availableFrom: { type: String, default: null },
-  // The instructor's choice. Nothing uses it before students can open a course.
+  // The instructor's choice: everyone may watch this lesson, also without enrolling.
   freePreview: { type: Boolean, default: false },
   // The name in private storage, or null while there is no video. It is never sent to the website.
   file: { type: String, default: null },

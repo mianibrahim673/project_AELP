@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import mongoose from 'mongoose';
@@ -14,6 +17,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 let database;
 let app;
+let uploads;
 let bilal;
 let development;
 let design;
@@ -49,12 +53,17 @@ before(async () => {
   process.env.JWT_SECRET = 'test-only-secret-with-more-than-32-characters';
   database = await MongoMemoryServer.create();
   await mongoose.connect(database.getUri());
+  uploads = await mkdtemp(path.join(tmpdir(), 'aelp-uploads-'));
+  await mkdir(`${uploads}-private`);
+  await writeFile(path.join(`${uploads}-private`, 'a.mp4'), 'the video');
+  process.env.UPLOADS_DIR = uploads;
   app = createApp();
 });
 
 after(async () => {
   await mongoose.disconnect();
   await database?.stop();
+  for (const folder of [uploads, `${uploads}-private`]) await rm(folder, { recursive: true, force: true });
 });
 
 beforeEach(async () => {
@@ -195,7 +204,7 @@ describe('the page of a course', () => {
     assert.deepEqual(course.sections, [{ id: section.toString(), title: 'Start' }]);
     const [{ id: lessonId, ...lesson }] = course.lessons;
     assert.ok(lessonId);
-    assert.deepEqual(lesson, { title: 'Why?', section: section.toString(), duration: 480, availableFrom: '2099-01-01' });
+    assert.deepEqual(lesson, { title: 'Why?', section: section.toString(), duration: 480, availableFrom: '2099-01-01', freePreview: false });
     assert.deepEqual([course.instructor.fullName, course.instructor.headline], ['Bilal Ahmed', 'Frontend developer']);
     assert.doesNotMatch(JSON.stringify(course), /secret\.|mine\.mp4|sheet|New title|example\.com|proof|pendingEdit|status/i);
   });
@@ -224,5 +233,53 @@ describe('the page of a course', () => {
     assert.deepEqual((await see(id)).body.related, []);
     for (const title of ['One', 'Two', 'Three', 'Four']) await add(title);
     assert.deepEqual((await see(id)).body.related.map(({ title }) => title), ['Four', 'Three', 'Two']);
+  });
+});
+
+describe('the free preview of a course', () => {
+  const lesson = (title, changes) => ({ title, section, file: 'a.mp4', name: 'a.mp4', size: 9, duration: 8, ...changes });
+  const section = new mongoose.Types.ObjectId();
+  const watch = (courseId, lessonId) => request(app).get(`/api/courses/${courseId}/lessons/${lessonId}/preview`);
+  let course;
+
+  beforeEach(async () => {
+    course = await add('React', {
+      sections: [{ _id: section, title: 'Start' }],
+      lessons: [
+        lesson('Free', { freePreview: true }),
+        lesson('Locked'),
+        lesson('Later', { freePreview: true, availableFrom: '2099-01-01' }),
+        lesson('No video', { freePreview: true, file: null }),
+        lesson('Open today', { freePreview: true, availableFrom: today() }),
+        lesson('Gone', { freePreview: true, file: 'gone.mp4' }),
+      ],
+    });
+  });
+
+  test('plays only free lessons that are open, for everyone', async () => {
+    const answers = await Promise.all(course.lessons.map(({ id }) => watch(course.id, id)));
+    assert.deepEqual(answers.map(({ status }) => status), [200, 404, 404, 404, 200, 404]);
+    const [{ headers, body }] = answers;
+    assert.equal(headers['content-type'], 'video/mp4');
+    assert.equal(body.toString(), 'the video');
+    const { lessons } = (await request(app).get(`/api/courses/${course.id}`)).body.course;
+    assert.deepEqual(lessons.map(({ freePreview }) => freePreview), [true, false, false, false, true, true]);
+
+    // The player asks for parts of the video, so a user can jump forward.
+    const part = await watch(course.id, course.lessons[0].id).set('Range', 'bytes=4-');
+    assert.deepEqual([part.status, part.body.toString()], [206, 'video']);
+  });
+
+  test('stops when students cannot find the course any more', async () => {
+    const [{ id }] = course.lessons;
+    for (const changes of [{ status: 'draft' }, { status: 'review' }, { status: 'unpublished' }, { publishOn: '2099-01-01' }]) {
+      await Course.updateOne({ _id: course._id }, { status: 'published', publishOn: null, ...changes });
+      assert.equal((await watch(course.id, id)).status, 404);
+    }
+    await Course.updateOne({ _id: course._id }, { status: 'published', publishOn: null });
+    const other = await add('Other');
+    for (const [courseId, lessonId] of [[other.id, id], [course.id, 'x'], ['x', id]]) {
+      assert.equal((await watch(courseId, lessonId)).status, 404);
+    }
   });
 });

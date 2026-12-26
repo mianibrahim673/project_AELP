@@ -1,10 +1,11 @@
 import Course from '../models/Course.js';
 import InstructorProfile from '../models/InstructorProfile.js';
 import { searchCourses } from '../services/courseSearch.js';
-import { visibleCourses } from '../services/courseVisibility.js';
+import { isFreePreview, visibleCourses } from '../services/courseVisibility.js';
 import { storage } from '../services/storage.js';
 import { parseCatalog } from '../validators/catalog.js';
 import { categoryView } from './courseController.js';
+import { lessonNotFound, sendVideo } from './courseFiles.js';
 import { notFound, readId } from './ownCourse.js';
 import { publicInstructorView } from './profileController.js';
 
@@ -44,19 +45,31 @@ export async function listCatalog(req, res) {
   res.json({ courses: courses.map(catalogView), total, hasMore: page * PAGE_SIZE < total });
 }
 
-// The titles of the lessons are public, but their videos and the files are not.
-const outlineLesson = ({ id, title, section, duration, availableFrom }) => ({
-  id,
-  title,
-  section: section.toString(),
-  duration,
-  availableFrom,
+// The titles of the lessons are public. Only a free preview also has a public video.
+const outlineLesson = (lesson) => ({
+  id: lesson.id,
+  title: lesson.title,
+  section: lesson.section.toString(),
+  duration: lesson.duration,
+  availableFrom: lesson.availableFrom,
+  freePreview: isFreePreview(lesson),
 });
+
+// Finds a course that everyone can find.
+const findVisible = (req) => Course.findOne({ _id: readId(req.params.id, notFound()), ...visibleCourses() });
+
+// For everyone, so the browser is never trusted: the server itself checks that the lesson is free.
+export async function playPreview(req, res) {
+  const course = await findVisible(req).select('lessons');
+  if (!course) throw notFound();
+  const lesson = course.lessons.id(req.params.lessonId);
+  if (!lesson || !isFreePreview(lesson)) throw lessonNotFound();
+  await sendVideo(res, course, lesson.id);
+}
 
 // Everything that a student can read before enrolling.
 export async function openCatalogCourse(req, res) {
-  const _id = readId(req.params.id, notFound());
-  const course = await Course.findOne({ _id, ...visibleCourses() }).populate([
+  const course = await findVisible(req).populate([
     WITH_NAMES[0],
     { path: 'instructor', select: 'fullName photo' },
   ]);
@@ -66,7 +79,7 @@ export async function openCatalogCourse(req, res) {
   const [profile, related] = await Promise.all([
     instructor && InstructorProfile.findOne({ user: instructor._id }),
     category
-      ? Course.find({ ...visibleCourses(), _id: { $ne: _id }, category: category._id })
+      ? Course.find({ ...visibleCourses(), _id: { $ne: course._id }, category: category._id })
           .select(CARD_FIELDS)
           .sort({ _id: -1 })
           .limit(RELATED)

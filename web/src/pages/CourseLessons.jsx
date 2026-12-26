@@ -415,8 +415,7 @@ export default function CourseLessons() {
                         onChange={(value) => change('freePreview', value)}
                       />
                       <p className="muted small">
-                        Anyone can watch. Your choice is only saved for now, because students cannot open courses on
-                        this website yet.
+                        Anyone can watch this lesson on the page of your course, also without an account.
                       </p>
                     </fieldset>
                   </form>

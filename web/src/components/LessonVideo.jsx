@@ -14,8 +14,10 @@ const HELP = {
 };
 
 // Plays the video of a lesson. The server decides who may watch it.
+// video: { name, size, uploadedAt } of the file, only for the people who manage it.
+// title: the title of the lesson, for everyone else.
 // canUpload: whether this user can replace the video.
-export default function LessonVideo({ path, video, canUpload = false }) {
+export default function LessonVideo({ path, video, title, canUpload = false, autoPlay = false }) {
   // What went wrong, or null: see PROBLEMS.
   const [problem, setProblem] = useState(null);
   return (
@@ -23,9 +25,10 @@ export default function LessonVideo({ path, video, canUpload = false }) {
       {/* The date makes the browser load a replaced video again. */}
       <video
         controls
+        autoPlay={autoPlay}
         preload="metadata"
-        aria-label={`Video ${video.name}`}
-        src={`${fileUrl(path)}?v=${encodeURIComponent(video.uploadedAt)}`}
+        aria-label={`Video ${title ?? video.name}`}
+        src={video ? `${fileUrl(path)}?v=${encodeURIComponent(video.uploadedAt)}` : fileUrl(path)}
         onError={async () => setProblem(await fileState(fileUrl(path)))}
       />
       {problem && (
@@ -34,9 +37,11 @@ export default function LessonVideo({ path, video, canUpload = false }) {
           {canUpload && HELP[problem]}
         </p>
       )}
-      <p className="muted small resource-file">
-        {video.name}, {fileSize(video.size)}
-      </p>
+      {video && (
+        <p className="muted small resource-file">
+          {video.name}, {fileSize(video.size)}
+        </p>
+      )}
     </div>
   );
 }

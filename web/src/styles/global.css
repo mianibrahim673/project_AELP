@@ -1105,6 +1105,23 @@ textarea.control {
   margin-top: 16px;
 }
 
+.course-intro .cover + .button {
+  margin-top: 12px;
+}
+
+.preview-player {
+  scroll-margin-top: 16px;
+}
+
+.preview-player .lesson-video {
+  margin-bottom: 8px;
+}
+
+.preview-player video {
+  max-height: 70vh;
+  aspect-ratio: 16 / 9;
+}
+
 .course-intro .cover {
   border-radius: var(--radius-control);
 }

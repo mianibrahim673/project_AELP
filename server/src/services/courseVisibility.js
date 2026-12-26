@@ -9,6 +9,12 @@ export const visibleCourses = () => ({
   $or: [{ publishOn: null }, { publishOn: { $lte: today() } }],
 });
 
+// Some lessons open later than their course.
+export const isLessonOpen = ({ availableFrom }) => !availableFrom || availableFrom <= today();
+
+// Whether everyone may watch this lesson of a visible course, also without an account.
+export const isFreePreview = (lesson) => lesson.freePreview && Boolean(lesson.file) && isLessonOpen(lesson);
+
 // The day that a published course still waits for, or null.
 export const waitsUntil = ({ status, publishOn }) =>
   status === 'published' && publishOn > today() ? publishOn : null;
