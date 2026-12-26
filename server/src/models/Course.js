@@ -40,6 +40,17 @@ const lessonSchema = new mongoose.Schema({
   uploadedAt: { type: Date, default: null },
 });
 
+// New course information for a published course. Students keep seeing the old one until an admin has
+// checked it. Its id says exactly which version was checked.
+const pendingEditSchema = new mongoose.Schema({
+  title: { type: String, required: true },
+  description: { type: String, required: true },
+  category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
+  level: { type: String, enum: LEVELS, required: true },
+  outcomes: { type: [String], required: true },
+  sentAt: { type: Date, default: Date.now },
+});
+
 // A course starts as a draft. Everything after the level may be empty in a draft, and later steps
 // add their own fields in the same way. services/courseReadiness.js says what must be filled in.
 const courseSchema = new mongoose.Schema(
@@ -62,6 +73,7 @@ const courseSchema = new mongoose.Schema(
     publishOn: { type: String, default: null },
     // Never taken from a form. Only the server changes it.
     status: { type: String, enum: COURSE_STATUSES, default: 'draft' },
+    pendingEdit: { type: pendingEditSchema, default: null },
   },
   { timestamps: true },
 );

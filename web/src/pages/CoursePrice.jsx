@@ -137,7 +137,8 @@ export default function CoursePrice() {
 
   function save(event) {
     event.preventDefault();
-    send('/price', { method: 'PUT', body: toBody(form) }, 'Your draft is saved');
+    const done = course.status === 'draft' ? 'Your draft is saved' : 'The new price is saved. New students pay it from now on.';
+    send('/price', { method: 'PUT', body: toBody(form) }, done);
   }
 
   const back = (
@@ -159,6 +160,7 @@ export default function CoursePrice() {
   }
 
   const isDraft = course.status === 'draft';
+  const isPublished = course.status === 'published';
   const complete = course.checklist.every(({ done }) => done);
 
   // Why the course cannot be submitted now, or empty.
@@ -176,6 +178,11 @@ export default function CoursePrice() {
             Step 4 of {COURSE_STEPS.length}: {course.title}
           </p>
         </div>
+        {isPublished && (
+          <Button type="submit" form={FORM_ID} disabled={busy || !unsaved}>
+            {busy ? 'Please wait...' : 'Save price'}
+          </Button>
+        )}
         {isDraft && (
           <div className="header-actions">
             <Button type="submit" form={FORM_ID} variant="secondary" disabled={busy}>
@@ -218,7 +225,7 @@ export default function CoursePrice() {
       <div className="side-layout">
         <Card title="Course price">
           <form id={FORM_ID} onSubmit={save}>
-            <fieldset className="plain-fieldset" disabled={!isDraft}>
+            <fieldset className="plain-fieldset" disabled={!isDraft && !isPublished}>
               <div className="form-grid price-choices" role="radiogroup" aria-label="Course price">
                 {CHOICES.map(({ value, label, summary }) => (
                   <label key={value} className="role-card">
@@ -254,25 +261,27 @@ export default function CoursePrice() {
                     onChange={(event) => change('price', event.target.value)}
                   />
                 )}
-                <Field
-                  label="Publish on"
-                  name="publishOn"
-                  type="date"
-                  // A saved day may stay after it has passed.
-                  min={[course.publishOn, today()].filter(Boolean).sort()[0]}
-                  max="9999-12-31"
-                  hint="Optional. Leave it empty to publish right after the review."
-                  value={form.publishOn}
-                  error={errors.publishOn}
-                  onChange={(event) => change('publishOn', event.target.value)}
-                />
+                {!isPublished && (
+                  <Field
+                    label="Publish on"
+                    name="publishOn"
+                    type="date"
+                    // A saved day may stay after it has passed.
+                    min={[course.publishOn, today()].filter(Boolean).sort()[0]}
+                    max="9999-12-31"
+                    hint="Optional. Leave it empty to publish right after the review."
+                    value={form.publishOn}
+                    error={errors.publishOn}
+                    onChange={(event) => change('publishOn', event.target.value)}
+                  />
+                )}
               </div>
               {form.choice === 'paid' && <Fee price={Number(form.price)} rules={rules} />}
             </fieldset>
           </form>
         </Card>
 
-        <Checklist items={course.checklist} />
+        {!isPublished && <Checklist items={course.checklist} />}
       </div>
 
       {leaveDialog}

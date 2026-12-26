@@ -140,6 +140,7 @@ describe('courses of an instructor', () => {
       coverUrl: null,
       price: null,
       publishOn: null,
+      pendingEdit: null,
       students: 0,
       rating: null,
     });
@@ -475,14 +476,90 @@ describe('submitting a course', () => {
     assert.equal((await Course.findById(id)).status, 'draft');
   });
 
-  test('never publishes, and a published course cannot be changed or withdrawn', async () => {
+  test('never publishes, and a published course cannot be withdrawn, submitted or deleted', async () => {
     const id = await addComplete();
     await addLesson(id);
     const response = await send('post', `/${id}/submit`).send({ status: 'published' });
     assert.equal(response.body.course.status, 'review');
     await Course.updateOne({ _id: id }, { status: 'published' });
-    for (const call of [withdraw(id), submit(id), setPrice(id), change(id), remove(id)]) {
+    for (const call of [withdraw(id), submit(id), remove(id), uploadCover(id, await picture())]) {
       assert.equal((await call).status, 409);
     }
+  });
+});
+
+describe('a published course', () => {
+  const details = (changes) => ({ description: DESCRIPTION, outcomes: ['Write types'], ...changes });
+  const takeBack = (id, cookie) => send('delete', `/${id}/pending-edit`, cookie);
+  let id;
+
+  beforeEach(async () => {
+    id = await addComplete();
+    await addLesson(id);
+    await Course.updateOne({ _id: id }, { status: 'published' });
+  });
+
+  test('keeps its information while the new one waits for an admin', async () => {
+    const code = await addCategory('Code');
+    const changes = details({ title: 'TypeScript in depth', category: code.id, level: 'Advanced', outcomes: ['A new one'] });
+    const { status, body } = await change(id, changes);
+    assert.equal(status, 200);
+    for (const course of [body.course, (await open(id)).body.course, (await list())[0]]) {
+      assert.deepEqual(
+        [course.title, course.category.name, course.level, course.outcomes, course.status],
+        ['TypeScript basics', 'Design', 'Beginner', ['Write types'], 'published'],
+      );
+      const { sentAt, ...edit } = course.pendingEdit;
+      assert.ok(Date.now() - Date.parse(sentAt) < 10_000);
+      assert.deepEqual(edit, { ...changes, category: { id: code.id, name: 'Code' } });
+    }
+
+    // Each version has its own id, so an admin can approve exactly the one that was read.
+    const first = (await Course.findById(id)).pendingEdit.id;
+    await change(id, details({ title: 'Third title' }));
+    const { pendingEdit } = await Course.findById(id);
+    assert.equal(pendingEdit.title, 'Third title');
+    assert.notEqual(pendingEdit.id, first);
+  });
+
+  test('has nothing waiting when the information is the same, or taken back', async () => {
+    assert.equal((await change(id, details())).body.course.pendingEdit, null);
+    await change(id, details({ title: 'New title' }));
+    assert.equal((await change(id, details())).body.course.pendingEdit, null);
+    await change(id, details({ title: 'New title' }));
+    assert.equal((await takeBack(id)).body.course.pendingEdit, null);
+    assert.equal((await list())[0].title, 'TypeScript basics');
+  });
+
+  test('refuses information that is not complete, or wrong', async () => {
+    const hidden = await addCategory('Hidden', { visible: false });
+    for (const [changes, field] of [
+      [{ description: 'Too short' }, 'description'],
+      [{ outcomes: [] }, 'outcomes'],
+      [{ title: '' }, 'title'],
+      [{ category: hidden.id }, 'category'],
+    ]) {
+      const { status, body } = await change(id, details(changes));
+      assert.equal(status, 400);
+      assert.deepEqual(Object.keys(body.fields), [field]);
+    }
+    assert.equal((await Course.findById(id)).pendingEdit, null);
+  });
+
+  test('gets a new price at once, but can never be without one', async () => {
+    const { body } = await setPrice(id, { price: 5000, publishOn: '2099-01-01' });
+    assert.deepEqual([body.course.price, body.course.publishOn, body.course.pendingEdit], [5000, null, null]);
+    assert.equal((await setPrice(id, { price: 0 })).body.course.price, 0);
+    const refused = await setPrice(id, { price: null });
+    assert.deepEqual([refused.status, Object.keys(refused.body.fields)], [400, ['price']]);
+  });
+
+  test('belongs to its instructor, and nothing changes during a review', async () => {
+    const other = await addUser();
+    for (const call of [change(id, details(), other.cookie), takeBack(id, other.cookie), setPrice(id, {}, other.cookie)]) {
+      assert.equal((await call).status, 404);
+    }
+    await Course.updateOne({ _id: id }, { status: 'review' });
+    for (const call of [change(id, details()), takeBack(id), setPrice(id)]) assert.equal((await call).status, 409);
   });
 });

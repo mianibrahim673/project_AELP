@@ -5,6 +5,7 @@ import {
   changePrice,
   deleteCourse,
   deleteCourseCover,
+  deletePendingEdit,
   listCourses,
   openCourse,
   saveCourseCover,
@@ -48,6 +49,7 @@ export function createCourseRouter({ courseCoverLimit = 30, resourceLimit = 100,
     .get(asyncHandler(openCourse))
     .put(asyncHandler(changeCourse))
     .delete(asyncHandler(deleteCourse));
+  router.delete('/:id/pending-edit', asyncHandler(deletePendingEdit));
   router.put('/:id/price', asyncHandler(changePrice));
   router.post('/:id/submit', asyncHandler(submitCourse));
   router.post('/:id/withdraw', asyncHandler(withdrawCourse));

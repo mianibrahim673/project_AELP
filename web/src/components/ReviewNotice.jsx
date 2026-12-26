@@ -13,7 +13,9 @@ export default function ReviewNotice({ course, onChange }) {
   if (course.status === 'published') {
     return (
       <Card title="This course is published" className="review-notice">
-        <p className="muted">It cannot be changed here.</p>
+        <p className="muted">
+          You can still change its information and its price. The cover, lessons and files stay as they were checked.
+        </p>
       </Card>
     );
   }

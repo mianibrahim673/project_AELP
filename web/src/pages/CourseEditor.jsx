@@ -7,6 +7,7 @@ import Field from '../components/Field.jsx';
 import LoadState from '../components/LoadState.jsx';
 import Modal from '../components/Modal.jsx';
 import OutcomesEditor from '../components/OutcomesEditor.jsx';
+import PendingEditNotice from '../components/PendingEditNotice.jsx';
 import ReviewNotice from '../components/ReviewNotice.jsx';
 import Select from '../components/Select.jsx';
 import StepBar from '../components/StepBar.jsx';
@@ -20,27 +21,31 @@ const FORM_ID = 'course-form';
 const MAX_DESCRIPTION = 3000;
 const LEVEL_OPTIONS = LEVELS.map((level) => ({ value: level, label: level }));
 
-const toForm = (course) => ({
-  title: course?.title ?? '',
-  description: course?.description ?? '',
-  category: course?.category?.id ?? '',
-  level: course?.level ?? '',
-  // Two empty fields to start with.
-  outcomes: course?.outcomes.length > 0 ? course.outcomes : ['', ''],
-});
+// Changes that wait for an admin are shown instead of what students see now.
+function toForm(course) {
+  const details = course?.pendingEdit ?? course;
+  return {
+    title: details?.title ?? '',
+    description: details?.description ?? '',
+    category: details?.category?.id ?? '',
+    level: details?.level ?? '',
+    // Two empty fields to start with.
+    outcomes: details?.outcomes.length > 0 ? details.outcomes : ['', ''],
+  };
+}
 
 // What is sent to the server: the form without empty outcomes.
 const toBody = (form) => ({ ...form, outcomes: form.outcomes.filter((outcome) => outcome.trim()) });
 
 // The choices for the category. A child is shown after its parent, as "Development: Web".
-// current: the saved category. It stays a choice after an admin has hidden it.
-function categoryOptions(categories, current) {
+// used: the saved categories. They stay a choice after an admin has hidden them.
+function categoryOptions(categories, used) {
   const names = new Map(categories.map(({ id, name }) => [id, name]));
   const options = categories
     .map(({ id, name, parent }) => ({ value: id, label: parent ? `${names.get(parent)}: ${name}` : name }))
     .sort((a, b) => a.label.localeCompare(b.label));
-  if (current && !names.has(current.id)) {
-    options.push({ value: current.id, label: `${current.name} (now hidden)` });
+  for (const { id, name } of used) {
+    if (!options.some(({ value }) => value === id)) options.push({ value: id, label: `${name} (now hidden)` });
   }
   return options;
 }
@@ -112,7 +117,13 @@ export default function CourseEditor() {
         body,
       });
       show(result.course);
-      setNotice('Your draft is saved');
+      let done = 'Your draft is saved';
+      if (result.course.status === 'published') {
+        done = result.course.pendingEdit
+          ? 'Your changes are sent for review'
+          : 'This is what students see already, so there is nothing to review';
+      }
+      setNotice(done);
       if (!course) {
         loadedId.current = result.course.id;
         leave(`${PAGE}/${result.course.id}`);
@@ -156,10 +167,13 @@ export default function CourseEditor() {
     );
   }
 
-  const options = categoryOptions(categories, course?.category);
+  const options = categoryOptions(categories, [course?.category, course?.pendingEdit?.category].filter(Boolean));
   // A new course is a draft too.
   const isDraft = !course || course.status === 'draft';
+  const isPublished = course?.status === 'published';
   const missing = course?.checklist.filter(({ done }) => !done) ?? [];
+  const canSave = isDraft || (isPublished && unsaved);
+  const saveLabel = isPublished ? 'Send changes for review' : 'Save draft';
 
   return (
     <>
@@ -170,8 +184,8 @@ export default function CourseEditor() {
           <p className="muted">Step 1 of {COURSE_STEPS.length}</p>
         </div>
         <div className="header-actions">
-          <Button type="submit" form={FORM_ID} variant="secondary" disabled={busy || !isDraft || options.length === 0}>
-            {busy ? 'Please wait...' : 'Save draft'}
+          <Button type="submit" form={FORM_ID} variant="secondary" disabled={busy || !canSave || options.length === 0}>
+            {busy ? 'Please wait...' : saveLabel}
           </Button>
           {course ? (
             <Button to={`${PAGE}/${course.id}/lessons`}>Next: lessons</Button>
@@ -202,6 +216,17 @@ export default function CourseEditor() {
         />
       )}
 
+      {course?.pendingEdit && (
+        <PendingEditNotice
+          course={course}
+          onChange={(changed) => {
+            show(changed);
+            setErrors({});
+            setNotice('Your changes are taken back');
+          }}
+        />
+      )}
+
       <div className="side-layout">
         <Card title="Course information">
           {options.length === 0 && (
@@ -210,7 +235,7 @@ export default function CourseEditor() {
             </p>
           )}
           <form id={FORM_ID} onSubmit={save}>
-            <fieldset className="plain-fieldset form-grid" disabled={!isDraft}>
+            <fieldset className="plain-fieldset form-grid" disabled={!isDraft && !isPublished}>
               <div className="form-wide">
                 <Field
                   label="Course title"
