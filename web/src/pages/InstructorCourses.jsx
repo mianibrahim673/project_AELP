@@ -7,7 +7,7 @@ import LoadState from '../components/LoadState.jsx';
 import StoredImage from '../components/StoredImage.jsx';
 import { COURSE_STATUSES } from '../config/courses.js';
 import { api, errorMessage } from '../lib/api.js';
-import { priceText } from '../lib/format.js';
+import { dayText, priceText } from '../lib/format.js';
 
 const PAGE = '/instructor/courses';
 const ALL = { value: 'all', label: 'All' };
@@ -26,7 +26,7 @@ function CourseTable({ courses }) {
           </tr>
         </thead>
         <tbody>
-          {courses.map(({ id, title, coverUrl, students, rating, price, status }) => {
+          {courses.map(({ id, title, coverUrl, students, rating, price, status, waitsUntil, refusal, pendingEdit }) => {
             const { label, tone } = COURSE_STATUSES.find(({ value }) => value === status);
             return (
               <tr key={id}>
@@ -41,6 +41,11 @@ function CourseTable({ courses }) {
                 <td>{priceText(price)}</td>
                 <td>
                   <Badge tone={tone}>{label}</Badge>
+                  {waitsUntil && <span className="muted small table-note">From {dayText(waitsUntil)}</span>}
+                  {pendingEdit && !pendingEdit.refusal && (
+                    <span className="muted small table-note">Changes in review</span>
+                  )}
+                  {(refusal || pendingEdit?.refusal) && <span className="form-error small table-note">Sent back</span>}
                 </td>
               </tr>
             );

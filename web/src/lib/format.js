@@ -40,6 +40,9 @@ const clock = inPakistan('en-US', { hour: 'numeric', minute: '2-digit' });
 // "Sat, 26 Dec 2026, 6:00 PM"
 export const momentText = (moment) => `${dayName(moment)}, ${clock(moment)}`;
 
+// "Sat, 26 Dec 2026" for a day such as "2026-12-26"
+export const dayText = (day) => dayName(`${day}T12:00:00+05:00`);
+
 // The same moment for the fields of a form: "2026-12-26" and "18:00".
 export const pakistanDay = inPakistan('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
 export const pakistanTime = inPakistan('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

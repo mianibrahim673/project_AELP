@@ -1,4 +1,3 @@
-import { pipeline } from 'node:stream/promises';
 import { RESOURCE_RULES } from '../config/courses.js';
 import Course from '../models/Course.js';
 import { checkResourceFile } from '../services/resourceFile.js';
@@ -6,11 +5,11 @@ import { privateStorage, wasStopped } from '../services/storage.js';
 import { HttpError } from '../utils/httpError.js';
 import { parseResource } from '../validators/resource.js';
 import { readUploadHeaders } from '../validators/upload.js';
+import { fileNotFound, sendResource } from './courseFiles.js';
 import { notDraft, notFound, ownCourse, ownDraft, readId } from './ownCourse.js';
 
 const { maxFiles, maxTotalMegabytes } = RESOURCE_RULES;
 const MAX_TOTAL = maxTotalMegabytes * 1024 * 1024;
-const fileNotFound = () => new HttpError(404, 'File not found');
 
 export const resourceView = ({ id, title, name, type, size, section, allowDownload }) => ({
   id,
@@ -120,39 +119,10 @@ export async function deleteResource(req, res) {
   sendResources(res, course);
 }
 
-// Only the instructor's own files for now. It works while the course is in review too.
+// The instructor's own files. It works while the course is in review too.
 export async function downloadResource(req, res) {
   const own = ownCourse(req);
   const course = await Course.findOne(own);
   if (!course) throw notFound();
-  const resource = course.resources.id(req.params.resourceId);
-  if (!resource) throw fileNotFound();
-
-  let file;
-  try {
-    file = await privateStorage.open(resource.file);
-  } catch (error) {
-    if (error.code === 'ENOENT') throw fileNotFound();
-    throw error;
-  }
-
-  // It is downloaded and never shown as a page of this site, and no browser or proxy keeps a copy.
-  // attachment() also writes names in Urdu and other scripts safely.
-  res.attachment(resource.name).set({
-    'Content-Length': file.size,
-    'X-Content-Type-Options': 'nosniff',
-    'Cache-Control': 'private, no-store',
-  });
-  if (req.method === 'HEAD') {
-    // The website only asks whether the file is still there.
-    file.stream.destroy();
-    res.end();
-    return;
-  }
-  try {
-    await pipeline(file.stream, res);
-  } catch (error) {
-    // The answer has started, so there is nothing more to tell a user who stopped the download.
-    if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') console.error('Download failed:', error.message);
-  }
+  await sendResource(req, res, course, req.params.resourceId);
 }

@@ -5,6 +5,14 @@ import {
   deleteCategory,
   listCategories,
 } from '../controllers/categoryController.js';
+import {
+  approveReview,
+  downloadReviewFile,
+  listReviews,
+  openReview,
+  playReviewVideo,
+  refuseReview,
+} from '../controllers/reviewController.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireDatabase } from '../middleware/requireDatabase.js';
 import { requireRole } from '../middleware/requireRole.js';
@@ -17,6 +25,13 @@ export function createAdminRouter() {
 
   router.route('/categories').get(asyncHandler(listCategories)).post(asyncHandler(addCategory));
   router.route('/categories/:id').put(asyncHandler(changeCategory)).delete(asyncHandler(deleteCategory));
+
+  router.get('/reviews', asyncHandler(listReviews));
+  router.get('/reviews/:id', asyncHandler(openReview));
+  router.post('/reviews/:id/approve', asyncHandler(approveReview));
+  router.post('/reviews/:id/refuse', asyncHandler(refuseReview));
+  router.get('/reviews/:id/lessons/:lessonId/video', asyncHandler(playReviewVideo));
+  router.get('/reviews/:id/resources/:resourceId/file', asyncHandler(downloadReviewFile));
 
   return router;
 }

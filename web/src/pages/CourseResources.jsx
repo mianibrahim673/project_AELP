@@ -218,9 +218,9 @@ export default function CourseResources() {
       {changed.length > 0 && <p className="muted small">You have changes that are not saved.</p>}
       <ReviewNotice
         course={course}
-        onChange={(changedCourse) => {
+        onChange={(changedCourse, text) => {
           setCourse(changedCourse);
-          setNotice('Your course is a draft again');
+          setNotice(text);
         }}
       />
 
@@ -255,7 +255,11 @@ export default function CourseResources() {
                   <Button variant="text" aria-label={`Details of ${resource.title}`} onClick={() => select(resource)}>
                     Details
                   </Button>
-                  <DownloadLink path={`${path}/${resource.id}/file`} aria-label={`Download ${resource.title}`}>
+                  <DownloadLink
+                    path={`${path}/${resource.id}/file`}
+                    canUpload={isDraft}
+                    aria-label={`Download ${resource.title}`}
+                  >
                     Download
                   </DownloadLink>
                   {isDraft && (

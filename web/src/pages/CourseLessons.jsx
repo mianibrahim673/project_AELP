@@ -299,9 +299,9 @@ export default function CourseLessons() {
       {changed.length > 0 && <p className="muted small">You have changes that are not saved.</p>}
       <ReviewNotice
         course={course}
-        onChange={(changedCourse) => {
+        onChange={(changedCourse, text) => {
           setCourse(changedCourse);
-          setNotice('Your course is a draft again');
+          setNotice(text);
         }}
       />
 
@@ -374,7 +374,12 @@ export default function CourseLessons() {
               {selected ? (
                 <>
                   {selected.video && (
-                    <LessonVideo key={selected.video.uploadedAt} path={`${path}/lessons/${selected.id}/video`} video={selected.video} />
+                    <LessonVideo
+                      key={selected.video.uploadedAt}
+                      path={`${path}/lessons/${selected.id}/video`}
+                      video={selected.video}
+                      canUpload={isDraft}
+                    />
                   )}
                   <form id={FORM_ID} onSubmit={save}>
                     <fieldset className="plain-fieldset" disabled={!isDraft || busy}>

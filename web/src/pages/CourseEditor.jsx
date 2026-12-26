@@ -12,7 +12,7 @@ import ReviewNotice from '../components/ReviewNotice.jsx';
 import Select from '../components/Select.jsx';
 import StepBar from '../components/StepBar.jsx';
 import TextArea from '../components/TextArea.jsx';
-import { COURSE_STEPS, LEVELS } from '../config/courses.js';
+import { CHECKED_STATUSES, COURSE_STEPS, LEVELS } from '../config/courses.js';
 import { api, errorMessage } from '../lib/api.js';
 import { useLeaveWarning } from '../lib/useLeaveWarning.jsx';
 
@@ -118,7 +118,7 @@ export default function CourseEditor() {
       });
       show(result.course);
       let done = 'Your draft is saved';
-      if (result.course.status === 'published') {
+      if (CHECKED_STATUSES.includes(result.course.status)) {
         done = result.course.pendingEdit
           ? 'Your changes are sent for review'
           : 'This is what students see already, so there is nothing to review';
@@ -170,10 +170,10 @@ export default function CourseEditor() {
   const options = categoryOptions(categories, [course?.category, course?.pendingEdit?.category].filter(Boolean));
   // A new course is a draft too.
   const isDraft = !course || course.status === 'draft';
-  const isPublished = course?.status === 'published';
+  const isChecked = CHECKED_STATUSES.includes(course?.status);
   const missing = course?.checklist.filter(({ done }) => !done) ?? [];
-  const canSave = isDraft || (isPublished && unsaved);
-  const saveLabel = isPublished ? 'Send changes for review' : 'Save draft';
+  const canSave = isDraft || (isChecked && unsaved);
+  const saveLabel = isChecked ? 'Send changes for review' : 'Save draft';
 
   return (
     <>
@@ -209,9 +209,9 @@ export default function CourseEditor() {
       {course && (
         <ReviewNotice
           course={course}
-          onChange={(changed) => {
+          onChange={(changed, text) => {
             show(changed);
-            setNotice('Your course is a draft again');
+            setNotice(text);
           }}
         />
       )}
@@ -235,7 +235,7 @@ export default function CourseEditor() {
             </p>
           )}
           <form id={FORM_ID} onSubmit={save}>
-            <fieldset className="plain-fieldset form-grid" disabled={!isDraft && !isPublished}>
+            <fieldset className="plain-fieldset form-grid" disabled={!isDraft && !isChecked}>
               <div className="form-wide">
                 <Field
                   label="Course title"

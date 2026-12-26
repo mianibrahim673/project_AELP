@@ -5,6 +5,8 @@ import AuthLayout from './layouts/AuthLayout.jsx';
 import RoleLayout from './layouts/RoleLayout.jsx';
 import { rolePath } from './lib/landing.js';
 import AdminCategories from './pages/AdminCategories.jsx';
+import AdminReview from './pages/AdminReview.jsx';
+import AdminReviews from './pages/AdminReviews.jsx';
 import ChooseRole from './pages/ChooseRole.jsx';
 import ClientProfile from './pages/ClientProfile.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
@@ -40,7 +42,11 @@ const ROLE_PAGES = {
     { path: 'live-classes', Page: InstructorLiveClasses },
     { path: 'settings/:tab?', Page: InstructorProfile },
   ],
-  admin: [{ path: 'categories', Page: AdminCategories }],
+  admin: [
+    { path: 'reviews', Page: AdminReviews },
+    { path: 'reviews/:id', Page: AdminReview },
+    { path: 'categories', Page: AdminCategories },
+  ],
 };
 
 export default function App() {

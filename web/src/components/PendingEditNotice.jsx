@@ -4,7 +4,7 @@ import { momentText } from '../lib/format.js';
 import Button from './Button.jsx';
 import Card from './Card.jsx';
 
-// Says that new information of a published course waits for an admin, and takes it back.
+// Says that new information of a published course waits for an admin or was sent back, and removes it.
 // onChange gets the course after that.
 export default function PendingEditNotice({ course, onChange }) {
   const [busy, setBusy] = useState(false);
@@ -21,11 +21,16 @@ export default function PendingEditNotice({ course, onChange }) {
     }
   }
 
+  const { refusal, sentAt } = course.pendingEdit;
+
   return (
-    <Card title="Your changes wait for review" className="review-notice">
+    <Card title={refusal ? 'Your changes were sent back' : 'Your changes wait for review'} className="review-notice">
+      {refusal && <p className="bio">{refusal}</p>}
       <p className="muted">
-        Sent on {momentText(course.pendingEdit.sentAt)}. The form below shows the new information. Until an admin has
-        checked it, students see the old one, with the title “{course.title}”.
+        {refusal
+          ? 'Correct the form below and send it again.'
+          : `Sent on ${momentText(sentAt)}. The form below shows the new information.`}{' '}
+        Until an admin approves it, the course keeps its old information, with the title “{course.title}”.
       </p>
       {message && (
         <p className="form-error" role="alert">

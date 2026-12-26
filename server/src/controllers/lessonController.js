@@ -6,6 +6,7 @@ import { checkVideoFile } from '../services/videoFile.js';
 import { HttpError } from '../utils/httpError.js';
 import { parseLesson, parseOutline, parseSection } from '../validators/lesson.js';
 import { readUploadHeaders } from '../validators/upload.js';
+import { lessonNotFound, sendVideo } from './courseFiles.js';
 import { notDraft, notFound, ownCourse, ownDraft, readId } from './ownCourse.js';
 
 // Every change is one step in the database that also checks that the course is a draft. So nothing
@@ -14,7 +15,6 @@ import { notDraft, notFound, ownCourse, ownDraft, readId } from './ownCourse.js'
 const { maxSections, maxLessons, maxTotalMegabytes } = LESSON_RULES;
 const MAX_TOTAL = maxTotalMegabytes * 1024 * 1024;
 const sectionNotFound = () => new HttpError(404, 'Section not found');
-const lessonNotFound = () => new HttpError(404, 'Lesson not found');
 const wrongSection = () =>
   new HttpError(400, 'Please check the form', { section: 'This section is not there any more' });
 
@@ -251,23 +251,10 @@ export async function saveVideo(req, res) {
   res.json(outlineView(course));
 }
 
-// Only the instructor's own videos for now. It works while the course is in review too.
+// The instructor's own videos. It works while the course is in review too.
 export async function playVideo(req, res) {
   const own = ownCourse(req);
   const course = await Course.findOne(own);
   if (!course) throw notFound();
-  const file = course.lessons.id(lessonId(req))?.file;
-  if (!file) throw lessonNotFound();
-
-  try {
-    await privateStorage.send(res, file, {
-      'Content-Type': 'video/mp4',
-      'Content-Disposition': 'inline',
-      'X-Content-Type-Options': 'nosniff',
-      'Cache-Control': 'private, no-store',
-    });
-  } catch (error) {
-    if (error.code === 'ENOENT') throw lessonNotFound();
-    throw error;
-  }
+  await sendVideo(res, course, lessonId(req));
 }

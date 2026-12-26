@@ -1,8 +1,12 @@
 // The same values are in web/src/config/courses.js.
 export const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 
-// draft: only its instructor sees it. review: waits for an admin. published: students see it.
-export const COURSE_STATUSES = ['draft', 'review', 'published'];
+// draft: only its instructor sees it. review: waits for an admin. published: students can find it.
+// unpublished: an admin has checked it, but the instructor hides it for now.
+export const COURSE_STATUSES = ['draft', 'review', 'published', 'unpublished'];
+
+// An admin has checked these once. Only their information and price can still change.
+export const CHECKED_STATUSES = ['published', 'unpublished'];
 
 // In whole rupees. The website gets these from the server, so they are only here.
 // feePercent is an example. Nobody has decided the real fee, and no real payment is taken.

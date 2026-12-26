@@ -140,6 +140,8 @@ describe('courses of an instructor', () => {
       coverUrl: null,
       price: null,
       publishOn: null,
+      waitsUntil: null,
+      refusal: null,
       pendingEdit: null,
       students: 0,
       rating: null,
@@ -509,7 +511,8 @@ describe('a published course', () => {
         [course.title, course.category.name, course.level, course.outcomes, course.status],
         ['TypeScript basics', 'Design', 'Beginner', ['Write types'], 'published'],
       );
-      const { sentAt, ...edit } = course.pendingEdit;
+      const { sentAt, refusal, ...edit } = course.pendingEdit;
+      assert.equal(refusal, null);
       assert.ok(Date.now() - Date.parse(sentAt) < 10_000);
       assert.deepEqual(edit, { ...changes, category: { id: code.id, name: 'Code' } });
     }

@@ -57,7 +57,7 @@ export default function ProofUpload({ qualifications, onChange }) {
       />
       {chosen.proof && (
         <div className="header-actions">
-          <DownloadLink key={path} variant="secondary" path={path}>
+          <DownloadLink key={path} variant="secondary" path={path} canUpload>
             Download proof
           </DownloadLink>
           <Button variant="text" onClick={remove} disabled={proof.busy}>

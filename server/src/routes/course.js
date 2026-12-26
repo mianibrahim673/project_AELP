@@ -8,8 +8,10 @@ import {
   deletePendingEdit,
   listCourses,
   openCourse,
+  publishCourse,
   saveCourseCover,
   submitCourse,
+  unpublishCourse,
   withdrawCourse,
 } from '../controllers/courseController.js';
 import {
@@ -53,6 +55,8 @@ export function createCourseRouter({ courseCoverLimit = 30, resourceLimit = 100,
   router.put('/:id/price', asyncHandler(changePrice));
   router.post('/:id/submit', asyncHandler(submitCourse));
   router.post('/:id/withdraw', asyncHandler(withdrawCourse));
+  router.post('/:id/publish', asyncHandler(publishCourse));
+  router.post('/:id/unpublish', asyncHandler(unpublishCourse));
   router
     .route('/:id/cover')
     .put(limitRequests(courseCoverLimit), readCover, asyncHandler(saveCourseCover))

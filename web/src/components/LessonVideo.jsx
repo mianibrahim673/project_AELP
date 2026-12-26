@@ -3,13 +3,19 @@ import { fileState, fileUrl } from '../lib/api.js';
 import { fileSize } from '../lib/format.js';
 
 const PROBLEMS = {
-  gone: 'This video is not on the server any more. Please upload it again.',
-  there: 'Your browser cannot play this video. Save it as MP4 with H.264 and upload it again.',
+  gone: 'This video is not on the server any more.',
+  there: 'Your browser cannot play this video.',
   unknown: 'The video could not be loaded. Please reload the page.',
 };
+// What the instructor can do about it.
+const HELP = {
+  gone: ' Please upload it again.',
+  there: ' Save it as MP4 with H.264 and upload it again.',
+};
 
-// Plays the video of a lesson. The server sends it only to the instructor of the course.
-export default function LessonVideo({ path, video }) {
+// Plays the video of a lesson. The server decides who may watch it.
+// canUpload: whether this user can replace the video.
+export default function LessonVideo({ path, video, canUpload = false }) {
   // What went wrong, or null: see PROBLEMS.
   const [problem, setProblem] = useState(null);
   return (
@@ -25,6 +31,7 @@ export default function LessonVideo({ path, video }) {
       {problem && (
         <p className="form-error small" role="alert">
           {PROBLEMS[problem]}
+          {canUpload && HELP[problem]}
         </p>
       )}
       <p className="muted small resource-file">

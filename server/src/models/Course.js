@@ -49,6 +49,8 @@ const pendingEditSchema = new mongoose.Schema({
   level: { type: String, enum: LEVELS, required: true },
   outcomes: { type: [String], required: true },
   sentAt: { type: Date, default: Date.now },
+  // Why an admin refused it, or null while it waits.
+  refusal: { type: String, default: null },
 });
 
 // A course starts as a draft. Everything after the level may be empty in a draft, and later steps
@@ -73,6 +75,10 @@ const courseSchema = new mongoose.Schema(
     publishOn: { type: String, default: null },
     // Never taken from a form. Only the server changes it.
     status: { type: String, enum: COURSE_STATUSES, default: 'draft' },
+    // When it was sent for review the last time.
+    submittedAt: { type: Date, default: null },
+    // Why an admin sent the course back, or null.
+    refusal: { type: String, default: null },
     pendingEdit: { type: pendingEditSchema, default: null },
   },
   { timestamps: true },

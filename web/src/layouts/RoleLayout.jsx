@@ -15,7 +15,10 @@ const PAGES = {
     { to: '/instructor/live-classes', label: 'Live classes' },
     { to: '/instructor/settings', label: 'Settings' },
   ],
-  admin: [{ to: '/admin/categories', label: 'Categories' }],
+  admin: [
+    { to: '/admin/reviews', label: 'Course reviews' },
+    { to: '/admin/categories', label: 'Categories' },
+  ],
 };
 
 // The dashboard frame of one role.
