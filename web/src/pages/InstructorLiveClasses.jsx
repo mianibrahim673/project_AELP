@@ -33,6 +33,14 @@ function ClassRow({ liveClass, children }) {
   );
 }
 
+function QuestionsLink({ liveClass: { id, title } }) {
+  return (
+    <Button variant="text" to={`${PAGE}/${id}`} aria-label={`Questions in ${title}`}>
+      Questions
+    </Button>
+  );
+}
+
 function CancelDialog({ liveClass, onClose, onCancelled }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -165,6 +173,7 @@ export default function InstructorLiveClasses() {
                         Start
                       </a>
                     )}
+                    {wait <= data.rules.joinEarlyMinutes * 60_000 && <QuestionsLink liveClass={one} />}
                     {!started && (
                       <>
                         <Button
@@ -191,7 +200,9 @@ export default function InstructorLiveClasses() {
                 <h2 className="portfolio-title">Past classes</h2>
                 <ul className="status-list">
                   {past.map((one) => (
-                    <ClassRow key={one.id} liveClass={one} />
+                    <ClassRow key={one.id} liveClass={one}>
+                      <QuestionsLink liveClass={one} />
+                    </ClassRow>
                   ))}
                 </ul>
               </>

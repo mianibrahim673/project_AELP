@@ -7,3 +7,6 @@ export const LIVE_CLASS_RULES = {
   maxDaysAhead: 365,
   maxUpcoming: 100,
 };
+
+// The questions of one class. maxEach: for each student. shown: only the last ones are sent.
+export const QUESTION_RULES = { minLength: 3, maxLength: 500, maxEach: 20, shown: 300 };

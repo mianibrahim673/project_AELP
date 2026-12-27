@@ -1280,6 +1280,21 @@ textarea.control {
   margin: 0 auto 12px;
 }
 
+.question-list {
+  display: grid;
+  gap: 14px;
+  max-height: 460px;
+  margin: 0 0 16px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.question-list p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .player-options {
   display: flex;
   flex-wrap: wrap;

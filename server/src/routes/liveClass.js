@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { markQuestion, openQuestions, removeQuestion } from '../controllers/classQuestionController.js';
 import {
   addLiveClass,
   changeLiveClass,
@@ -17,6 +18,8 @@ export function createLiveClassRouter() {
 
   router.route('/').get(asyncHandler(listLiveClasses)).post(asyncHandler(addLiveClass));
   router.route('/:id').put(asyncHandler(changeLiveClass)).delete(asyncHandler(deleteLiveClass));
+  router.get('/:id/questions', asyncHandler(openQuestions));
+  router.route('/:id/questions/:questionId').put(asyncHandler(markQuestion)).delete(asyncHandler(removeQuestion));
 
   return router;
 }

@@ -1,5 +1,6 @@
 import { LIVE_CLASS_RULES } from '../config/liveClasses.js';
 import Attendance from '../models/Attendance.js';
+import ClassQuestion from '../models/ClassQuestion.js';
 import Course from '../models/Course.js';
 import LiveClass from '../models/LiveClass.js';
 import { HttpError } from '../utils/httpError.js';
@@ -7,15 +8,15 @@ import { parseLiveClass, parseLiveClassCourse } from '../validators/liveClass.js
 import { readId } from './ownCourse.js';
 
 const PAST_SHOWN = 20;
-const WITH_COURSE = { path: 'course', select: 'title' };
+export const WITH_COURSE = { path: 'course', select: 'title' };
 const DUPLICATE_KEY = 11000;
 
-const notFound = () => new HttpError(404, 'Live class not found');
+export const notFound = () => new HttpError(404, 'Live class not found');
 const busyThen = () =>
   new HttpError(409, 'Please check the form', { time: 'You have another class at this time' });
 
 // The status of the course does not matter: a class can be planned before the course is published.
-const classView = (liveClass) => ({
+export const classView = (liveClass) => ({
   id: liveClass.id,
   title: liveClass.title,
   // null when the course was deleted at the same moment.
@@ -27,7 +28,7 @@ const classView = (liveClass) => ({
 });
 
 // Every search includes the logged-in user, so the class of someone else is "not found".
-const ownClass = (req) => ({ _id: readId(req.params.id, notFound()), instructor: req.user._id });
+export const ownClass = (req) => ({ _id: readId(req.params.id, notFound()), instructor: req.user._id });
 
 // The same, but only before it starts. After that, nobody may change what the students came to.
 const ownWaiting = (req) => ({ ...ownClass(req), startsAt: { $gt: new Date() } });
@@ -110,6 +111,6 @@ export async function deleteLiveClass(req, res) {
   const own = ownWaiting(req);
   const { deletedCount } = await LiveClass.deleteOne(own);
   if (deletedCount === 0) throw await refusal(req);
-  await Attendance.deleteMany({ liveClass: own._id });
+  await Promise.all([Attendance, ClassQuestion].map((model) => model.deleteMany({ liveClass: own._id })));
   res.json({ deleted: true });
 }

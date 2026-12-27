@@ -1,7 +1,8 @@
-import { LIVE_CLASS_RULES } from '../config/liveClasses.js';
+import { LIVE_CLASS_RULES, QUESTION_RULES } from '../config/liveClasses.js';
 import { isDay, isTime, momentInPakistan } from '../utils/day.js';
 import { text } from '../utils/text.js';
 import { isId, lengthProblem, refuseProblems } from './fields.js';
+import { parseRequestId } from './wallet.js';
 
 const MAX_AHEAD = LIVE_CLASS_RULES.maxDaysAhead * 24 * 60 * 60 * 1000;
 const MAX_LINK = 500;
@@ -40,6 +41,12 @@ export function parseLiveClass(body) {
 
   const startsAt = momentInPakistan(day, time);
   return { title, startsAt, endsAt: new Date(startsAt.getTime() + minutes * 60 * 1000), meetingUrl };
+}
+
+export function parseQuestion(body) {
+  const question = text(body?.text);
+  refuseProblems({ text: lengthProblem(question, QUESTION_RULES.minLength, QUESTION_RULES.maxLength) });
+  return { text: question, requestId: parseRequestId(body) };
 }
 
 // The course is chosen once. The controller checks that it belongs to the user.

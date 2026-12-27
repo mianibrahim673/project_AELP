@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import Attendance from '../src/models/Attendance.js';
+import ClassQuestion from '../src/models/ClassQuestion.js';
 import Course from '../src/models/Course.js';
 import Enrollment from '../src/models/Enrollment.js';
 import LiveClass from '../src/models/LiveClass.js';
@@ -15,7 +16,7 @@ import { today } from '../src/utils/day.js';
 const SECRET = 'test-only-secret-with-more-than-32-characters';
 const LINK = 'https://meet.example.com/abc';
 const MINUTE = 60_000;
-const MODELS = [User, Course, Enrollment, LiveClass, Attendance];
+const MODELS = [User, Course, Enrollment, LiveClass, Attendance, ClassQuestion];
 
 let database;
 let app;
@@ -146,5 +147,93 @@ describe('joining a live class', () => {
     await send('delete', url, teacher.cookie).expect(200);
     assert.equal(await Attendance.countDocuments(), 0);
     assert.equal((await look(id)).status, 404);
+  });
+});
+
+describe('questions in a live class', () => {
+  const newId = () => {
+    count += 1;
+    return String(count).padStart(32, '0');
+  };
+  const read = (id, cookie) => send('get', `/student/classes/${id}/questions`, cookie);
+  const ask = (id, text, cookie, requestId = newId()) =>
+    send('post', `/student/classes/${id}/questions`, cookie).send({ text, requestId });
+  const own = (method, id, questionId = '', cookie = teacher.cookie) =>
+    send(method, `/instructor/live-classes/${id}/questions${questionId && `/${questionId}`}`, cookie);
+  const texts = ({ body }) => body.questions.map(({ text }) => text);
+
+  test('are for all students of the course and the instructor', async () => {
+    const { id } = await addClass(0);
+    const second = await addUser(['student'], 'Usman Raza');
+    assert.equal((await ask(id, 'May I?', second.cookie)).status, 404);
+    await Enrollment.create({ user: second.user, course });
+    await ask(id, '  What is a hook? ').expect(200);
+    const { body } = await ask(id, 'Why?', second.cookie).expect(200);
+    const views = body.questions.map(({ id: questionId, askedAt, ...rest }) => rest);
+    assert.deepEqual(views, [
+      { name: 'Ayesha Khan', isMine: false, text: 'What is a hook?', isAnswered: false },
+      { name: 'Usman Raza', isMine: true, text: 'Why?', isAnswered: false },
+    ]);
+    const mine = await own('get', id).expect(200);
+    assert.deepEqual(texts(mine), ['What is a hook?', 'Why?']);
+    assert.equal(mine.body.liveClass.title, 'Hooks');
+    // No email or other private detail of a student.
+    assert.doesNotMatch(JSON.stringify([body, mine.body]), /@example/);
+  });
+
+  test('can be asked only while the class is open, and read also later', async () => {
+    for (const [startsIn, status] of [[16, 409], [14, 200], [-59, 200], [-61, 409]]) {
+      const { id } = await addClass(startsIn);
+      assert.equal((await ask(id, 'Now?')).status, status, `${startsIn} minutes`);
+      assert.equal(texts(await read(id).expect(200)).length, status === 200 ? 1 : 0);
+    }
+  });
+
+  test('have limits, and a double click asks once', async () => {
+    const { id } = await addClass(0);
+    for (const text of ['', ' a ', 'x'.repeat(501), null, { $gt: '' }]) {
+      const { status, body } = await ask(id, text);
+      assert.deepEqual([status, Object.keys(body.fields)], [400, ['text']]);
+    }
+    assert.equal((await ask(id, 'Fine?', undefined, 'x')).status, 400);
+    const requestId = newId();
+    const answers = await Promise.all(Array.from({ length: 6 }, () => ask(id, 'Once?', undefined, requestId)));
+    assert.deepEqual([...new Set(answers.map(({ status }) => status))], [200]);
+    assert.deepEqual(texts(await read(id)), ['Once?']);
+    for (let index = 2; index <= 20; index += 1) await ask(id, `Question ${index}`).expect(200);
+    assert.equal((await ask(id, 'Too many')).status, 409);
+    // The same request again is still fine.
+    await ask(id, 'Once?', undefined, requestId).expect(200);
+  });
+
+  test('can be marked and removed only by the own instructor', async () => {
+    const { id } = await addClass(-61);
+    const other = await addClass(200);
+    const { id: questionId } = await ClassQuestion.create({ liveClass: id, student: student.user, text: 'Why?', requestId: newId() });
+    const mark = (isAnswered, cookie, classId = id) => own('put', classId, questionId, cookie).send({ isAnswered });
+    assert.equal((await mark(true).expect(200)).body.questions[0].isAnswered, true);
+    assert.equal((await read(id)).body.questions[0].isAnswered, true);
+    assert.equal((await mark(false).expect(200)).body.questions[0].isAnswered, false);
+    assert.equal((await mark('true')).status, 400);
+
+    const stranger = await addUser(['instructor'], 'Sara Malik');
+    for (const [cookie, status] of [[stranger.cookie, 404], [student.cookie, 403], [null, 401]]) {
+      assert.equal((await own('get', id, '', cookie)).status, status);
+      assert.equal((await mark(true, cookie)).status, status);
+      assert.equal((await own('delete', id, questionId, cookie)).status, status);
+    }
+    // A question belongs to one class.
+    assert.equal((await mark(true, undefined, other.id)).status, 404);
+    assert.equal((await own('delete', id, 'x')).status, 404);
+    assert.deepEqual(texts(await own('delete', id, questionId).expect(200)), []);
+    assert.equal((await own('delete', id, questionId)).status, 404);
+  });
+
+  test('go away with a cancelled class', async () => {
+    const { id } = await addClass(5);
+    await ask(id, 'Early?').expect(200);
+    await send('delete', `/instructor/live-classes/${id}`, teacher.cookie).expect(200);
+    assert.equal(await ClassQuestion.countDocuments(), 0);
+    assert.equal((await read(id)).status, 404);
   });
 });

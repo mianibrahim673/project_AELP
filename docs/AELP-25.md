@@ -51,7 +51,7 @@ Login, student ka role aur course mein enrollment zaroori hai.
 
 - Video call hamari website ke andar nahi chalti. Woh Google Meet ya Zoom par hoti hai.
 - Jis ke paas link aa gaya, woh use kisi ko bhej sakta hai. Is se bachne ke liye instructor Meet ya Zoom mein "waiting room" on rakhe.
-- Class ke dauran sawal poochna AELP-27 mein aayega.
+- Class ke dauran sawal poochna AELP-27 mein bana.
 
 ## Chala kar dekhein
 

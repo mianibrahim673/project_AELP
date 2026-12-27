@@ -42,10 +42,11 @@ const inPakistan = (locale, options) => {
   return (moment) => format.format(new Date(moment));
 };
 const dayName = inPakistan('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-const clock = inPakistan('en-US', { hour: 'numeric', minute: '2-digit' });
+// "6:00 PM"
+export const clockTime = inPakistan('en-US', { hour: 'numeric', minute: '2-digit' });
 
 // "Sat, 26 Dec 2026, 6:00 PM"
-export const momentText = (moment) => `${dayName(moment)}, ${clock(moment)}`;
+export const momentText = (moment) => `${dayName(moment)}, ${clockTime(moment)}`;
 
 // "Sat, 26 Dec 2026" for a day such as "2026-12-26"
 export const dayText = (day) => dayName(`${day}T12:00:00+05:00`);
