@@ -102,6 +102,7 @@ describe('joining a live class', () => {
       minutes: 60,
       opensAt: new Date(startsAt - 15 * MINUTE).toISOString(),
       joined: false,
+      hasRecording: false,
     });
     assert.ok(Math.abs(Date.parse(now) - Date.now()) < MINUTE);
   });

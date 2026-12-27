@@ -8,9 +8,12 @@ import { HttpError } from '../utils/httpError.js';
 export const lessonNotFound = () => new HttpError(404, 'Lesson not found');
 export const fileNotFound = () => new HttpError(404, 'File not found');
 
-export async function sendVideo(res, course, lessonId) {
-  const file = course.lessons.id(lessonId)?.file;
-  if (!file) throw lessonNotFound();
+export const sendVideo = (res, course, lessonId) =>
+  sendVideoFile(res, course.lessons.id(lessonId)?.file, lessonNotFound);
+
+// file: the name in the private folder, or nothing. notFound: makes the error for a missing video.
+export async function sendVideoFile(res, file, notFound) {
+  if (!file) throw notFound();
 
   try {
     await privateStorage.send(res, file, {
@@ -20,7 +23,7 @@ export async function sendVideo(res, course, lessonId) {
       'Cache-Control': 'private, no-store',
     });
   } catch (error) {
-    if (error.code === 'ENOENT') throw lessonNotFound();
+    if (error.code === 'ENOENT') throw notFound();
     throw error;
   }
 }

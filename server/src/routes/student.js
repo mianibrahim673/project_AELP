@@ -10,7 +10,7 @@ import {
   savePosition,
   saveProgress,
 } from '../controllers/learningController.js';
-import { askClassQuestion, joinClass, openClass, openClassQuestions } from '../controllers/classRoomController.js';
+import { askClassQuestion, joinClass, openClass, openClassQuestions, playClassRecording } from '../controllers/classRoomController.js';
 import { listNotifications, readAllNotifications, readNotification } from '../controllers/notificationController.js';
 import { buy, openReceipt } from '../controllers/paymentController.js';
 import { addMoney, listTransactions, openWallet } from '../controllers/walletController.js';
@@ -38,6 +38,7 @@ export function createStudentRouter() {
   router.get('/learning/:id/resources/:resourceId/view', asyncHandler(viewLearningFile));
   router.get('/classes/:id', asyncHandler(openClass));
   router.post('/classes/:id/join', asyncHandler(joinClass));
+  router.get('/classes/:id/recording', asyncHandler(playClassRecording));
   router.route('/classes/:id/questions').get(asyncHandler(openClassQuestions)).post(asyncHandler(askClassQuestion));
   router.get('/notifications', asyncHandler(listNotifications));
   router.put('/notifications/read', asyncHandler(readAllNotifications));

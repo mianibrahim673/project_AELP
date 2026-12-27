@@ -130,6 +130,9 @@ export default function InstructorLiveClasses() {
           <h1>Live classes</h1>
           <p className="muted">Plan a class at a fixed time. All times are in Pakistan time.</p>
         </div>
+        <Button variant="secondary" to={`${PAGE}/recordings`}>
+          Recordings
+        </Button>
       </div>
       {data && message && (
         <p className="form-error" role="alert">

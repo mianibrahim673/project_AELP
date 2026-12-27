@@ -84,6 +84,31 @@ function LiveClasses({ classes }) {
   );
 }
 
+function Recordings({ recordings }) {
+  return (
+    <Card title="Class recordings">
+      <ul className="status-list">
+        {recordings.map(({ id, title, startsAt, duration }) => (
+          <li key={id}>
+            <span className="role-icon">
+              <Play size={20} aria-hidden="true" />
+            </span>
+            <div className="resource-name">
+              <strong>{title}</strong>
+              <span className="muted small table-note">
+                {[momentText(startsAt), duration !== null && durationText(duration)].filter(Boolean).join(', ')}
+              </span>
+            </div>
+            <Button variant="secondary" to={`/student/classes/${id}`} aria-label={`Watch the recording of ${title}`}>
+              Watch
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 function Files({ course, path }) {
   const placeOf = (id) => course.sections.find((section) => section.id === id)?.title ?? 'Whole course';
   return (
@@ -192,6 +217,7 @@ function Room({ course, saved }) {
         <Lessons course={course} path={path} current={current} progress={progress} />
         <div className="stack">
           {course.liveClasses.length > 0 && <LiveClasses classes={course.liveClasses} />}
+          {course.recordings.length > 0 && <Recordings recordings={course.recordings} />}
           {course.resources.length > 0 && <Files course={course} path={path} />}
         </div>
       </div>

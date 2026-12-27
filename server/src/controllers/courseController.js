@@ -217,9 +217,11 @@ export async function deleteCourse(req, res) {
   const own = ownDraft(req);
   const course = await Course.findOneAndDelete(own);
   if (!course) throw await notDraft(own);
+  const classes = await LiveClass.find({ course: course._id });
   await LiveClass.deleteMany({ course: course._id });
   if (course.cover) await storage.discard(course.cover);
-  const files = [...course.lessons, ...course.resources].map(({ file }) => file).filter(Boolean);
+  const recordings = classes.map(({ recording }) => recording).filter(Boolean);
+  const files = [...course.lessons, ...course.resources, ...recordings].map(({ file }) => file).filter(Boolean);
   await Promise.all(files.map((file) => privateStorage.discard(file)));
   res.json({ deleted: true });
 }

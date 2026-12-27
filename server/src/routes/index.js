@@ -28,7 +28,7 @@ export function createRoutes(options) {
   router.use('/files', storage.router());
   router.use('/admin', createAdminRouter());
   router.use('/instructor/courses', createCourseRouter(options));
-  router.use('/instructor/live-classes', createLiveClassRouter());
+  router.use('/instructor/live-classes', createLiveClassRouter(options));
   router.use('/instructor/earnings', createEarningsRouter());
   router.use('/student', createStudentRouter());
   router.get('/categories', requireDatabase, asyncHandler(listVisibleCategories));

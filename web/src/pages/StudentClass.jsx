@@ -5,6 +5,7 @@ import Badge from '../components/Badge.jsx';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
 import ClassQuestions from '../components/ClassQuestions.jsx';
+import LessonVideo from '../components/LessonVideo.jsx';
 import LoadState from '../components/LoadState.jsx';
 import { api, errorMessage } from '../lib/api.js';
 import { durationText, momentText } from '../lib/format.js';
@@ -70,7 +71,7 @@ export default function StudentClass() {
     );
   }
 
-  const { title, course, instructor, startsAt, endsAt, minutes, opensAt, joined } = data.liveClass;
+  const { title, course, instructor, startsAt, endsAt, minutes, opensAt, joined, hasRecording } = data.liveClass;
   const time = now + data.late;
   const isOver = time >= Date.parse(endsAt);
   const isOpen = !isOver && time >= Date.parse(opensAt);
@@ -92,37 +93,44 @@ export default function StudentClass() {
         </div>
         {isLive && <Badge tone="green">Live now</Badge>}
       </div>
-      <div className={isOver || isOpen ? 'side-layout' : undefined}>
-        <Card title={momentText(startsAt)} className="class-stage">
-          <span className="role-icon">
-            <Video size={20} aria-hidden="true" />
-          </span>
-          <p className="muted">{durationText(minutes * 60)}, Pakistan time</p>
-          {isOver && <p>{joined || meetingUrl ? 'This class has ended. You joined it.' : 'This class has ended.'}</p>}
-          {!isOver && !isOpen && <p>You can join from {momentText(opensAt)}. Keep this page open, and the button appears.</p>}
-          {isOpen && (
-            <>
-              <p>The class is a video meeting on another website. It opens in a new tab.</p>
-              <Button disabled={busy} onClick={join}>
-                {joined || meetingUrl ? 'Join again' : 'Join class'}
-              </Button>
-            </>
-          )}
-          {isOpen && meetingUrl && (
-            <p className="small">
-              No new tab?{' '}
-              <a className="text-link" href={meetingUrl} target="_blank" rel="noopener noreferrer">
-                Open the meeting here
-              </a>
-            </p>
-          )}
-          {message && (
-            <p className="form-error" role="alert">
-              {message}
-            </p>
-          )}
-        </Card>
-        {(isOver || isOpen) && <ClassQuestions path={path} isOpen={isOpen} />}
+      <div className="stack">
+        {hasRecording && (
+          <Card title="Recording" className="lesson-player">
+            <LessonVideo path={`${path}/recording`} title={title} />
+          </Card>
+        )}
+        <div className={isOver || isOpen ? 'side-layout' : undefined}>
+          <Card title={momentText(startsAt)} className="class-stage">
+            <span className="role-icon">
+              <Video size={20} aria-hidden="true" />
+            </span>
+            <p className="muted">{durationText(minutes * 60)}, Pakistan time</p>
+            {isOver && <p>{joined || meetingUrl ? 'This class has ended. You joined it.' : 'This class has ended.'}</p>}
+            {!isOver && !isOpen && <p>You can join from {momentText(opensAt)}. Keep this page open, and the button appears.</p>}
+            {isOpen && (
+              <>
+                <p>The class is a video meeting on another website. It opens in a new tab.</p>
+                <Button disabled={busy} onClick={join}>
+                  {joined || meetingUrl ? 'Join again' : 'Join class'}
+                </Button>
+              </>
+            )}
+            {isOpen && meetingUrl && (
+              <p className="small">
+                No new tab?{' '}
+                <a className="text-link" href={meetingUrl} target="_blank" rel="noopener noreferrer">
+                  Open the meeting here
+                </a>
+              </p>
+            )}
+            {message && (
+              <p className="form-error" role="alert">
+                {message}
+              </p>
+            )}
+          </Card>
+          {(isOver || isOpen) && <ClassQuestions path={path} isOpen={isOpen} />}
+        </div>
       </div>
     </>
   );

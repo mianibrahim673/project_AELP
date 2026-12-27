@@ -10,6 +10,9 @@ export const LIVE_CLASS_RULES = {
   maxUpcoming: 100,
 };
 
+// The recordings. maxTotalMegabytes: all recordings of one instructor together.
+export const RECORDING_RULES = { types: ['mp4'], maxMegabytes: 500, maxTotalMegabytes: 5000 };
+
 // Reminders before a class. The email provider sends 300 emails a day for free. The rest is for the
 // codes that users need to sign up or to choose a new password.
 export const REMINDER_RULES = { beforeMinutes: 60, everySeconds: 60, maxEmailsPerDay: 200 };

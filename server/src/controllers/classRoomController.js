@@ -6,8 +6,10 @@ import { askQuestion, listQuestions } from '../services/classQuestions.js';
 import { findEnrolledCourse } from '../services/enrollment.js';
 import { HttpError } from '../utils/httpError.js';
 import { parseQuestion } from '../validators/liveClass.js';
+import { sendVideoFile } from './courseFiles.js';
 import { notFound } from './liveClassController.js';
 import { readId } from './ownCourse.js';
+import { recordingNotFound } from './recordingController.js';
 
 const DUPLICATE_KEY = 11000;
 
@@ -40,10 +42,18 @@ export async function openClass(req, res) {
       minutes: (endsAt - startsAt) / 60_000,
       opensAt: opensAt(liveClass),
       joined: Boolean(joined),
+      hasRecording: Boolean(liveClass.recording?.shared),
     },
     // The clock of the student's computer can be wrong.
     now: new Date(),
   });
+}
+
+// Only a recording that the instructor shares.
+export async function playClassRecording(req, res) {
+  const { liveClass } = await findClass(req);
+  const { recording } = liveClass;
+  await sendVideoFile(res, recording?.shared && recording.file, recordingNotFound);
 }
 
 // Joining and asking are possible from a few minutes before the class until its end.

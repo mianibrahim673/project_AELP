@@ -113,7 +113,7 @@ describe('enrolling in a free course', () => {
     assert.deepEqual(await stateOf(), { enrolled: true, inWishlist: false });
     const { body } = await learn().expect(200);
     const { sections, lessons, resources, ...rest } = body.course;
-    assert.deepEqual(rest, { id: course.id, title: 'React', instructor: 'Bilal Ahmed', liveClasses: [] });
+    assert.deepEqual(rest, { id: course.id, title: 'React', instructor: 'Bilal Ahmed', liveClasses: [], recordings: [] });
     assert.deepEqual(lessons.map(({ title, isOpen }) => [title, isOpen]), [['Why?', true], ['Later', false]]);
     assert.deepEqual(lessons[0].section, sections[0].id);
     assert.deepEqual(resources.map(({ title, allowDownload }) => [title, allowDownload]), [['Sheet', true], ['Locked', false]]);

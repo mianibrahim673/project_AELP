@@ -100,9 +100,10 @@ export async function listLearning(req, res) {
 
 export async function openLearning(req, res) {
   const { enrollment, course } = await findOwn(req);
-  const [instructor, classes] = await Promise.all([
+  const [instructor, classes, recorded] = await Promise.all([
     User.findById(course.instructor).select('fullName'),
     LiveClass.find({ course: course._id, endsAt: { $gt: new Date() } }).sort({ startsAt: 1 }),
+    LiveClass.find({ course: course._id, 'recording.shared': true }).sort({ startsAt: -1 }),
   ]);
   res.json({
     course: {
@@ -113,6 +114,7 @@ export async function openLearning(req, res) {
       lessons: lessonsInOrder(course).map((lesson) => lessonView(lesson, enrollment.positions)),
       resources: course.resources.map(resourceView),
       liveClasses: classes.map(classView),
+      recordings: recorded.map((one) => ({ ...classView(one), duration: one.recording.duration })),
     },
     progress: progressOf(enrollment, course),
   });

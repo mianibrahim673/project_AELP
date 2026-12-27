@@ -1267,6 +1267,15 @@ textarea.control {
   aspect-ratio: 16 / 9;
 }
 
+.recording-more {
+  flex-basis: 100%;
+}
+
+.recording-more .switch {
+  margin-bottom: 0;
+  font-weight: 400;
+}
+
 .class-stage {
   text-align: center;
 }
