@@ -1762,6 +1762,12 @@ textarea.control {
   margin-bottom: 0;
 }
 
+.long-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .bio {
   margin-top: 12px;
   white-space: pre-line;

@@ -1,4 +1,4 @@
-import { CircleCheck, ClipboardList, Lock, Play, Video } from 'lucide-react';
+import { CircleCheck, ClipboardList, FileText, Lock, Play, Video } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Badge from '../components/Badge.jsx';
@@ -147,6 +147,31 @@ function Quizzes({ quizzes }) {
   );
 }
 
+function Assignments({ tasks }) {
+  return (
+    <Card title="Assignments">
+      <ul className="status-list">
+        {tasks.map(({ id, title, dueOn, marks }) => (
+          <li key={id}>
+            <span className="role-icon">
+              <FileText size={20} aria-hidden="true" />
+            </span>
+            <div className="resource-name">
+              <strong>{title}</strong>
+              <span className="muted small table-note">
+                Due {dayText(dueOn)}, {marks} {marks === 1 ? 'mark' : 'marks'}
+              </span>
+            </div>
+            <Button variant="secondary" to={`/student/assignments/${id}`} aria-label={`Open assignment ${title}`}>
+              Open
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 function Files({ course, path }) {
   const placeOf = (id) => course.sections.find((section) => section.id === id)?.title ?? 'Whole course';
   return (
@@ -256,6 +281,7 @@ function Room({ course, saved }) {
         <div className="stack">
           {course.liveClasses.length > 0 && <LiveClasses classes={course.liveClasses} />}
           {course.quizzes.length > 0 && <Quizzes quizzes={course.quizzes} />}
+          {course.tasks.length > 0 && <Assignments tasks={course.tasks} />}
           {course.recordings.length > 0 && <Recordings recordings={course.recordings} />}
           {course.resources.length > 0 && <Files course={course} path={path} />}
         </div>
@@ -264,7 +290,7 @@ function Room({ course, saved }) {
   );
 }
 
-// The course of an enrolled student: videos, files, quizzes and live classes.
+// The course of an enrolled student: videos, files, quizzes, assignments and live classes.
 export default function LearnCourse() {
   const { id } = useParams();
   // { course, progress }, or null until loaded.

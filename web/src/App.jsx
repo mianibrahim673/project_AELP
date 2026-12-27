@@ -31,6 +31,7 @@ import InstructorQuizzes from './pages/InstructorQuizzes.jsx';
 import InstructorRecordings from './pages/InstructorRecordings.jsx';
 import InstructorRecords from './pages/InstructorRecords.jsx';
 import InstructorStudents from './pages/InstructorStudents.jsx';
+import InstructorTasks from './pages/InstructorTasks.jsx';
 import InstructorWithdraw from './pages/InstructorWithdraw.jsx';
 import LearnCourse from './pages/LearnCourse.jsx';
 import LearnFiles from './pages/LearnFiles.jsx';
@@ -53,9 +54,11 @@ import StudentQuiz from './pages/StudentQuiz.jsx';
 import StudentQuizResult from './pages/StudentQuizResult.jsx';
 import StudentReceipt from './pages/StudentReceipt.jsx';
 import StudentRefund from './pages/StudentRefund.jsx';
+import StudentTask from './pages/StudentTask.jsx';
 import StudentTransactions from './pages/StudentTransactions.jsx';
 import StudentWallet from './pages/StudentWallet.jsx';
 import StudentWishlist from './pages/StudentWishlist.jsx';
+import TaskEditor from './pages/TaskEditor.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
 
 const CompletedLearning = () => <StudentLearning completed />;
@@ -73,6 +76,7 @@ const ROLE_PAGES = {
     { path: 'learning/wishlist', Page: StudentWishlist },
     { path: 'classes/:id', Page: StudentClass },
     { path: 'quizzes/:id', Page: StudentQuiz },
+    { path: 'assignments/:id', Page: StudentTask },
     { path: 'quiz-results/:id', Page: StudentQuizResult },
     { path: 'learning/:id/files', Page: LearnFiles },
     { path: 'learning/:id/:lessonId?', Page: LearnCourse },
@@ -98,6 +102,8 @@ const ROLE_PAGES = {
     { path: 'live-classes', Page: InstructorLiveClasses },
     { path: 'quizzes', Page: InstructorQuizzes },
     { path: 'quizzes/:id', Page: QuizEditor },
+    { path: 'assignments', Page: InstructorTasks },
+    { path: 'assignments/:id', Page: TaskEditor },
     { path: 'earnings', Page: InstructorEarnings },
     { path: 'earnings/withdraw', Page: InstructorWithdraw },
     { path: 'earnings/history', Page: InstructorRecords },

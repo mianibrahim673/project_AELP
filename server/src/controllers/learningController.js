@@ -3,6 +3,7 @@ import Course from '../models/Course.js';
 import Enrollment from '../models/Enrollment.js';
 import Group from '../models/Group.js';
 import LiveClass from '../models/LiveClass.js';
+import Task from '../models/Task.js';
 import User from '../models/User.js';
 import WishlistItem from '../models/WishlistItem.js';
 import { classesFor } from '../services/classAudience.js';
@@ -106,12 +107,13 @@ export async function listLearning(req, res) {
 
 export async function openLearning(req, res) {
   const { enrollment, course } = await findOwn(req);
-  const [instructor, group, classes, recorded, quizzes] = await Promise.all([
+  const [instructor, group, classes, recorded, quizzes, tasks] = await Promise.all([
     User.findById(course.instructor).select('fullName'),
     enrollment.group && Group.findById(enrollment.group),
     LiveClass.find({ ...classesFor(enrollment), endsAt: { $gt: new Date() } }).sort({ startsAt: 1 }),
     LiveClass.find({ ...classesFor(enrollment), 'recording.shared': true }).sort({ startsAt: -1 }),
     quizzesFor(enrollment.user, course._id),
+    Task.find({ course: course._id, isOpen: true }).sort({ dueOn: 1, _id: 1 }),
   ]);
   res.json({
     course: {
@@ -124,6 +126,7 @@ export async function openLearning(req, res) {
       liveClasses: classes.map((one) => classView(one, group)),
       recordings: recorded.map((one) => ({ ...classView(one, group), duration: one.recording.duration })),
       quizzes,
+      tasks: tasks.map((task) => ({ id: task.id, title: task.title, dueOn: task.dueOn, marks: task.marks })),
     },
     progress: progressOf(enrollment, course),
   });

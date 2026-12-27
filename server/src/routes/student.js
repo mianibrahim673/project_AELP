@@ -15,6 +15,7 @@ import { listNotifications, readAllNotifications, readNotification } from '../co
 import { buy, openReceipt } from '../controllers/paymentController.js';
 import { openQuizResult, openStudentQuiz, saveQuizAnswers, startQuiz, submitQuiz } from '../controllers/quizRoomController.js';
 import { addRefund, openRefund } from '../controllers/refundController.js';
+import { openStudentTask } from '../controllers/taskController.js';
 import { addMoney, listTransactions, openWallet } from '../controllers/walletController.js';
 import { addToWishlist, listWishlist, removeFromWishlist } from '../controllers/wishlistController.js';
 import { requireAuth } from '../middleware/requireAuth.js';
@@ -48,6 +49,7 @@ export function createStudentRouter() {
   router.put('/quiz-attempts/:id', asyncHandler(saveQuizAnswers));
   router.post('/quiz-attempts/:id/submit', asyncHandler(submitQuiz));
   router.get('/quiz-attempts/:id', asyncHandler(openQuizResult));
+  router.get('/tasks/:id', asyncHandler(openStudentTask));
   router.get('/notifications', asyncHandler(listNotifications));
   router.put('/notifications/read', asyncHandler(readAllNotifications));
   router.put('/notifications/:id/read', asyncHandler(readNotification));
