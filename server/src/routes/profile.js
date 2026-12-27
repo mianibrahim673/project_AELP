@@ -12,6 +12,7 @@ import {
   instructorProfile,
   saveFreelancerBackground,
   saveInstructorBackground,
+  saveInstructorHours,
   savePhoto,
   studentProfile,
 } from '../controllers/profileController.js';
@@ -48,6 +49,7 @@ export function createProfileRouter({ photoLimit = 20, proofLimit = 30, coverLim
 
   // Qualifications, experience and skills. Reading them is part of GET /instructor.
   router.put('/instructor/background', requireRole('instructor'), asyncHandler(saveInstructorBackground));
+  router.put('/instructor/hours', requireRole('instructor'), asyncHandler(saveInstructorHours));
 
   router
     .route('/instructor/qualifications/:id/proof')

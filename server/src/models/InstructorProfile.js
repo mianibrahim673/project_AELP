@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { WEEKDAYS } from '../config/weekdays.js';
 import { experienceSchema } from './experienceSchema.js';
 
 const qualificationSchema = new mongoose.Schema({
@@ -6,6 +7,16 @@ const qualificationSchema = new mongoose.Schema({
   institution: { type: String, required: true },
   year: { type: Number, required: true },
 });
+
+// Times such as "18:00" in Pakistan time, the same every week.
+const hoursSchema = new mongoose.Schema(
+  {
+    day: { type: String, enum: WEEKDAYS, required: true },
+    from: { type: String, required: true },
+    to: { type: String, required: true },
+  },
+  { _id: false },
+);
 
 // Only what belongs to the instructor role. Name and photo are on User, shared by every role.
 // The page saves "About" and "Qualifications and skills" separately, so either part may still be
@@ -24,6 +35,8 @@ const instructorProfileSchema = new mongoose.Schema(
     qualifications: { type: [qualificationSchema], default: [] },
     experience: { type: [experienceSchema], default: [] },
     skills: { type: [String], default: [] },
+    // Each day at most once, from Monday to Sunday. A day without hours is not in it.
+    hours: { type: [hoursSchema], default: [] },
   },
   { timestamps: true },
 );

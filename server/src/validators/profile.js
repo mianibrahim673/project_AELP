@@ -1,7 +1,10 @@
 import { AVAILABILITY, MAX_RATE, MIN_RATE } from '../config/freelancing.js';
 import { INDUSTRIES } from '../config/industries.js';
 import { LANGUAGES } from '../config/languages.js';
+import { WEEKDAYS } from '../config/weekdays.js';
+import { isTime } from '../utils/day.js';
 import { readTags } from '../utils/tags.js';
+import { HttpError } from '../utils/httpError.js';
 import { nameProblem, text } from '../utils/text.js';
 import { lengthProblem, optionalProblem, refuseProblems } from './fields.js';
 
@@ -106,6 +109,26 @@ export function parseInstructorBackground(body) {
   });
 
   return { qualifications: qualifications.items, experience: experience.items, skills: skills.tags };
+}
+
+// The list must be sent, because an empty one deletes what was saved. The problems have the name of
+// their day.
+export function parseInstructorHours(body) {
+  const list = Array.isArray(body?.hours) ? body.hours : null;
+  const days = list?.map((one) => one?.day) ?? [];
+  if (!list || new Set(days).size !== days.length || !days.every((day) => WEEKDAYS.includes(day))) {
+    throw new HttpError(400, 'Send each day of the week at most once');
+  }
+  const hours = list
+    .map(({ day, from, to }) => ({ day, from: text(from), to: text(to) }))
+    .sort((a, b) => WEEKDAYS.indexOf(a.day) - WEEKDAYS.indexOf(b.day));
+
+  const problemOf = ({ from, to }) => {
+    if (!isTime(from) || !isTime(to)) return 'Choose both times';
+    return from < to ? null : 'The end must be later than the start';
+  };
+  refuseProblems(Object.fromEntries(hours.map((one) => [one.day, problemOf(one)])));
+  return hours;
 }
 
 export function parseStudentProfile(body) {

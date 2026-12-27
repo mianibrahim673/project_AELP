@@ -86,6 +86,41 @@ beforeEach(async () => {
   }
 });
 
+describe('weekly hours of an instructor', () => {
+  const saveHours = (cookie, hours) => send('put', '/instructor/hours', cookie).send({ hours });
+  const on = (day, from = '18:00', to = '20:00') => ({ day, from, to });
+
+  test('are saved from Monday to Sunday and leave the rest alone', async () => {
+    const { cookie } = await addUser();
+    await save(cookie);
+    const hours = [on('sunday', '09:30', '23:59'), { ...on('monday'), extra: 1 }];
+    const { profile } = (await saveHours(cookie, hours).expect(200)).body;
+    assert.deepEqual(profile.hours, [on('monday'), on('sunday', '09:30', '23:59')]);
+    assert.equal(profile.headline, 'Frontend instructor');
+    // The other tabs do not delete them.
+    assert.equal((await save(cookie)).body.profile.hours.length, 2);
+    assert.deepEqual((await saveHours(cookie, []).expect(200)).body.profile.hours, []);
+  });
+
+  test('must be real times, each day once', async () => {
+    const { cookie } = await addUser();
+    const bad = await saveHours(cookie, [on('monday'), on('friday', '20:00', '20:00'), on('sunday', '24:00', '')]);
+    assert.equal(bad.status, 400);
+    assert.deepEqual(Object.keys(bad.body.fields), ['friday', 'sunday']);
+    for (const wrong of [undefined, 'monday', {}, [null], [on('Monday')], [on('someday')], [on('monday'), on('monday')]]) {
+      assert.equal((await saveHours(cookie, wrong)).status, 400);
+    }
+    for (const from of [{ $gt: '' }, 900, '9:00']) assert.equal((await saveHours(cookie, [on('monday', from)])).status, 400);
+    assert.deepEqual((await read(cookie)).body.profile.hours, []);
+  });
+
+  test('can be changed only by instructors', async () => {
+    const { cookie } = await addUser({ roles: ['student'] });
+    assert.equal((await saveHours(cookie, [])).status, 403);
+    assert.equal((await saveHours(null, [])).status, 401);
+  });
+});
+
 describe('instructor profile', () => {
   test('starts with the name from sign-up and is not verified', async () => {
     const { cookie } = await addUser();
@@ -102,6 +137,7 @@ describe('instructor profile', () => {
       qualifications: [],
       experience: [],
       skills: [],
+      hours: [],
     });
   });
 

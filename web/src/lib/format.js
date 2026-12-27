@@ -45,6 +45,9 @@ const dayName = inPakistan('en-GB', { weekday: 'short', day: 'numeric', month: '
 // "6:00 PM"
 export const clockTime = inPakistan('en-US', { hour: 'numeric', minute: '2-digit' });
 
+// "6:00 PM" for a time such as "18:00"
+export const timeText = (time) => clockTime(`2026-01-01T${time}:00+05:00`);
+
 // "Sat, 26 Dec 2026, 6:00 PM"
 export const momentText = (moment) => `${dayName(moment)}, ${clockTime(moment)}`;
 

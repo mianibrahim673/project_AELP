@@ -11,6 +11,7 @@ import {
   parseFreelancerBackground,
   parseFreelancerProfile,
   parseInstructorBackground,
+  parseInstructorHours,
   parseInstructorProfile,
   parseStudentProfile,
 } from '../validators/profile.js';
@@ -41,6 +42,7 @@ export const publicInstructorView = (user, profile) => ({
   })),
   experience: experienceView(profile),
   skills: profile?.skills ?? [],
+  hours: (profile?.hours ?? []).map(({ day, from, to }) => ({ day, from, to })),
 });
 
 async function instructorView(user, profile) {
@@ -118,6 +120,17 @@ export const instructorProfile = profileHandlers(InstructorProfile, parseInstruc
 export const studentProfile = profileHandlers(StudentProfile, parseStudentProfile, studentView);
 export const freelancerProfile = profileHandlers(FreelancerProfile, parseFreelancerProfile, freelancerView);
 export const clientProfile = profileHandlers(ClientProfile, parseClientProfile, clientView);
+
+// The tab "Weekly hours" of the instructor's page.
+export async function saveInstructorHours(req, res) {
+  const hours = parseInstructorHours(req.body);
+  const profile = await InstructorProfile.findOneAndUpdate(
+    { user: req.user._id },
+    { $set: { hours } },
+    { upsert: true, returnDocument: 'after', runValidators: true },
+  );
+  res.json({ profile: await instructorView(req.user, profile) });
+}
 
 // The second tab of the instructor's page.
 export async function saveInstructorBackground(req, res) {

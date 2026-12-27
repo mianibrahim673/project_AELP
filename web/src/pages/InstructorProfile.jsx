@@ -12,14 +12,17 @@ import { LANGUAGES } from '../config/languages.js';
 import ProfilePage, { PROFILE_FORM_ID } from '../layouts/ProfilePage.jsx';
 import { useProfile } from '../lib/useProfile.js';
 import InstructorBackground from './InstructorBackground.jsx';
+import InstructorHours from './InstructorHours.jsx';
 
 const PAGE = '/instructor/settings';
 const TABS = [
   { to: PAGE, label: 'About' },
   { to: `${PAGE}/qualifications`, label: 'Qualifications and skills' },
+  { to: `${PAGE}/hours`, label: 'Weekly hours' },
 ];
 const ABOUT_FIELDS = ['fullName', 'headline', 'bio', 'language', 'website'];
 const BACKGROUND_FIELDS = ['qualifications', 'experience', 'skills'];
+const HOURS_FIELDS = ['hours'];
 const MAX_BIO = 1000;
 const LANGUAGE_OPTIONS = LANGUAGES.map((language) => ({ value: language, label: language }));
 
@@ -83,22 +86,23 @@ function AboutForm({ profile }) {
   );
 }
 
-// Both tabs of the instructor's settings. Their data lives here, so changes that are not saved
-// yet stay when the user looks at the other tab.
+// All tabs of the instructor's settings. Their data lives here, so changes that are not saved
+// yet stay when the user looks at another tab.
 export default function InstructorProfile() {
   const { tab } = useParams();
   const about = useProfile('instructor', ABOUT_FIELDS);
   const background = useProfile('instructor', BACKGROUND_FIELDS, 'instructor/background');
+  const hours = useProfile('instructor', HOURS_FIELDS, 'instructor/hours');
   const [previewing, setPreviewing] = useState(false);
 
-  if (tab && tab !== 'qualifications') return <Navigate to={PAGE} replace />;
+  if (tab && !['qualifications', 'hours'].includes(tab)) return <Navigate to={PAGE} replace />;
 
   const shared = {
     tabs: <Tabs label="Instructor profile" items={TABS} />,
     actions: (
       <Button
         variant="secondary"
-        disabled={!about.form || !background.form}
+        disabled={!about.form || !background.form || !hours.form}
         onClick={() => setPreviewing(true)}
       >
         Preview
@@ -108,7 +112,17 @@ export default function InstructorProfile() {
 
   return (
     <>
-      {tab ? (
+      {tab === 'hours' && (
+        <ProfilePage
+          title="Weekly hours"
+          text="Show students when you usually teach and answer questions."
+          profile={hours}
+          {...shared}
+        >
+          {() => <InstructorHours profile={hours} />}
+        </ProfilePage>
+      )}
+      {tab === 'qualifications' && (
         <ProfilePage
           title="Qualifications and skills"
           text="Add proof so students can trust your background."
@@ -117,7 +131,8 @@ export default function InstructorProfile() {
         >
           {() => <InstructorBackground profile={background} />}
         </ProfilePage>
-      ) : (
+      )}
+      {!tab && (
         <ProfilePage
           title="Instructor profile"
           text="Students see this on every course page."
@@ -138,6 +153,7 @@ export default function InstructorProfile() {
               qualifications: background.form.qualifications,
               experience: background.form.experience,
               skills: background.form.skills,
+              hours: hours.form.hours,
             }}
           />
         </Modal>

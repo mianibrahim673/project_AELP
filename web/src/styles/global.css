@@ -1267,6 +1267,19 @@ textarea.control {
   aspect-ratio: 16 / 9;
 }
 
+.day-row {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.day-row .switch {
+  margin-bottom: 0;
+}
+
+.day-row .form-grid {
+  margin-top: 12px;
+}
+
 .recording-more {
   flex-basis: 100%;
 }

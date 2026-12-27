@@ -191,6 +191,7 @@ describe('the page of a course', () => {
       user: bilal._id,
       headline: 'Frontend developer',
       qualifications: [{ title: 'BS', institution: 'NUST', year: 2015 }],
+      hours: [{ day: 'monday', from: '18:00', to: '20:00' }],
     });
     const { id } = await add('React', {
       outcomes: ['Write components'],
@@ -206,6 +207,7 @@ describe('the page of a course', () => {
     assert.ok(lessonId);
     assert.deepEqual(lesson, { title: 'Why?', section: section.toString(), duration: 480, availableFrom: '2099-01-01', freePreview: false });
     assert.deepEqual([course.instructor.fullName, course.instructor.headline], ['Bilal Ahmed', 'Frontend developer']);
+    assert.deepEqual(course.instructor.hours, [{ day: 'monday', from: '18:00', to: '20:00' }]);
     assert.doesNotMatch(JSON.stringify(course), /secret\.|mine\.mp4|sheet|New title|example\.com|proof|pendingEdit|status/i);
   });
 

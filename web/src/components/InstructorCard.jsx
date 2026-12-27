@@ -1,12 +1,13 @@
 import Avatar from './Avatar.jsx';
 import Badge from './Badge.jsx';
 import { ExperienceSection, SkillsSection } from './CardSections.jsx';
+import HoursSection from './HoursSection.jsx';
 
 // How students see an instructor. Proof files are private, so nothing about them appears here.
 // preview: the instructor sees it while typing, so an empty part shows what belongs there.
 export default function InstructorCard({ profile, preview = false }) {
   const { fullName, photoUrl, headline, bio, language, website, verified } = profile;
-  const { qualifications, experience, skills } = profile;
+  const { qualifications, experience, skills, hours } = profile;
   // While someone is still typing, the address may not be a safe link yet.
   const isLink = /^https?:\/\//i.test(website);
 
@@ -30,6 +31,7 @@ export default function InstructorCard({ profile, preview = false }) {
             )}
           </p>
         )}
+        <HoursSection hours={hours} />
         <SkillsSection skills={skills} />
         {qualifications.length > 0 && (
           <>
