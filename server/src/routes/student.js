@@ -13,6 +13,7 @@ import {
 import { askClassQuestion, joinClass, openClass, openClassQuestions, playClassRecording } from '../controllers/classRoomController.js';
 import { listNotifications, readAllNotifications, readNotification } from '../controllers/notificationController.js';
 import { buy, openReceipt } from '../controllers/paymentController.js';
+import { openQuizResult, openStudentQuiz, saveQuizAnswers, startQuiz, submitQuiz } from '../controllers/quizRoomController.js';
 import { addRefund, openRefund } from '../controllers/refundController.js';
 import { addMoney, listTransactions, openWallet } from '../controllers/walletController.js';
 import { addToWishlist, listWishlist, removeFromWishlist } from '../controllers/wishlistController.js';
@@ -42,6 +43,11 @@ export function createStudentRouter() {
   router.post('/classes/:id/join', asyncHandler(joinClass));
   router.get('/classes/:id/recording', asyncHandler(playClassRecording));
   router.route('/classes/:id/questions').get(asyncHandler(openClassQuestions)).post(asyncHandler(askClassQuestion));
+  router.get('/quizzes/:id', asyncHandler(openStudentQuiz));
+  router.post('/quizzes/:id/attempts', asyncHandler(startQuiz));
+  router.put('/quiz-attempts/:id', asyncHandler(saveQuizAnswers));
+  router.post('/quiz-attempts/:id/submit', asyncHandler(submitQuiz));
+  router.get('/quiz-attempts/:id', asyncHandler(openQuizResult));
   router.get('/notifications', asyncHandler(listNotifications));
   router.put('/notifications/read', asyncHandler(readAllNotifications));
   router.put('/notifications/:id/read', asyncHandler(readNotification));

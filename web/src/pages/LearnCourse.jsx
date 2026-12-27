@@ -1,6 +1,7 @@
-import { CircleCheck, Lock, Play, Video } from 'lucide-react';
+import { CircleCheck, ClipboardList, Lock, Play, Video } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import Badge from '../components/Badge.jsx';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
 import CourseFiles from '../components/CourseFiles.jsx';
@@ -102,6 +103,42 @@ function Recordings({ recordings }) {
             </div>
             <Button variant="secondary" to={`/student/classes/${id}`} aria-label={`Watch the recording of ${title}`}>
               Watch
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function Quizzes({ quizzes }) {
+  return (
+    <Card title="Quizzes">
+      <ul className="status-list">
+        {quizzes.map(({ id, title, questions, timeLimit, isOpen, isRunning, best }) => (
+          <li key={id}>
+            <span className="role-icon">
+              <ClipboardList size={20} aria-hidden="true" />
+            </span>
+            <div className="resource-name">
+              <strong>{title}</strong>
+              <span className="muted small table-note">
+                {[
+                  `${questions} ${questions === 1 ? 'question' : 'questions'}`,
+                  timeLimit && durationText(timeLimit * 60),
+                  !isOpen && 'closed',
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+              </span>
+              {best && (
+                <Badge tone={best.passed ? 'green' : 'red'}>
+                  {best.passed ? 'Passed' : 'Not passed'}, {best.score} / {best.total}
+                </Badge>
+              )}
+            </div>
+            <Button variant="secondary" to={`/student/quizzes/${id}`} aria-label={`Open quiz ${title}`}>
+              {isRunning ? 'Continue' : 'Open quiz'}
             </Button>
           </li>
         ))}
@@ -218,6 +255,7 @@ function Room({ course, saved }) {
         <Lessons course={course} path={path} current={current} progress={progress} />
         <div className="stack">
           {course.liveClasses.length > 0 && <LiveClasses classes={course.liveClasses} />}
+          {course.quizzes.length > 0 && <Quizzes quizzes={course.quizzes} />}
           {course.recordings.length > 0 && <Recordings recordings={course.recordings} />}
           {course.resources.length > 0 && <Files course={course} path={path} />}
         </div>
@@ -226,7 +264,7 @@ function Room({ course, saved }) {
   );
 }
 
-// The course of an enrolled student: videos, files and live classes.
+// The course of an enrolled student: videos, files, quizzes and live classes.
 export default function LearnCourse() {
   const { id } = useParams();
   // { course, progress }, or null until loaded.

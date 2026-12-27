@@ -17,6 +17,8 @@ const quizSchema = new mongoose.Schema(
     passPercent: { type: Number, required: true, min: 1, max: 100, validate: Number.isInteger },
     // In minutes, or null for no limit.
     timeLimit: { type: Number, default: null },
+    // Whether students can take it now.
+    isOpen: { type: Boolean, default: false },
     // Whether every student gets the questions in another order.
     shuffle: { type: Boolean, default: false },
     // Whether students see the correct answers after they submit.

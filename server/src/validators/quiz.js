@@ -1,4 +1,5 @@
 import { QUIZ_RULES } from '../config/quizzes.js';
+import { HttpError } from '../utils/httpError.js';
 import { text } from '../utils/text.js';
 import { isId, lengthProblem, refuseProblems } from './fields.js';
 
@@ -27,7 +28,7 @@ function questionProblem({ text: question, options, correct }) {
 export function parseQuiz(body) {
   const title = text(body?.title).replace(/\s+/g, ' ');
   const questions = list(body?.questions).slice(0, maxQuestions + 1).map(toQuestion);
-  const { passPercent, shuffle, showAnswers } = body ?? {};
+  const { passPercent, isOpen, shuffle, showAnswers } = body ?? {};
   const timeLimit = body?.timeLimit ?? null;
 
   let amount = null;
@@ -41,7 +42,23 @@ export function parseQuiz(body) {
     questions: amount,
     ...Object.fromEntries(questions.map((question, index) => [`question-${index}`, questionProblem(question)])),
   });
-  return { title, questions, passPercent, timeLimit, shuffle: shuffle === true, showAnswers: showAnswers === true };
+  return {
+    ...{ title, questions, passPercent, timeLimit },
+    isOpen: isOpen === true,
+    shuffle: shuffle === true,
+    showAnswers: showAnswers === true,
+  };
+}
+
+// The answers of a student: for each question the position of an option, or null.
+export function parseAnswers(body, questions) {
+  const answers = body?.answers;
+  const isFine =
+    Array.isArray(answers) &&
+    answers.length === questions.length &&
+    answers.every((answer, index) => answer === null || isBetween(answer, 0, questions[index].options.length - 1));
+  if (!isFine) throw new HttpError(400, 'Reload the page and try again');
+  return answers;
 }
 
 // The course is chosen once. The controller checks that it belongs to the user.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Badge from '../components/Badge.jsx';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
 import LoadState from '../components/LoadState.jsx';
@@ -31,7 +32,7 @@ export default function InstructorQuizzes() {
       <div className="page-header">
         <div>
           <h1>Quizzes</h1>
-          <p className="muted">Prepare questions for your courses. Students cannot take quizzes yet.</p>
+          <p className="muted">Students take the open quizzes on the page of their course.</p>
         </div>
         {data?.courses.length > 0 && <Button to={`${PAGE}/new`}>Create quiz</Button>}
       </div>
@@ -56,11 +57,12 @@ export default function InstructorQuizzes() {
                 <th scope="col">Questions</th>
                 <th scope="col">Pass mark</th>
                 <th scope="col">Time limit</th>
+                <th scope="col">Students</th>
                 <th scope="col">Last changed</th>
               </tr>
             </thead>
             <tbody>
-              {data.quizzes.map(({ id, title, course, questions, passPercent, timeLimit, updatedAt }) => (
+              {data.quizzes.map(({ id, title, course, questions, passPercent, timeLimit, isOpen, updatedAt }) => (
                 <tr key={id}>
                   <td>
                     <Link to={`${PAGE}/${id}`} className="text-link">
@@ -71,6 +73,7 @@ export default function InstructorQuizzes() {
                   <td>{questions}</td>
                   <td>{passPercent}%</td>
                   <td className="no-wrap">{timeLimit ? `${timeLimit} min` : 'None'}</td>
+                  <td>{isOpen ? <Badge tone="green">Open</Badge> : <Badge>Closed</Badge>}</td>
                   <td>{momentText(updatedAt)}</td>
                 </tr>
               ))}

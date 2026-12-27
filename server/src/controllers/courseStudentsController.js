@@ -1,6 +1,7 @@
 import Course from '../models/Course.js';
 import Enrollment from '../models/Enrollment.js';
 import Group from '../models/Group.js';
+import { quizAverages } from '../services/quizAttempts.js';
 import { notFound, ownCourse } from './ownCourse.js';
 
 const byName = new Intl.Collator('en', { sensitivity: 'base' });
@@ -10,11 +11,12 @@ const byName = new Intl.Collator('en', { sensitivity: 'base' });
 export async function sendCourseStudents(req, res) {
   const course = await Course.findOne(ownCourse(req)).select('title lessons._id');
   if (!course) throw notFound();
-  const [enrollments, groups] = await Promise.all([
+  const [enrollments, groups, averages] = await Promise.all([
     Enrollment.find({ course: course._id })
       .select('user group done lastLesson openedAt createdAt')
       .populate('user', 'fullName'),
     Group.find({ course: course._id }).sort({ key: 1 }),
+    quizAverages(course._id),
   ]);
 
   const lessons = new Set(course.lessons.map(({ id }) => id));
@@ -27,6 +29,8 @@ export async function sendCourseStudents(req, res) {
       group: groups.find(({ _id }) => _id.equals(group))?.id ?? null,
       joinedAt: createdAt,
       done: done.filter((lesson) => lessons.has(lesson.toString())).length,
+      // In percent, or null before the first quiz.
+      quizAverage: averages.get(user?.id) ?? null,
       // When the student opened a lesson last, or null before the first one.
       lastActiveAt: lastLesson && openedAt,
     }))

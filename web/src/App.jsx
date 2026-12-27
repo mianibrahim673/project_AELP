@@ -49,6 +49,8 @@ import StudentCourses from './pages/StudentCourses.jsx';
 import StudentLearning from './pages/StudentLearning.jsx';
 import StudentNotifications from './pages/StudentNotifications.jsx';
 import StudentProfile from './pages/StudentProfile.jsx';
+import StudentQuiz from './pages/StudentQuiz.jsx';
+import StudentQuizResult from './pages/StudentQuizResult.jsx';
 import StudentReceipt from './pages/StudentReceipt.jsx';
 import StudentRefund from './pages/StudentRefund.jsx';
 import StudentTransactions from './pages/StudentTransactions.jsx';
@@ -70,6 +72,8 @@ const ROLE_PAGES = {
     { path: 'learning/completed', Page: CompletedLearning },
     { path: 'learning/wishlist', Page: StudentWishlist },
     { path: 'classes/:id', Page: StudentClass },
+    { path: 'quizzes/:id', Page: StudentQuiz },
+    { path: 'quiz-results/:id', Page: StudentQuizResult },
     { path: 'learning/:id/files', Page: LearnFiles },
     { path: 'learning/:id/:lessonId?', Page: LearnCourse },
     { path: 'notifications', Page: StudentNotifications },

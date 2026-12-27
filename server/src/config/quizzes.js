@@ -7,4 +7,5 @@ export const QUIZ_RULES = {
   maxOptions: 5,
   maxOption: 120, // characters
   maxMinutes: 180,
+  maxAttempts: 20, // of one student in one quiz
 };

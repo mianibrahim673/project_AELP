@@ -1,6 +1,7 @@
 import { QUIZ_RULES } from '../config/quizzes.js';
 import Course from '../models/Course.js';
 import Quiz from '../models/Quiz.js';
+import QuizAttempt from '../models/QuizAttempt.js';
 import { HttpError } from '../utils/httpError.js';
 import { parseQuiz, parseQuizCourse } from '../validators/quiz.js';
 import { readId } from './ownCourse.js';
@@ -18,6 +19,7 @@ const lineView = (quiz) => ({
   course: quiz.course && { id: quiz.course.id, title: quiz.course.title },
   passPercent: quiz.passPercent,
   timeLimit: quiz.timeLimit,
+  isOpen: quiz.isOpen,
   updatedAt: quiz.updatedAt,
 });
 
@@ -73,7 +75,7 @@ export async function addQuiz(req, res) {
   res.status(201).json({ quiz: fullView(await quiz.populate(WITH_COURSE)) });
 }
 
-// Saves the whole quiz, so its questions always fit together.
+// Saves the whole quiz, so its questions always fit together. Students who have started it keep their copy.
 export async function changeQuiz(req, res) {
   const { _id } = await findOwn(req);
   const quiz = await Quiz.findByIdAndUpdate(_id, parseQuiz(req.body), {
@@ -86,6 +88,10 @@ export async function changeQuiz(req, res) {
 
 export async function deleteQuiz(req, res) {
   const { _id } = await findOwn(req);
+  // Their results would be lost.
+  if (await QuizAttempt.exists({ quiz: _id })) {
+    throw new HttpError(409, 'Students have taken this quiz, so it cannot be deleted. You can close it for students.');
+  }
   await Quiz.deleteOne({ _id });
   res.json({ deleted: true });
 }

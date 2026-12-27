@@ -43,6 +43,7 @@ const form = (changes) => ({
   title: 'Core concepts',
   passPercent: 60,
   timeLimit: 10,
+  isOpen: true,
   shuffle: true,
   showAnswers: false,
   questions: [QUESTION],

@@ -70,6 +70,10 @@ export default function InstructorStudents() {
     ['Average progress', `${Math.floor(average * 100)}%`],
     ['Completed', students.filter(({ done }) => total > 0 && done === total).length],
   ];
+  const taken = students.map(({ quizAverage }) => quizAverage).filter((one) => one !== null);
+  if (taken.length > 0) {
+    stats.push(['Average quiz score', `${Math.floor(taken.reduce((sum, one) => sum + one, 0) / taken.length)}%`]);
+  }
   const found = students.filter(({ name }) => hasWords(name, search));
 
   return (
@@ -118,12 +122,13 @@ export default function InstructorStudents() {
                   <tr>
                     <th scope="col">Student</th>
                     <th scope="col">Progress</th>
+                    <th scope="col">Quiz average</th>
                     <th scope="col">Last active</th>
                     <th scope="col">Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {found.slice(0, shown).map(({ id: key, name, joinedAt, done, lastActiveAt }) => (
+                  {found.slice(0, shown).map(({ id: key, name, joinedAt, done, quizAverage, lastActiveAt }) => (
                     <tr key={key}>
                       <td>
                         {name}
@@ -132,6 +137,7 @@ export default function InstructorStudents() {
                       <td>
                         <ProgressLine done={done} total={total} label={`Progress of ${name}`} />
                       </td>
+                      <td>{quizAverage === null ? 'None' : `${quizAverage}%`}</td>
                       <td className="no-wrap">{lastActiveAt ? dayOf(lastActiveAt) : 'Never'}</td>
                       <td className="no-wrap">
                         <StatusBadge done={done} total={total} lastActiveAt={lastActiveAt} />
@@ -147,7 +153,10 @@ export default function InstructorStudents() {
               Show more
             </Button>
           )}
-          <p className="muted small">“Last active” is the day when the student last opened a lesson of this course.</p>
+          <p className="muted small">
+            “Last active” is the day when the student last opened a lesson of this course.
+            “Quiz average” uses the best result of each quiz that the student has taken.
+          </p>
         </div>
       )}
     </>

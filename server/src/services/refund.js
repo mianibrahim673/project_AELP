@@ -5,6 +5,7 @@ import Enrollment from '../models/Enrollment.js';
 import LiveClass from '../models/LiveClass.js';
 import Notification from '../models/Notification.js';
 import Payment from '../models/Payment.js';
+import QuizAttempt from '../models/QuizAttempt.js';
 import Refund from '../models/Refund.js';
 import Transaction from '../models/Transaction.js';
 import Wallet from '../models/Wallet.js';
@@ -86,6 +87,7 @@ async function payBack(session, id, admin) {
     { session },
   );
   await Enrollment.deleteOne({ user, course }, { session });
+  await QuizAttempt.deleteMany({ student: user, course }, { session });
   const classes = await LiveClass.distinct('_id', { course }).session(session);
   await Notification.deleteMany({ user, liveClass: { $in: classes } }, { session });
 }

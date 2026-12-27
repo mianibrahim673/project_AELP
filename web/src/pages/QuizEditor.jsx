@@ -20,16 +20,18 @@ const EMPTY = {
   title: '',
   passPercent: '60',
   timeLimit: '',
+  isOpen: false,
   shuffle: false,
   showAnswers: true,
   questions: [NEW_QUESTION],
 };
 
-const toForm = ({ course, title, passPercent, timeLimit, shuffle, showAnswers, questions }) => ({
+const toForm = ({ course, title, passPercent, timeLimit, isOpen, shuffle, showAnswers, questions }) => ({
   course: course?.id ?? '',
   title,
   passPercent: String(passPercent),
   timeLimit: timeLimit === null ? '' : String(timeLimit),
+  isOpen,
   shuffle,
   showAnswers,
   questions,
@@ -255,6 +257,8 @@ export default function QuizEditor() {
             hint="Leave it empty for no limit."
             {...field('timeLimit')}
           />
+          <Switch label="Open for students" checked={form.isOpen} onChange={(isOpen) => change({ isOpen })} />
+          <p className="muted small">Students who have started keep the questions from before a change.</p>
           <Switch label="Shuffle questions" checked={form.shuffle} onChange={(shuffle) => change({ shuffle })} />
           <Switch
             label="Show answers after submit"

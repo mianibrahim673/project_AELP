@@ -10,6 +10,7 @@ import Enrollment from '../src/models/Enrollment.js';
 import InstructorBalance from '../src/models/InstructorBalance.js';
 import LiveClass from '../src/models/LiveClass.js';
 import Notification from '../src/models/Notification.js';
+import QuizAttempt from '../src/models/QuizAttempt.js';
 import Payment from '../src/models/Payment.js';
 import Refund from '../src/models/Refund.js';
 import Transaction from '../src/models/Transaction.js';
@@ -22,7 +23,7 @@ const UNKNOWN_ID = 'a'.repeat(24);
 const DAY = 24 * 60 * 60 * 1000;
 const REASON = 'Most lessons play without a problem.';
 const MODELS = [
-  ...[User, Course, Enrollment, InstructorBalance, LiveClass, Notification],
+  ...[QuizAttempt, User, Course, Enrollment, InstructorBalance, LiveClass, Notification],
   ...[Payment, Refund, Transaction, Wallet, Withdrawal],
 ];
 
@@ -170,6 +171,8 @@ describe('an approved refund', () => {
       meetingUrl: 'https://meet.example.com/abc',
     });
     await Notification.create({ user: student.user, liveClass, startsAt });
+    const questions = [{ text: 'Why?', options: ['a', 'b'], correct: 0 }];
+    await QuizAttempt.create({ quiz: course._id, course, student: student.user, questions, passPercent: 60, answers: [0] });
     assert.equal((await earnings()).available, 1800);
 
     assert.equal((await approve()).status, 200);
@@ -178,6 +181,7 @@ describe('an approved refund', () => {
     assert.deepEqual([available, total, sales], [0, 0, 0]);
     await send('get', `/student/learning/${course.id}`).expect(404);
     assert.equal(await Notification.countDocuments(), 0);
+    assert.equal(await QuizAttempt.countDocuments(), 0);
 
     const { recent, refunds } = (await send('get', '/student/wallet')).body;
     assert.deepEqual(recent.map(({ type, amount }) => [type, amount]), [['refund', 2000], ['course', -2000]]);

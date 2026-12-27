@@ -9,6 +9,7 @@ import { classesFor } from '../services/classAudience.js';
 import { isLessonOpen, visibleCourses } from '../services/courseVisibility.js';
 import { findEnrolledCourse } from '../services/enrollment.js';
 import { lessonsInOrder, progressOf } from '../services/progress.js';
+import { quizzesFor } from '../services/quizAttempts.js';
 import { storage } from '../services/storage.js';
 import { HttpError } from '../utils/httpError.js';
 import { parseSecond } from '../validators/lesson.js';
@@ -105,11 +106,12 @@ export async function listLearning(req, res) {
 
 export async function openLearning(req, res) {
   const { enrollment, course } = await findOwn(req);
-  const [instructor, group, classes, recorded] = await Promise.all([
+  const [instructor, group, classes, recorded, quizzes] = await Promise.all([
     User.findById(course.instructor).select('fullName'),
     enrollment.group && Group.findById(enrollment.group),
     LiveClass.find({ ...classesFor(enrollment), endsAt: { $gt: new Date() } }).sort({ startsAt: 1 }),
     LiveClass.find({ ...classesFor(enrollment), 'recording.shared': true }).sort({ startsAt: -1 }),
+    quizzesFor(enrollment.user, course._id),
   ]);
   res.json({
     course: {
@@ -121,6 +123,7 @@ export async function openLearning(req, res) {
       resources: course.resources.map(resourceView),
       liveClasses: classes.map((one) => classView(one, group)),
       recordings: recorded.map((one) => ({ ...classView(one, group), duration: one.recording.duration })),
+      quizzes,
     },
     progress: progressOf(enrollment, course),
   });

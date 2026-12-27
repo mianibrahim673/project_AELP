@@ -815,6 +815,48 @@ textarea.control {
   outline-offset: 1px;
 }
 
+.answer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.answer:has(input:checked) {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+}
+
+.answer input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+
+/* The question is the legend of its answers. */
+.question-text {
+  margin-bottom: 14px;
+  padding: 14px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.quiz-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .option-row {
   display: flex;
   align-items: flex-end;
@@ -1331,6 +1373,10 @@ textarea.control {
 
 .lesson-done {
   color: var(--green);
+}
+
+.answer-wrong {
+  color: var(--red);
 }
 
 .lesson-player .lesson-video video {
