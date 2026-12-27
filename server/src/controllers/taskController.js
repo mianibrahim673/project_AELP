@@ -6,22 +6,24 @@ import { HttpError } from '../utils/httpError.js';
 import { parseTask, parseTaskCourse } from '../validators/task.js';
 import { readId } from './ownCourse.js';
 
-// The assignments of an instructor, and one assignment for a student. Like a quiz, an assignment needs no
+// The assignments and projects of an instructor, and one of them for a student. Like a quiz, they need no
 // review by an admin.
 
 const WITH_COURSE = { path: 'course', select: 'title' };
-const notFound = () => new HttpError(404, 'Assignment not found');
+const notFound = () => new HttpError(404, 'This assignment or project was not found');
 
-const taskView = ({ id, title, course, instructions, dueOn, marks, isOpen, updatedAt }) => ({
-  id,
-  title,
+// What an instructor and a student see.
+const detailsView = ({ id, kind, title, instructions, dueOn, marks, criteria, passMarks }) => ({
+  ...{ id, kind, title, instructions, dueOn, marks, passMarks },
+  criteria: criteria.map(({ name, marks: part }) => ({ name, marks: part })),
+});
+
+const taskView = (task) => ({
+  ...detailsView(task),
   // null when the course was deleted at the same moment.
-  course: course && { id: course.id, title: course.title },
-  instructions,
-  dueOn,
-  marks,
-  isOpen,
-  updatedAt,
+  course: task.course && { id: task.course.id, title: task.course.title },
+  isOpen: task.isOpen,
+  updatedAt: task.updatedAt,
 });
 
 // A task belongs to a course, and only the course knows its instructor. So the task of someone else is
@@ -60,7 +62,7 @@ export async function addTask(req, res) {
   }
   const { maxTasks } = TASK_RULES;
   if ((await Task.countDocuments({ course })) >= maxTasks) {
-    throw new HttpError(409, `A course can have up to ${maxTasks} assignments`);
+    throw new HttpError(409, `A course can have up to ${maxTasks} assignments and projects`);
   }
   const task = await Task.create({ ...details, course });
   res.status(201).json({ task: taskView(await task.populate(WITH_COURSE)) });
@@ -87,6 +89,6 @@ export async function openStudentTask(req, res) {
   const task = await Task.findOne({ _id: readId(req.params.id, notFound()), isOpen: true });
   const found = task && (await findEnrolledCourse(req.user._id, task.course));
   if (!found) throw notFound();
-  const { id, title, instructions, dueOn, marks } = task;
-  res.json({ task: { id, title, course: { id: found.course.id, title: found.course.title }, instructions, dueOn, marks } });
+  const { id, title } = found.course;
+  res.json({ task: { ...detailsView(task), course: { id, title } } });
 }

@@ -6,7 +6,7 @@ import LoadState from '../components/LoadState.jsx';
 import { api, errorMessage } from '../lib/api.js';
 import { dayText, today } from '../lib/format.js';
 
-// One assignment for an enrolled student.
+// One assignment or project for an enrolled student.
 export default function StudentTask() {
   const { id } = useParams();
   // null until loaded.
@@ -30,13 +30,14 @@ export default function StudentTask() {
   if (!task) {
     return (
       <>
-        <h1>Assignment</h1>
+        <h1>Assignment or project</h1>
         <LoadState message={message} onRetry={load} />
       </>
     );
   }
 
-  const { title, course, instructions, dueOn, marks } = task;
+  const { kind, title, course, instructions, dueOn, marks, criteria, passMarks } = task;
+  const isProject = kind === 'project';
   return (
     <>
       <p>
@@ -48,7 +49,7 @@ export default function StudentTask() {
         <div>
           <h1>{title}</h1>
           <p className="muted">
-            {course.title}, due {dayText(dueOn)}
+            {isProject ? 'Project' : 'Assignment'}, {course.title}, due {dayText(dueOn)}
           </p>
         </div>
         {dueOn < today() && <Badge tone="gold">Due date is over</Badge>}
@@ -57,16 +58,30 @@ export default function StudentTask() {
         <Card title="Instructions">
           <p className="long-text">{instructions}</p>
         </Card>
-        <Card title="About this assignment">
+        <Card title={isProject ? 'How it is marked' : 'About this assignment'}>
           <dl className="fee-lines">
-            <div>
-              <dt>Due date</dt>
-              <dd>{dayText(dueOn)}</dd>
-            </div>
+            {!isProject && (
+              <div>
+                <dt>Due date</dt>
+                <dd>{dayText(dueOn)}</dd>
+              </div>
+            )}
+            {criteria.map(({ name, marks: part }) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{part}</dd>
+              </div>
+            ))}
             <div>
               <dt>Total marks</dt>
               <dd>{marks}</dd>
             </div>
+            {isProject && (
+              <div>
+                <dt>Pass mark</dt>
+                <dd>{passMarks}</dd>
+              </div>
+            )}
           </dl>
           <p className="muted small">You cannot hand in your work on this website yet.</p>
         </Card>

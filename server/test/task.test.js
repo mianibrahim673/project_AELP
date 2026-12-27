@@ -43,12 +43,23 @@ const call = (method, url, who) => {
 const send = (method, url = '', who = teacher) => call(method, `/instructor/tasks${url}`, who);
 const read = (id, who = student) => call('get', `/student/tasks/${id}`, who);
 const form = (changes) => ({
+  kind: 'assignment',
   course: course.id,
   title: 'To-do app',
   instructions: 'Build a small to-do app.\n\nSend me the link of your code.',
   dueOn: '2099-01-15',
   marks: 50,
+  criteria: [],
+  passMarks: null,
   isOpen: true,
+  ...changes,
+});
+const project = (changes) => ({
+  ...form(),
+  kind: 'project',
+  title: 'Final project',
+  criteria: [{ name: 'Working features', marks: 60 }, { name: 'Clean code', marks: 40 }],
+  passMarks: 60,
   ...changes,
 });
 const add = (changes, who) => send('post', '', who).send(form(changes));
@@ -158,13 +169,65 @@ describe('a saved assignment', () => {
   });
 });
 
+describe('a project', () => {
+  const addProject = (changes) => send('post').send(project(changes));
+
+  test('has the marks of its criteria, not a total from the website', async () => {
+    const { task } = (await addProject({ marks: 7 }).expect(201)).body;
+    const { criteria, passMarks } = project();
+    assert.deepEqual([task.kind, task.marks, task.criteria, task.passMarks], ['project', 100, criteria, passMarks]);
+    assert.deepEqual((await send('get')).body.tasks, [task]);
+    const shown = (await read(task.id).expect(200)).body.task;
+    assert.deepEqual([shown.kind, shown.criteria, shown.passMarks], ['project', criteria, passMarks]);
+    assert.deepEqual((await tasksOf()).map(({ kind, marks }) => [kind, marks]), [['project', 100]]);
+  });
+
+  test('refuses wrong criteria and a wrong pass mark', async () => {
+    const one = { name: 'Design', marks: 10 };
+    for (const [changes, field] of [
+      [{ kind: 'exam' }, 'kind'],
+      [{ kind: undefined }, 'kind'],
+      [{ criteria: [] }, 'criteria'],
+      [{ criteria: 'all' }, 'criteria'],
+      [{ criteria: [null] }, 'criteria'],
+      [{ criteria: Array.from({ length: 11 }, (_, index) => ({ name: `Part ${index}`, marks: 10 })) }, 'criteria'],
+      [{ criteria: [{ name: 'x', marks: 10 }] }, 'criteria'],
+      [{ criteria: [{ name: { $gt: '' }, marks: 10 }] }, 'criteria'],
+      [{ criteria: [one, { name: ' design ', marks: 5 }] }, 'criteria'],
+      [{ criteria: [{ name: 'Design', marks: 0 }] }, 'criteria'],
+      [{ criteria: [{ name: 'Design', marks: '10' }] }, 'criteria'],
+      [{ criteria: [one, { name: 'Code', marks: 991 }] }, 'criteria'],
+      [{ passMarks: 0 }, 'passMarks'],
+      [{ passMarks: 101 }, 'passMarks'],
+      [{ passMarks: '60' }, 'passMarks'],
+    ]) {
+      const { status, body } = await addProject(changes);
+      assert.equal(status, 400, JSON.stringify(changes));
+      assert.deepEqual(Object.keys(body.fields), [field]);
+    }
+    await addProject({ criteria: [one, { name: 'Code', marks: 990 }], passMarks: 1000 }).expect(201);
+  });
+
+  test('stays a project, and an assignment stays an assignment', async () => {
+    const { id } = (await addProject()).body.task;
+    const changes = { kind: 'assignment', criteria: [{ name: 'Idea', marks: 20 }], passMarks: 10 };
+    const { task } = (await send('put', `/${id}`).send(project(changes)).expect(200)).body;
+    assert.deepEqual([task.kind, task.marks, task.criteria.length, task.passMarks], ['project', 20, 1, 10]);
+
+    // As saved before projects existed.
+    const { insertedId } = await Task.collection.insertOne({ course: course._id, title: 'Old', instructions: 'x', dueOn: '2020-01-01', marks: 5, isOpen: true });
+    const { body } = await send('put', `/${insertedId}`).send(project({ marks: 5 })).expect(200);
+    assert.deepEqual([body.task.kind, body.task.marks, body.task.criteria, body.task.passMarks], ['assignment', 5, [], null]);
+  });
+});
+
 describe('students', () => {
   test('of the course read it, the next due date first', async () => {
     const { id } = (await add()).body.task;
     const { id: sooner } = (await add({ title: 'First steps', dueOn: '2098-01-01' })).body.task;
     assert.deepEqual(await tasksOf(), [
-      { id: sooner, title: 'First steps', dueOn: '2098-01-01', marks: 50 },
-      { id, title: 'To-do app', dueOn: '2099-01-15', marks: 50 },
+      { id: sooner, kind: 'assignment', title: 'First steps', dueOn: '2098-01-01', marks: 50 },
+      { id, kind: 'assignment', title: 'To-do app', dueOn: '2099-01-15', marks: 50 },
     ]);
     const { isOpen, ...shown } = form();
     assert.deepEqual((await read(id).expect(200)).body.task, { id, ...shown, course: { id: course.id, title: 'React' } });

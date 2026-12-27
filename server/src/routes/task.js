@@ -5,7 +5,7 @@ import { requireDatabase } from '../middleware/requireDatabase.js';
 import { requireRole } from '../middleware/requireRole.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
-// An instructor's own assignments.
+// An instructor's own assignments and projects.
 export function createTaskRouter() {
   const router = Router();
   router.use(requireDatabase, requireAuth, requireRole('instructor'));

@@ -755,6 +755,15 @@ textarea.control {
   margin-bottom: 12px;
 }
 
+.criteria {
+  margin-top: 8px;
+}
+
+/* The marks need less space than the name. */
+.criteria .field:nth-child(2) {
+  flex: 0 0 84px;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -1760,6 +1769,11 @@ textarea.control {
 
 .profile-card p:last-child {
   margin-bottom: 0;
+}
+
+.fee-lines dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .long-text {

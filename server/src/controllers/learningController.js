@@ -126,7 +126,7 @@ export async function openLearning(req, res) {
       liveClasses: classes.map((one) => classView(one, group)),
       recordings: recorded.map((one) => ({ ...classView(one, group), duration: one.recording.duration })),
       quizzes,
-      tasks: tasks.map((task) => ({ id: task.id, title: task.title, dueOn: task.dueOn, marks: task.marks })),
+      tasks: tasks.map(({ id, kind, title, dueOn, marks }) => ({ id, kind, title, dueOn, marks })),
     },
     progress: progressOf(enrollment, course),
   });

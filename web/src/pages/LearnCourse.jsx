@@ -1,4 +1,4 @@
-import { CircleCheck, ClipboardList, FileText, Lock, Play, Video } from 'lucide-react';
+import { CircleCheck, ClipboardList, FileText, FolderKanban, Lock, Play, Video } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Badge from '../components/Badge.jsx';
@@ -149,20 +149,20 @@ function Quizzes({ quizzes }) {
 
 function Assignments({ tasks }) {
   return (
-    <Card title="Assignments">
+    <Card title="Assignments and projects">
       <ul className="status-list">
-        {tasks.map(({ id, title, dueOn, marks }) => (
+        {tasks.map(({ id, kind, title, dueOn, marks }) => (
           <li key={id}>
             <span className="role-icon">
-              <FileText size={20} aria-hidden="true" />
+              {kind === 'project' ? <FolderKanban size={20} aria-hidden="true" /> : <FileText size={20} aria-hidden="true" />}
             </span>
             <div className="resource-name">
               <strong>{title}</strong>
               <span className="muted small table-note">
-                Due {dayText(dueOn)}, {marks} {marks === 1 ? 'mark' : 'marks'}
+                {kind === 'project' ? 'Project, due' : 'Due'} {dayText(dueOn)}, {marks} {marks === 1 ? 'mark' : 'marks'}
               </span>
             </div>
-            <Button variant="secondary" to={`/student/assignments/${id}`} aria-label={`Open assignment ${title}`}>
+            <Button variant="secondary" to={`/student/assignments/${id}`} aria-label={`Open ${kind} ${title}`}>
               Open
             </Button>
           </li>
@@ -290,7 +290,7 @@ function Room({ course, saved }) {
   );
 }
 
-// The course of an enrolled student: videos, files, quizzes, assignments and live classes.
+// The course of an enrolled student: videos, files, quizzes, assignments, projects and live classes.
 export default function LearnCourse() {
   const { id } = useParams();
   // { course, progress }, or null until loaded.

@@ -31,21 +31,21 @@ export default function InstructorTasks() {
     <>
       <div className="page-header">
         <div>
-          <h1>Assignments</h1>
+          <h1>Assignments and projects</h1>
           <p className="muted">Students read them on the page of their course. They cannot hand in work here yet.</p>
         </div>
-        {data?.courses.length > 0 && <Button to={`${PAGE}/new`}>Create assignment</Button>}
+        {data?.courses.length > 0 && <Button to={`${PAGE}/new`}>Create new</Button>}
       </div>
       {!data && <LoadState message={message} onRetry={load} />}
       {data?.courses.length === 0 && (
         <Card title="Create a course first">
-          <p className="muted">An assignment belongs to one of your courses, and you have none yet.</p>
+          <p className="muted">An assignment or project belongs to one of your courses, and you have none yet.</p>
           <Button to="/instructor/courses/new">Create course</Button>
         </Card>
       )}
       {data?.courses.length > 0 && data.tasks.length === 0 && (
-        <Card title="No assignments yet">
-          <p className="muted">Press “Create assignment” to write your first one.</p>
+        <Card title="No assignments or projects yet">
+          <p className="muted">Press “Create new” to write your first one.</p>
         </Card>
       )}
       {data?.tasks.length > 0 && (
@@ -53,14 +53,15 @@ export default function InstructorTasks() {
           <table className="table">
             <thead>
               <tr>
-                <th scope="col">Assignment</th>
+                <th scope="col">Title</th>
+                <th scope="col">Type</th>
                 <th scope="col">Due date</th>
                 <th scope="col">Marks</th>
                 <th scope="col">Students</th>
               </tr>
             </thead>
             <tbody>
-              {data.tasks.map(({ id, title, course, dueOn, marks, isOpen }) => (
+              {data.tasks.map(({ id, kind, title, course, dueOn, marks, isOpen }) => (
                 <tr key={id}>
                   <td>
                     <Link to={`${PAGE}/${id}`} className="text-link">
@@ -68,6 +69,7 @@ export default function InstructorTasks() {
                     </Link>
                     <span className="muted small table-note">{course?.title ?? 'Deleted course'}</span>
                   </td>
+                  <td>{kind === 'project' ? 'Project' : 'Assignment'}</td>
                   <td>{dayText(dueOn)}</td>
                   <td>{marks}</td>
                   <td>{isOpen ? <Badge tone="green">Shown</Badge> : <Badge>Hidden</Badge>}</td>
