@@ -1531,6 +1531,11 @@ textarea.control {
   overflow-wrap: anywhere;
 }
 
+.status-list .header-actions {
+  flex-wrap: wrap;
+  overflow-wrap: normal;
+}
+
 .status-list p {
   margin: 0;
 }

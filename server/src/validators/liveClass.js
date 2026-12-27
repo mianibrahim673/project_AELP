@@ -49,6 +49,13 @@ export function parseQuestion(body) {
   return { text: question, requestId: parseRequestId(body) };
 }
 
+// Returns null for everyone in the course. The controller checks that the group is in the course.
+export function parseLiveClassGroup(body) {
+  const group = text(body?.group);
+  refuseProblems({ group: !group || isId(group) ? null : 'Choose a group from the list' });
+  return group || null;
+}
+
 // The course is chosen once. The controller checks that it belongs to the user.
 export function parseLiveClassCourse(body) {
   const course = text(body?.course);

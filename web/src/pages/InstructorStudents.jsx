@@ -8,6 +8,7 @@ import LoadState from '../components/LoadState.jsx';
 import ProgressLine from '../components/ProgressLine.jsx';
 import { api, errorMessage } from '../lib/api.js';
 import { dayText, pakistanDay, today } from '../lib/format.js';
+import { hasWords } from '../lib/search.js';
 
 const PAGE = '/instructor/courses';
 const PAGE_SIZE = 50;
@@ -69,15 +70,20 @@ export default function InstructorStudents() {
     ['Average progress', `${Math.floor(average * 100)}%`],
     ['Completed', students.filter(({ done }) => total > 0 && done === total).length],
   ];
-  // Every word must be in the name, in any order.
-  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = students.filter(({ name }) => words.every((word) => name.toLowerCase().includes(word)));
+  const found = students.filter(({ name }) => hasWords(name, search));
 
   return (
     <>
       {back}
-      <h1>Student progress</h1>
-      <p className="muted">{course.title}</p>
+      <div className="page-header">
+        <div>
+          <h1>Student progress</h1>
+          <p className="muted">{course.title}</p>
+        </div>
+        <Button variant="secondary" to={`${PAGE}/${id}/groups`}>
+          Groups
+        </Button>
+      </div>
       {students.length === 0 ? (
         <Card title="No students yet">
           <p className="muted">You see your students here after they enroll in this course.</p>

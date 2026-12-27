@@ -63,7 +63,7 @@ function LiveClasses({ classes }) {
   return (
     <Card title="Live classes">
       <ul className="status-list">
-        {classes.map(({ id, title, startsAt, minutes }) => (
+        {classes.map(({ id, title, group, startsAt, minutes }) => (
           <li key={id}>
             <span className="role-icon">
               <Video size={20} aria-hidden="true" />
@@ -73,6 +73,7 @@ function LiveClasses({ classes }) {
               <span className="muted small table-note">
                 {momentText(startsAt)}, {durationText(minutes * 60)}
               </span>
+              {group && <span className="muted small table-note">Only for your group, {group}</span>}
             </div>
             <Button variant="secondary" to={`/student/classes/${id}`} aria-label={`Open class ${title}`}>
               Open class

@@ -5,6 +5,9 @@ const enrollmentSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true, index: true },
+    // The group of the student inside the course, or null, and since when. See Group.js.
+    group: { type: mongoose.Schema.Types.ObjectId, ref: 'Group', default: null },
+    groupedAt: { type: Date, default: null },
     // The ids of the lessons that the student has finished.
     done: { type: [mongoose.Schema.Types.ObjectId], default: [] },
     // The lesson that was opened last, and when. "My learning" shows the last opened course first.

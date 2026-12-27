@@ -7,12 +7,10 @@ import LiveClassForm from '../components/LiveClassForm.jsx';
 import LoadState from '../components/LoadState.jsx';
 import Modal from '../components/Modal.jsx';
 import { api, errorMessage } from '../lib/api.js';
-import { durationText, momentText } from '../lib/format.js';
+import { classCourse, durationText, momentText } from '../lib/format.js';
 import { useNow } from '../lib/useNow.js';
 
 const PAGE = '/instructor/live-classes';
-
-const courseTitle = ({ course }) => course?.title ?? 'Deleted course';
 
 function ClassRow({ liveClass, children }) {
   const { title, startsAt, minutes } = liveClass;
@@ -23,7 +21,7 @@ function ClassRow({ liveClass, children }) {
       </span>
       <div className="resource-name">
         <strong>{title}</strong>
-        <span className="muted small table-note">{courseTitle(liveClass)}</span>
+        <span className="muted small table-note">{classCourse(liveClass)}</span>
         <span className="muted small table-note">
           {momentText(startsAt)}, {durationText(minutes * 60)}
         </span>

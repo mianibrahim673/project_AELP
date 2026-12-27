@@ -83,9 +83,9 @@ describe('the students of a course', () => {
     const joinedAt = createdAt.toISOString();
     const lastActiveAt = openedAt.toISOString();
     assert.deepEqual(body.students.map(({ id, ...rest }) => rest), [
-      { name: 'ayesha khan', joinedAt, done: 2, lastActiveAt },
-      { name: 'Hina Shah', joinedAt, done: 1, lastActiveAt },
-      { name: 'Usman Raza', joinedAt, done: 0, lastActiveAt: null },
+      { name: 'ayesha khan', group: null, joinedAt, done: 2, lastActiveAt },
+      { name: 'Hina Shah', group: null, joinedAt, done: 1, lastActiveAt },
+      { name: 'Usman Raza', group: null, joinedAt, done: 0, lastActiveAt: null },
     ]);
     assert.doesNotMatch(JSON.stringify(body), /@|email|x\.mp4/);
   });

@@ -91,6 +91,7 @@ describe('scheduling a class', () => {
     assert.deepEqual(rest, {
       title: 'Hooks in practice',
       course: { id: courseId, title: 'React basics' },
+      group: null,
       startsAt: `${date}T13:00:00.000Z`,
       endsAt: `${date}T14:30:00.000Z`,
       minutes: 90,
@@ -175,7 +176,7 @@ describe('the list', () => {
     for (const startsIn of [60, -30, -120, -600, 600]) ids.push((await place(startsIn)).id);
     const { body } = await send('get');
     assert.deepEqual(body.classes.map(({ id }) => ids.indexOf(id)), [1, 0, 4, 2, 3]);
-    assert.deepEqual(body.courses, [{ id: courseId, title: 'React basics' }]);
+    assert.deepEqual(body.courses, [{ id: courseId, title: 'React basics', groups: [] }]);
     assert.ok(body.rules.minutes.includes(60));
   });
 

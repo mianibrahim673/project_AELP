@@ -1,6 +1,7 @@
 import { CHECKED_STATUSES, LESSON_RULES, PRICE_RULES, RESOURCE_RULES } from '../config/courses.js';
 import Category from '../models/Category.js';
 import Course from '../models/Course.js';
+import Group from '../models/Group.js';
 import LiveClass from '../models/LiveClass.js';
 import { courseChecklist, informationProblems } from '../services/courseReadiness.js';
 import { countStudents } from '../services/enrollment.js';
@@ -218,7 +219,7 @@ export async function deleteCourse(req, res) {
   const course = await Course.findOneAndDelete(own);
   if (!course) throw await notDraft(own);
   const classes = await LiveClass.find({ course: course._id });
-  await LiveClass.deleteMany({ course: course._id });
+  await Promise.all([LiveClass, Group].map((model) => model.deleteMany({ course: course._id })));
   if (course.cover) await storage.discard(course.cover);
   const recordings = classes.map(({ recording }) => recording).filter(Boolean);
   const files = [...course.lessons, ...course.resources, ...recordings].map(({ file }) => file).filter(Boolean);

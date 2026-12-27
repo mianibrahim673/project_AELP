@@ -7,10 +7,11 @@ import Card from './Card.jsx';
 import Field from './Field.jsx';
 import Select from './Select.jsx';
 
-const EMPTY = { course: '', title: '', date: '', time: '', minutes: '60', meetingUrl: '' };
+const EMPTY = { course: '', group: '', title: '', date: '', time: '', minutes: '60', meetingUrl: '' };
 
-const toForm = ({ course, title, startsAt, minutes, meetingUrl }) => ({
+const toForm = ({ course, group, title, startsAt, minutes, meetingUrl }) => ({
   course: course?.id ?? '',
+  group: group?.id ?? '',
   title,
   date: pakistanDay(startsAt),
   time: pakistanTime(startsAt),
@@ -27,6 +28,9 @@ export default function LiveClassForm({ liveClass, courses, rules, onDone, onSto
   const [busy, setBusy] = useState(false);
   const unsaved = Object.keys(EMPTY).some((name) => form[name] !== saved[name]);
   const { dialog: leaveDialog } = useLeaveWarning(unsaved);
+
+  // An empty list when no course is chosen, or when the course has no groups.
+  const groups = courses.find(({ id }) => id === form.course)?.groups ?? [];
 
   // The properties that every field needs.
   const field = (name) => ({
@@ -65,7 +69,20 @@ export default function LiveClassForm({ liveClass, courses, rules, onDone, onSto
           disabled={Boolean(liveClass)}
           hint={liveClass ? 'To use another course, cancel this class and plan a new one.' : undefined}
           {...field('course')}
+          onChange={({ target }) => setForm((current) => ({ ...current, course: target.value, group: '' }))}
         />
+        {groups.length > 0 && (
+          <Select
+            label="Who is it for?"
+            options={[
+              { value: '', label: 'Everyone in the course' },
+              ...groups.map(({ id, name }) => ({ value: id, label: `Only ${name}` })),
+            ]}
+            hint="Only these students see the class, its link and its recording."
+            {...field('group')}
+            required={false}
+          />
+        )}
         <Field label="Topic" placeholder="Hooks in practice" minLength={3} maxLength={100} {...field('title')} />
         <div className="form-grid">
           <Field label="Date" type="date" min={today()} max="9999-12-31" {...field('date')} />

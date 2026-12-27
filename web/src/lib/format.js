@@ -48,6 +48,10 @@ export const clockTime = inPakistan('en-US', { hour: 'numeric', minute: '2-digit
 // "6:00 PM" for a time such as "18:00"
 export const timeText = (time) => clockTime(`2026-01-01T${time}:00+05:00`);
 
+// "React from zero, group Evening" for the live class of an instructor. Without a group it is for everyone.
+export const classCourse = ({ course, group }) =>
+  `${course?.title ?? 'Deleted course'}${group ? `, group ${group.name}` : ''}`;
+
 // "Sat, 26 Dec 2026, 6:00 PM"
 export const momentText = (moment) => `${dayName(moment)}, ${clockTime(moment)}`;
 

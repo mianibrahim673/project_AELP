@@ -5,7 +5,7 @@ import Card from '../components/Card.jsx';
 import LoadState from '../components/LoadState.jsx';
 import QuestionList from '../components/QuestionList.jsx';
 import { api, errorMessage } from '../lib/api.js';
-import { durationText, momentText } from '../lib/format.js';
+import { classCourse, durationText, momentText } from '../lib/format.js';
 import { useNow } from '../lib/useNow.js';
 import { usePolling } from '../lib/usePolling.js';
 
@@ -93,7 +93,7 @@ export default function InstructorClass() {
       {back}
       <h1>{liveClass.title}</h1>
       <p className="muted">
-        {liveClass.course?.title ?? 'Deleted course'}, {momentText(liveClass.startsAt)}, {durationText(liveClass.minutes * 60)}
+        {classCourse(liveClass)}, {momentText(liveClass.startsAt)}, {durationText(liveClass.minutes * 60)}
       </p>
       {message && (
         <p className="form-error" role="alert">

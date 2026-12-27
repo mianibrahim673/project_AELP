@@ -71,7 +71,7 @@ export default function StudentClass() {
     );
   }
 
-  const { title, course, instructor, startsAt, endsAt, minutes, opensAt, joined, hasRecording } = data.liveClass;
+  const { title, course, group, instructor, startsAt, endsAt, minutes, opensAt, joined, hasRecording } = data.liveClass;
   const time = now + data.late;
   const isOver = time >= Date.parse(endsAt);
   const isOpen = !isOver && time >= Date.parse(opensAt);
@@ -89,6 +89,7 @@ export default function StudentClass() {
           <h1>{title}</h1>
           <p className="muted">
             {instructor}, {course.title}
+            {group && `, only for your group, ${group}`}
           </p>
         </div>
         {isLive && <Badge tone="green">Live now</Badge>}

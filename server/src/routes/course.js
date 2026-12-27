@@ -14,7 +14,8 @@ import {
   unpublishCourse,
   withdrawCourse,
 } from '../controllers/courseController.js';
-import { listCourseStudents } from '../controllers/courseStudentsController.js';
+import { sendCourseStudents } from '../controllers/courseStudentsController.js';
+import { addGroup, deleteGroup, moveStudent, renameGroup } from '../controllers/groupController.js';
 import {
   addLesson,
   addSection,
@@ -53,7 +54,10 @@ export function createCourseRouter({ courseCoverLimit = 30, resourceLimit = 100,
     .get(asyncHandler(openCourse))
     .put(asyncHandler(changeCourse))
     .delete(asyncHandler(deleteCourse));
-  router.get('/:id/students', asyncHandler(listCourseStudents));
+  router.get('/:id/students', asyncHandler(sendCourseStudents));
+  router.put('/:id/students/:enrollmentId/group', asyncHandler(moveStudent));
+  router.post('/:id/groups', asyncHandler(addGroup));
+  router.route('/:id/groups/:groupId').put(asyncHandler(renameGroup)).delete(asyncHandler(deleteGroup));
   router.delete('/:id/pending-edit', asyncHandler(deletePendingEdit));
   router.put('/:id/price', asyncHandler(changePrice));
   router.post('/:id/submit', asyncHandler(submitCourse));

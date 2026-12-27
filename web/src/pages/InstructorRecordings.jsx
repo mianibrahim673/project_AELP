@@ -10,7 +10,7 @@ import Modal from '../components/Modal.jsx';
 import Select from '../components/Select.jsx';
 import Switch from '../components/Switch.jsx';
 import { api, errorMessage, uploadFile } from '../lib/api.js';
-import { durationText, fileSize, momentText } from '../lib/format.js';
+import { classCourse, durationText, fileSize, momentText } from '../lib/format.js';
 import { useLeaveWarning } from '../lib/useLeaveWarning.jsx';
 import { useUploadQueue } from '../lib/useUploadQueue.js';
 
@@ -44,14 +44,14 @@ function UploadRow({ item, title, onRemove }) {
 
 function RecordingRow({ liveClass, busy, onShare, onRemove }) {
   const [isOpen, setIsOpen] = useState(false);
-  const { id, title, course, startsAt, recording } = liveClass;
+  const { id, title, course, group, startsAt, recording } = liveClass;
   const { duration, shared } = recording;
   return (
     <li>
       <div className="resource-name">
         <strong>{title}</strong>
         <span className="muted small table-note">
-          {course?.title ?? 'Deleted course'}, {momentText(startsAt)}
+          {classCourse({ course, group })}, {momentText(startsAt)}
         </span>
         <span className="muted small table-note">
           {duration === null ? fileSize(recording.size) : durationText(duration)}

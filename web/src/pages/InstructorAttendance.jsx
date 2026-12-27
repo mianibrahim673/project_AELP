@@ -5,7 +5,7 @@ import Card from '../components/Card.jsx';
 import DownloadLink from '../components/DownloadLink.jsx';
 import LoadState from '../components/LoadState.jsx';
 import { api, errorMessage } from '../lib/api.js';
-import { clockTime, momentText } from '../lib/format.js';
+import { classCourse, clockTime, momentText } from '../lib/format.js';
 import { useNow } from '../lib/useNow.js';
 import { usePolling } from '../lib/usePolling.js';
 
@@ -76,7 +76,7 @@ export default function InstructorAttendance() {
         <div>
           <h1>Attendance report</h1>
           <p className="muted">
-            {liveClass.title}, {liveClass.course?.title ?? 'Deleted course'}, {momentText(liveClass.startsAt)}
+            {liveClass.title}, {classCourse(liveClass)}, {momentText(liveClass.startsAt)}
           </p>
         </div>
         {students.length > 0 && (

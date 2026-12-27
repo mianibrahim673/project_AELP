@@ -5,6 +5,7 @@ import LiveClass from '../models/LiveClass.js';
 import Notification from '../models/Notification.js';
 import ReminderCount from '../models/ReminderCount.js';
 import { today } from '../utils/day.js';
+import { audienceOf } from './classAudience.js';
 import { mailer } from './mailer.js';
 
 const DUPLICATE_KEY = 11000;
@@ -13,9 +14,9 @@ const DUPLICATE_KEY = 11000;
 async function addReminders(now) {
   const until = new Date(now.getTime() + REMINDER_RULES.beforeMinutes * 60_000);
   const classes = await LiveClass.find({ startsAt: { $gt: now, $lte: until } });
-  for (const { _id: liveClass, course, startsAt } of classes) {
+  for (const { _id: liveClass, course, group, startsAt } of classes) {
     const [students, reminded] = await Promise.all([
-      Enrollment.distinct('user', { course }),
+      Enrollment.distinct('user', audienceOf({ course, group })),
       Notification.distinct('user', { liveClass, startsAt }),
     ]);
     const known = new Set(reminded.map(String));
@@ -35,17 +36,16 @@ async function addReminders(now) {
 
 // Counts one more email of today, or returns false when the limit is reached.
 async function countEmail(now) {
+  const open = { _id: today(now), emails: { $lt: REMINDER_RULES.maxEmailsPerDay } };
+  const oneMore = { $inc: { emails: 1 } };
   try {
-    await ReminderCount.updateOne(
-      { _id: today(now), emails: { $lt: REMINDER_RULES.maxEmailsPerDay } },
-      { $inc: { emails: 1 } },
-      { upsert: true },
-    );
+    await ReminderCount.updateOne(open, oneMore, { upsert: true });
     return true;
   } catch (error) {
-    // The day exists, but it is full. So the search did not find it, and it cannot be added again.
-    if (error.code === DUPLICATE_KEY) return false;
-    throw error;
+    if (error.code !== DUPLICATE_KEY) throw error;
+    // The day exists. It is full, or another server added it at this moment. Then there is still room.
+    const { matchedCount } = await ReminderCount.updateOne(open, oneMore);
+    return matchedCount === 1;
   }
 }
 
@@ -60,7 +60,7 @@ async function sendEmails(now) {
     // The class may have been moved or cancelled a moment ago.
     const isCurrent = liveClass?.startsAt.getTime() === startsAt.getTime();
     if (!isCurrent || !user?.emailVerified) continue;
-    if (!(await Enrollment.exists({ user: user._id, course: liveClass.course }))) continue;
+    if (!(await Enrollment.exists({ ...audienceOf(liveClass), user: user._id }))) continue;
     if (!(await countEmail(now))) {
       console.error('Reminder email not sent: the limit of today is reached');
       continue;

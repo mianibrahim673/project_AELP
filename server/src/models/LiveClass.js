@@ -21,6 +21,8 @@ const liveClassSchema = new mongoose.Schema(
   {
     course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true, index: true },
     instructor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    // null: for everyone in the course.
+    group: { type: mongoose.Schema.Types.ObjectId, ref: 'Group', default: null },
     title: { type: String, required: true },
     // Exact moments, not texts. Forms and pages show them in Pakistan time.
     startsAt: { type: Date, required: true },

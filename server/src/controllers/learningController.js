@@ -1,9 +1,11 @@
 import { CHECKED_STATUSES } from '../config/courses.js';
 import Course from '../models/Course.js';
 import Enrollment from '../models/Enrollment.js';
+import Group from '../models/Group.js';
 import LiveClass from '../models/LiveClass.js';
 import User from '../models/User.js';
 import WishlistItem from '../models/WishlistItem.js';
+import { classesFor } from '../services/classAudience.js';
 import { isLessonOpen, visibleCourses } from '../services/courseVisibility.js';
 import { findEnrolledCourse } from '../services/enrollment.js';
 import { lessonsInOrder, progressOf } from '../services/progress.js';
@@ -67,9 +69,12 @@ const lessonView = (lesson, positions) => ({
 });
 
 // Without the link of the meeting. A student gets it from joinClass in classRoomController.js.
-const classView = ({ id, title, startsAt, endsAt }) => ({
+// group: the group of the student, or null.
+const classView = ({ id, title, group: isForGroup, startsAt, endsAt }, group) => ({
   id,
   title,
+  // null: for everyone in the course.
+  group: isForGroup && group ? group.name : null,
   startsAt,
   minutes: (endsAt - startsAt) / 60_000,
 });
@@ -100,10 +105,11 @@ export async function listLearning(req, res) {
 
 export async function openLearning(req, res) {
   const { enrollment, course } = await findOwn(req);
-  const [instructor, classes, recorded] = await Promise.all([
+  const [instructor, group, classes, recorded] = await Promise.all([
     User.findById(course.instructor).select('fullName'),
-    LiveClass.find({ course: course._id, endsAt: { $gt: new Date() } }).sort({ startsAt: 1 }),
-    LiveClass.find({ course: course._id, 'recording.shared': true }).sort({ startsAt: -1 }),
+    enrollment.group && Group.findById(enrollment.group),
+    LiveClass.find({ ...classesFor(enrollment), endsAt: { $gt: new Date() } }).sort({ startsAt: 1 }),
+    LiveClass.find({ ...classesFor(enrollment), 'recording.shared': true }).sort({ startsAt: -1 }),
   ]);
   res.json({
     course: {
@@ -113,8 +119,8 @@ export async function openLearning(req, res) {
       sections: course.sections.map(({ id, title }) => ({ id, title })),
       lessons: lessonsInOrder(course).map((lesson) => lessonView(lesson, enrollment.positions)),
       resources: course.resources.map(resourceView),
-      liveClasses: classes.map(classView),
-      recordings: recorded.map((one) => ({ ...classView(one), duration: one.recording.duration })),
+      liveClasses: classes.map((one) => classView(one, group)),
+      recordings: recorded.map((one) => ({ ...classView(one, group), duration: one.recording.duration })),
     },
     progress: progressOf(enrollment, course),
   });

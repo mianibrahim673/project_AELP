@@ -1,7 +1,9 @@
 import { LIVE_CLASS_RULES } from '../config/liveClasses.js';
 import Attendance from '../models/Attendance.js';
+import Group from '../models/Group.js';
 import LiveClass from '../models/LiveClass.js';
 import User from '../models/User.js';
+import { isFor } from '../services/classAudience.js';
 import { askQuestion, listQuestions } from '../services/classQuestions.js';
 import { findEnrolledCourse } from '../services/enrollment.js';
 import { HttpError } from '../utils/httpError.js';
@@ -16,20 +18,22 @@ const DUPLICATE_KEY = 11000;
 // The moment when "Join" opens.
 export const opensAt = ({ startsAt }) => new Date(startsAt.getTime() - LIVE_CLASS_RULES.joinEarlyMinutes * 60_000);
 
-// The class and its course. For everyone who is not enrolled, the class does not exist.
+// The class and its course. For everyone who is not enrolled, or who is
+// in another group, the class does not exist.
 async function findClass(req) {
   const liveClass = await LiveClass.findById(readId(req.params.id, notFound()));
   const found = liveClass && (await findEnrolledCourse(req.user._id, liveClass.course));
-  if (!found) throw notFound();
+  if (!found || !isFor(liveClass, found.enrollment)) throw notFound();
   return { liveClass, course: found.course };
 }
 
 export async function openClass(req, res) {
   const { liveClass, course } = await findClass(req);
   const { id, title, startsAt, endsAt } = liveClass;
-  const [instructor, joined] = await Promise.all([
+  const [instructor, joined, group] = await Promise.all([
     User.findById(liveClass.instructor).select('fullName'),
     Attendance.exists({ liveClass: id, student: req.user._id }),
+    liveClass.group && Group.findById(liveClass.group),
   ]);
   res.json({
     liveClass: {
@@ -37,6 +41,8 @@ export async function openClass(req, res) {
       title,
       course: { id: course.id, title: course.title },
       instructor: instructor?.fullName ?? 'Deleted account',
+      // The name of the group, or null when the class is for everyone.
+      group: group?.name ?? null,
       startsAt,
       endsAt,
       minutes: (endsAt - startsAt) / 60_000,
@@ -82,7 +88,7 @@ export async function joinClass(req, res) {
   res.json({ meetingUrl: liveClass.meetingUrl });
 }
 
-// All students of the course see the questions, also after the class.
+// All students that the class is for see the questions, also after the class.
 const sendQuestions = async (req, res, liveClass) =>
   res.json({ questions: await listQuestions(liveClass._id, req.user._id) });
 

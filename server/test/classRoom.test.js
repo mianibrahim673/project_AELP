@@ -97,6 +97,7 @@ describe('joining a live class', () => {
       title: 'Hooks',
       course: { id: course.id, title: 'React' },
       instructor: 'Bilal Ahmed',
+      group: null,
       startsAt: startsAt.toISOString(),
       endsAt: endsAt.toISOString(),
       minutes: 60,

@@ -22,6 +22,7 @@ import InstructorAttendance from './pages/InstructorAttendance.jsx';
 import InstructorClass from './pages/InstructorClass.jsx';
 import InstructorCourses from './pages/InstructorCourses.jsx';
 import InstructorEarnings from './pages/InstructorEarnings.jsx';
+import InstructorGroups from './pages/InstructorGroups.jsx';
 import InstructorLiveClasses from './pages/InstructorLiveClasses.jsx';
 import InstructorProfile from './pages/InstructorProfile.jsx';
 import InstructorRecordings from './pages/InstructorRecordings.jsx';
@@ -77,6 +78,7 @@ const ROLE_PAGES = {
     { path: 'courses', Page: InstructorCourses },
     { path: 'courses/:id', Page: CourseEditor },
     { path: 'courses/:id/students', Page: InstructorStudents },
+    { path: 'courses/:id/groups', Page: InstructorGroups },
     { path: 'courses/:id/lessons', Page: CourseLessons },
     { path: 'courses/:id/resources', Page: CourseResources },
     { path: 'courses/:id/price', Page: CoursePrice },
