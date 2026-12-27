@@ -11,6 +11,7 @@ import { createCourseRouter } from './course.js';
 import { createEarningsRouter } from './earnings.js';
 import { createLiveClassRouter } from './liveClass.js';
 import { createProfileRouter } from './profile.js';
+import { createQuizRouter } from './quiz.js';
 import { createStudentRouter } from './student.js';
 
 export function createRoutes(options) {
@@ -29,6 +30,7 @@ export function createRoutes(options) {
   router.use('/admin', createAdminRouter());
   router.use('/instructor/courses', createCourseRouter(options));
   router.use('/instructor/live-classes', createLiveClassRouter(options));
+  router.use('/instructor/quizzes', createQuizRouter());
   router.use('/instructor/earnings', createEarningsRouter());
   router.use('/student', createStudentRouter());
   router.get('/categories', requireDatabase, asyncHandler(listVisibleCategories));

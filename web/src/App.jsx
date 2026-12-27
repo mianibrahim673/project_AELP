@@ -27,6 +27,7 @@ import InstructorEarnings from './pages/InstructorEarnings.jsx';
 import InstructorGroups from './pages/InstructorGroups.jsx';
 import InstructorLiveClasses from './pages/InstructorLiveClasses.jsx';
 import InstructorProfile from './pages/InstructorProfile.jsx';
+import InstructorQuizzes from './pages/InstructorQuizzes.jsx';
 import InstructorRecordings from './pages/InstructorRecordings.jsx';
 import InstructorRecords from './pages/InstructorRecords.jsx';
 import InstructorStudents from './pages/InstructorStudents.jsx';
@@ -35,6 +36,7 @@ import LearnCourse from './pages/LearnCourse.jsx';
 import LearnFiles from './pages/LearnFiles.jsx';
 import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
+import QuizEditor from './pages/QuizEditor.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import RoleHome from './pages/RoleHome.jsx';
 import SignupForm from './pages/SignupForm.jsx';
@@ -90,6 +92,8 @@ const ROLE_PAGES = {
     { path: 'live-classes/:id/attendance', Page: InstructorAttendance },
     { path: 'live-classes/:id', Page: InstructorClass },
     { path: 'live-classes', Page: InstructorLiveClasses },
+    { path: 'quizzes', Page: InstructorQuizzes },
+    { path: 'quizzes/:id', Page: QuizEditor },
     { path: 'earnings', Page: InstructorEarnings },
     { path: 'earnings/withdraw', Page: InstructorWithdraw },
     { path: 'earnings/history', Page: InstructorRecords },

@@ -22,6 +22,7 @@ const PAGES = {
   instructor: [
     { to: '/instructor/courses', label: 'Courses' },
     { to: '/instructor/live-classes', label: 'Live classes' },
+    { to: '/instructor/quizzes', label: 'Quizzes' },
     { to: '/instructor/earnings', label: 'Earnings' },
     { to: '/instructor/settings', label: 'Settings' },
   ],
