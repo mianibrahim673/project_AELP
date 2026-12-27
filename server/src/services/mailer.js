@@ -1,3 +1,4 @@
+import { clockInPakistan, today } from '../utils/day.js';
 import { HttpError } from '../utils/httpError.js';
 
 // Sends emails through the web address of Brevo and not through SMTP, because free hosting often
@@ -17,7 +18,20 @@ function refuse(reason) {
   throw new HttpError(502, 'We could not send the email. Please try again in a few minutes.');
 }
 
-async function send({ key, from, name }, email, { subject, text, code }) {
+const escapeHtml = (text) =>
+  text.replace(/[&<>"']/g, (sign) => `&#${sign.charCodeAt(0)};`);
+
+const CODE_NOTE = 'The code works for 10 minutes. If you did not ask for it, ignore this email.';
+const codeMessage = (subject, text, code) => ({
+  subject,
+  text: `${text}\n\n${code}\n\n${CODE_NOTE}`,
+  html:
+    `<p>${text}</p><p style="font-size:28px;font-weight:bold;letter-spacing:4px">${code}</p>` +
+    `<p>${CODE_NOTE}</p>`,
+  log: code,
+});
+
+async function send({ key, from, name }, email, { subject, text, html }) {
   let response;
   try {
     response = await fetch(ADDRESS, {
@@ -27,10 +41,8 @@ async function send({ key, from, name }, email, { subject, text, code }) {
         sender: { email: from, name },
         to: [{ email }],
         subject: `${subject} - ${name}`,
-        textContent: `${text}\n\n${code}\n\nThe code works for 10 minutes. If you did not ask for it, ignore this email.`,
-        htmlContent:
-          `<p>${text}</p><p style="font-size:28px;font-weight:bold;letter-spacing:4px">${code}</p>` +
-          '<p>The code works for 10 minutes. If you did not ask for it, ignore this email.</p>',
+        textContent: text,
+        htmlContent: html,
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
@@ -45,6 +57,9 @@ async function send({ key, from, name }, email, { subject, text, code }) {
 }
 
 export const mailer = {
+  // Whether this server can send real emails.
+  isSetUp: () => Boolean(readSettings()),
+
   // Throws when this server cannot send a code at all.
   assertReady() {
     if (!readSettings() && process.env.NODE_ENV !== 'development') {
@@ -56,15 +71,29 @@ export const mailer = {
     this.assertReady();
     const settings = readSettings();
     if (settings) await send(settings, email, message);
-    else console.log(`[development] ${message.subject} for ${email}: ${message.code}`);
+    else console.log(`[development] ${message.subject} for ${email}: ${message.log}`);
   },
 
   sendVerificationCode(email, code) {
-    return this.deliver(email, { subject: 'Verification code', text: 'Enter this code to verify your email:', code });
+    return this.deliver(email, codeMessage('Verification code', 'Enter this code to verify your email:', code));
   },
 
   sendPasswordResetCode(email, code) {
-    return this.deliver(email, { subject: 'Password reset code', text: 'Enter this code to choose a new password:', code });
+    return this.deliver(email, codeMessage('Password reset code', 'Enter this code to choose a new password:', code));
+  },
+
+  // Without a link: users should not learn to log in from a link in an email.
+  sendClassReminder(email, { title, startsAt }) {
+    const lines = [
+      `Your live class "${title}" starts at ${clockInPakistan(startsAt)} on ${today(startsAt)} (Pakistan time).`,
+      'To join, log in to the website and open Notifications.',
+    ];
+    return this.deliver(email, {
+      subject: 'Your live class starts soon',
+      text: lines.join('\n\n'),
+      html: lines.map((line) => `<p>${escapeHtml(line)}</p>`).join(''),
+      log: title,
+    });
   },
 };
 

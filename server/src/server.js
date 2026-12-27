@@ -4,6 +4,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import mongoose from 'mongoose';
 import { createApp } from './app.js';
 import { connectDatabase } from './config/db.js';
+import { startReminders } from './services/reminders.js';
 import { WEBSITE_FOLDER } from './services/website.js';
 
 const RETRY_MS = 15 * 1000;
@@ -33,11 +34,13 @@ async function startDatabase() {
   }
 }
 startDatabase();
+const stopReminders = startReminders();
 
 // Render sends SIGTERM before it stops the server, for example for a new version.
 // Running requests may finish first.
 process.once('SIGTERM', async () => {
   console.log('Stopping');
+  stopReminders();
   const closed = new Promise((resolve) => server.close(resolve));
   await Promise.race([closed, wait(SHUTDOWN_MS)]);
   await mongoose.disconnect().catch(() => {});

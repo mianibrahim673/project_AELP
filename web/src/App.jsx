@@ -40,6 +40,7 @@ import StudentClass from './pages/StudentClass.jsx';
 import StudentCourse from './pages/StudentCourse.jsx';
 import StudentCourses from './pages/StudentCourses.jsx';
 import StudentLearning from './pages/StudentLearning.jsx';
+import StudentNotifications from './pages/StudentNotifications.jsx';
 import StudentProfile from './pages/StudentProfile.jsx';
 import StudentReceipt from './pages/StudentReceipt.jsx';
 import StudentTransactions from './pages/StudentTransactions.jsx';
@@ -62,6 +63,7 @@ const ROLE_PAGES = {
     { path: 'classes/:id', Page: StudentClass },
     { path: 'learning/:id/files', Page: LearnFiles },
     { path: 'learning/:id/:lessonId?', Page: LearnCourse },
+    { path: 'notifications', Page: StudentNotifications },
     { path: 'wallet', Page: StudentWallet },
     { path: 'wallet/add', Page: StudentAddMoney },
     { path: 'wallet/transactions', Page: StudentTransactions },

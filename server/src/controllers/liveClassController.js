@@ -3,6 +3,7 @@ import Attendance from '../models/Attendance.js';
 import ClassQuestion from '../models/ClassQuestion.js';
 import Course from '../models/Course.js';
 import LiveClass from '../models/LiveClass.js';
+import Notification from '../models/Notification.js';
 import { HttpError } from '../utils/httpError.js';
 import { parseLiveClass, parseLiveClassCourse } from '../validators/liveClass.js';
 import { readId } from './ownCourse.js';
@@ -102,8 +103,10 @@ export async function changeLiveClass(req, res) {
     .populate(WITH_COURSE)
     .catch(refuseDuplicate);
   if (!liveClass) throw await refusal(req);
-  // Who joined early came to the old time.
-  if (liveClass.startsAt.getTime() !== before.startsAt.getTime()) await Attendance.deleteMany({ liveClass: own._id });
+  // Who joined early came to the old time. The students get a new reminder for the new one.
+  if (liveClass.startsAt.getTime() !== before.startsAt.getTime()) {
+    await Promise.all([Attendance, Notification].map((model) => model.deleteMany({ liveClass: own._id })));
+  }
   res.json({ liveClass: classView(liveClass) });
 }
 
@@ -111,6 +114,7 @@ export async function deleteLiveClass(req, res) {
   const own = ownWaiting(req);
   const { deletedCount } = await LiveClass.deleteOne(own);
   if (deletedCount === 0) throw await refusal(req);
-  await Promise.all([Attendance, ClassQuestion].map((model) => model.deleteMany({ liveClass: own._id })));
+  const models = [Attendance, ClassQuestion, Notification];
+  await Promise.all(models.map((model) => model.deleteMany({ liveClass: own._id })));
   res.json({ deleted: true });
 }

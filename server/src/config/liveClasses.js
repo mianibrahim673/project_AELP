@@ -10,5 +10,9 @@ export const LIVE_CLASS_RULES = {
   maxUpcoming: 100,
 };
 
+// Reminders before a class. The email provider sends 300 emails a day for free. The rest is for the
+// codes that users need to sign up or to choose a new password.
+export const REMINDER_RULES = { beforeMinutes: 60, everySeconds: 60, maxEmailsPerDay: 200 };
+
 // The questions of one class. maxEach: for each student. shown: only the last ones are sent.
 export const QUESTION_RULES = { minLength: 3, maxLength: 500, maxEach: 20, shown: 300 };

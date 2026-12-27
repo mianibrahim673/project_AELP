@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import Button from '../components/Button.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { NotificationProvider, useNotifications } from '../context/NotificationContext.jsx';
 import { errorMessage } from '../lib/api.js';
 import { rolePath } from '../lib/landing.js';
 import DashboardLayout from './DashboardLayout.jsx';
+
+const NOTIFICATIONS = '/student/notifications';
 
 // Sidebar pages of each role after Home. Later stories add theirs here, and a route in App.jsx.
 const PAGES = {
   student: [
     { to: '/student/courses', label: 'Courses' },
     { to: '/student/learning', label: 'My learning' },
+    { to: NOTIFICATIONS, label: 'Notifications' },
     { to: '/student/wallet', label: 'Wallet' },
     { to: '/student/settings', label: 'Settings' },
   ],
@@ -29,6 +33,15 @@ const PAGES = {
 
 // The dashboard frame of one role.
 export default function RoleLayout({ role }) {
+  return (
+    <NotificationProvider key={role.value} isActive={role.value === 'student'}>
+      <Frame role={role} />
+    </NotificationProvider>
+  );
+}
+
+function Frame({ role }) {
+  const { unread } = useNotifications();
   const { user, logout } = useAuth();
   const [message, setMessage] = useState('');
 
@@ -41,10 +54,14 @@ export default function RoleLayout({ role }) {
     }
   }
 
+  const pages = (PAGES[role.value] ?? []).map((page) =>
+    page.to === NOTIFICATIONS && unread > 0 ? { ...page, label: `${page.label} (${unread})` } : page,
+  );
+
   return (
     <DashboardLayout
       title={role.label}
-      navItems={[{ to: rolePath(role.value), label: 'Home', end: true }, ...(PAGES[role.value] ?? [])]}
+      navItems={[{ to: rolePath(role.value), label: 'Home', end: true }, ...pages]}
       actions={
         <>
           {message && (
