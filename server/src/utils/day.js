@@ -13,6 +13,16 @@ export function today(now = new Date()) {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
+const clock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Karachi',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+// "18:05", the time in Pakistan at a moment.
+export const clockInPakistan = (moment) => clock.format(moment);
+
 // Whether a text is a day that exists. "2026-02-30" does not.
 export function isDay(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

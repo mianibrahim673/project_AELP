@@ -18,6 +18,7 @@ import CoursePrice from './pages/CoursePrice.jsx';
 import CourseResources from './pages/CourseResources.jsx';
 import FreelancerProfile from './pages/FreelancerProfile.jsx';
 import Home from './pages/Home.jsx';
+import InstructorAttendance from './pages/InstructorAttendance.jsx';
 import InstructorClass from './pages/InstructorClass.jsx';
 import InstructorCourses from './pages/InstructorCourses.jsx';
 import InstructorEarnings from './pages/InstructorEarnings.jsx';
@@ -74,6 +75,7 @@ const ROLE_PAGES = {
     { path: 'courses/:id/lessons', Page: CourseLessons },
     { path: 'courses/:id/resources', Page: CourseResources },
     { path: 'courses/:id/price', Page: CoursePrice },
+    { path: 'live-classes/:id/attendance', Page: InstructorAttendance },
     { path: 'live-classes/:id', Page: InstructorClass },
     { path: 'live-classes', Page: InstructorLiveClasses },
     { path: 'earnings', Page: InstructorEarnings },

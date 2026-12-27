@@ -237,3 +237,91 @@ describe('questions in a live class', () => {
     assert.equal((await read(id)).status, 404);
   });
 });
+
+describe('the attendance of a live class', () => {
+  const open = (id, cookie = teacher.cookie) => send('get', `/instructor/live-classes/${id}/attendance`, cookie);
+  const download = (id, cookie = teacher.cookie) => send('get', `/instructor/live-classes/${id}/attendance.csv`, cookie);
+  // A student who enrolled some minutes from now, or before now when it is negative.
+  const enroll = async (fullName, minutes = -500) => {
+    const one = await addUser(['student'], fullName);
+    await Enrollment.create({ user: one.user, course, createdAt: new Date(Date.now() + minutes * MINUTE) });
+    return one;
+  };
+  const came = (liveClass, { user }, seconds) =>
+    Attendance.create({ liveClass, student: user, joinedAt: new Date(liveClass.startsAt.getTime() + seconds * 1000) });
+  const statuses = ({ body }) => body.students.map(({ name, status }) => [name, status]);
+
+  test('says who was present, late or absent', async () => {
+    const liveClass = await addClass(-61);
+    const [early, inTime, late] = [await enroll('Zara'), await enroll('bilal'), await enroll('Ali')];
+    await enroll('Mina');
+    await came(liveClass, early, -600);
+    await came(liveClass, inTime, 600);
+    await came(liveClass, late, 601);
+    // These two enrolled after the start. Only the one who came is in the list.
+    await enroll('Too late', -30);
+    await came(liveClass, await enroll('New one', -30), 2400);
+    const answer = await open(liveClass.id).expect(200);
+    assert.deepEqual(statuses(answer), [
+      ['Ali', 'late'],
+      ['bilal', 'present'],
+      ['Mina', 'absent'],
+      ['New one', 'late'],
+      ['Zara', 'present'],
+    ]);
+    assert.deepEqual([answer.body.hasEnded, answer.body.lateAfterMinutes], [true, 10]);
+    assert.equal(answer.body.students[2].joinedAt, null);
+    assert.doesNotMatch(JSON.stringify(answer.body), /@example/);
+  });
+
+  test('calls nobody absent before the end, and follows the join click', async () => {
+    const { id } = await addClass(-20);
+    const one = await enroll('Mina');
+    assert.deepEqual(statuses(await open(id)), [['Mina', 'waiting']]);
+    await join(id, one.cookie).expect(200);
+    assert.deepEqual(statuses(await open(id)), [['Mina', 'late']]);
+  });
+
+  test('keeps a student who came and is not enrolled any more', async () => {
+    const liveClass = await addClass(-61);
+    const one = await enroll('Mina');
+    await came(liveClass, one, 0);
+    await Enrollment.deleteOne({ user: one.user });
+    assert.deepEqual(statuses(await open(liveClass.id)), [['Mina', 'present']]);
+    await User.deleteOne({ _id: one.user });
+    assert.deepEqual(statuses(await open(liveClass.id)), []);
+  });
+
+  test('can be exported without formulas in the cells', async () => {
+    const liveClass = await LiveClass.create({
+      course,
+      instructor: teacher.user,
+      title: 'Hooks',
+      startsAt: new Date('2026-01-05T19:30:00Z'),
+      endsAt: new Date('2026-01-05T20:30:00Z'),
+      meetingUrl: LINK,
+    });
+    const names = ['=1+1', '+92', '-5', '@SUM(A1)', 'A "B", C', 'عائشہ'];
+    const students = [];
+    for (const name of names) students.push(await enroll(name, -1_000_000));
+    await came(liveClass, students[4], 60);
+    const { headers, text } = await download(liveClass.id).expect(200);
+    assert.match(headers['content-type'], /^text\/csv; charset=utf-8/);
+    // 19:30 in London is after midnight in Pakistan.
+    assert.equal(headers['content-disposition'], 'attachment; filename="attendance-2026-01-06.csv"');
+    assert.ok(text.startsWith('\uFEFF"Student","Joined (Pakistan time)","Status"\r\n'));
+    for (const name of names.slice(0, 4)) assert.ok(text.includes(`"'${name}","","Absent"`), name);
+    assert.ok(text.includes('"A ""B"", C","2026-01-06 00:31","Present"'));
+    assert.ok(text.includes('"عائشہ"'));
+  });
+
+  test('is only for the own instructor', async () => {
+    const { id } = await addClass(0);
+    const stranger = await addUser(['instructor'], 'Sara Malik');
+    for (const [cookie, status] of [[stranger.cookie, 404], [student.cookie, 403], [null, 401]]) {
+      assert.equal((await open(id, cookie)).status, status);
+      assert.equal((await download(id, cookie)).status, status);
+    }
+    assert.equal((await open('x')).status, 404);
+  });
+});

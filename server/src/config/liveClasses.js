@@ -4,6 +4,8 @@ export const LIVE_CLASS_RULES = {
   minutes: [30, 45, 60, 90, 120, 180],
   // Students can join, and the instructor can start, this long before the class.
   joinEarlyMinutes: 15,
+  // Who joins later than this after the start is late.
+  lateAfterMinutes: 10,
   maxDaysAhead: 365,
   maxUpcoming: 100,
 };

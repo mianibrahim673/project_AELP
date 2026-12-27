@@ -33,11 +33,17 @@ function ClassRow({ liveClass, children }) {
   );
 }
 
-function QuestionsLink({ liveClass: { id, title } }) {
+// The pages of a class that is open or has ended.
+function ClassLinks({ liveClass: { id, title } }) {
   return (
-    <Button variant="text" to={`${PAGE}/${id}`} aria-label={`Questions in ${title}`}>
-      Questions
-    </Button>
+    <>
+      <Button variant="text" to={`${PAGE}/${id}`} aria-label={`Questions in ${title}`}>
+        Questions
+      </Button>
+      <Button variant="text" to={`${PAGE}/${id}/attendance`} aria-label={`Attendance of ${title}`}>
+        Attendance
+      </Button>
+    </>
   );
 }
 
@@ -173,7 +179,7 @@ export default function InstructorLiveClasses() {
                         Start
                       </a>
                     )}
-                    {wait <= data.rules.joinEarlyMinutes * 60_000 && <QuestionsLink liveClass={one} />}
+                    {wait <= data.rules.joinEarlyMinutes * 60_000 && <ClassLinks liveClass={one} />}
                     {!started && (
                       <>
                         <Button
@@ -201,7 +207,7 @@ export default function InstructorLiveClasses() {
                 <ul className="status-list">
                   {past.map((one) => (
                     <ClassRow key={one.id} liveClass={one}>
-                      <QuestionsLink liveClass={one} />
+                      <ClassLinks liveClass={one} />
                     </ClassRow>
                   ))}
                 </ul>
