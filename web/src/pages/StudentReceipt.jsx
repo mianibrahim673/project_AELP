@@ -33,6 +33,7 @@ export default function StudentReceipt() {
     ['For', receipt.courseTitle],
     ['Method', 'SkillLoop demo wallet'],
     ['Total paid', rupees(receipt.price)],
+    ...(receipt.refundedAt ? [['Refunded', momentText(receipt.refundedAt)]] : []),
   ];
   return (
     <>
@@ -40,7 +41,7 @@ export default function StudentReceipt() {
       <p className="muted">Demo payment. No real money was charged.</p>
       {!receipt && <LoadState message={message} onRetry={load} />}
       {receipt && (
-        <Card title="Payment successful" className="receipt">
+        <Card title={receipt.refundedAt ? 'Payment refunded' : 'Payment successful'} className="receipt">
           <p className="course-price">{rupees(receipt.price)}</p>
           <p className="muted small">Receipt number {receipt.id}</p>
           <dl className="fee-lines">
@@ -52,9 +53,12 @@ export default function StudentReceipt() {
             ))}
           </dl>
           <div className="header-actions">
-            <Button to={`/student/learning/${id}`}>Start learning</Button>
+            {!receipt.refundedAt && <Button to={`/student/learning/${id}`}>Start learning</Button>}
             <Button variant="secondary" to="/student/wallet">
               Go to wallet
+            </Button>
+            <Button variant="text" to={`/student/courses/${id}/refund`}>
+              {receipt.refundedAt ? 'See the refund' : 'Refund'}
             </Button>
           </div>
         </Card>

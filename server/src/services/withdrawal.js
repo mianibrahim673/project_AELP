@@ -17,7 +17,8 @@ async function totalEarned(instructor, session = null) {
   return result?.earned ?? 0;
 }
 
-// { available, pending } in whole rupees. pending: on its way, so it is not available any more.
+// { available, pending } in whole rupees. available is below 0 when a sale was refunded after its money
+// was withdrawn. Then new sales must cover it before the next withdrawal. pending: on its way, so it is not available any more.
 export async function readBalances(instructor) {
   // The withdrawn money first: a sale in between then only makes the balance larger.
   const balance = await InstructorBalance.findOne({ instructor });

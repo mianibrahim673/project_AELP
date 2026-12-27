@@ -27,6 +27,7 @@ const PAGES = {
   ],
   admin: [
     { to: '/admin/reviews', label: 'Course reviews' },
+    { to: '/admin/refunds', label: 'Refunds' },
     { to: '/admin/categories', label: 'Categories' },
   ],
 };

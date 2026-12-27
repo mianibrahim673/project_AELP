@@ -39,12 +39,11 @@ async function pay(session, { user, course: id, seenPrice, notFound }) {
     throw new HttpError(409, 'Your wallet does not have enough money', undefined, 'LOW_BALANCE');
   }
   await Enrollment.create([{ user, course: id }], { session });
-  await Payment.create([{ student: user, instructor, course: id, courseTitle: title, price, fee: feeOf(price) }], {
+  const [payment] = await Payment.create([{ student: user, instructor, course: id, courseTitle: title, price, fee: feeOf(price) }], {
     session,
   });
   await Transaction.create(
-    // A course is paid once, so its id is enough to tell the same request again.
-    [{ user, type: 'course', title, amount: -price, course: id, requestId: `course-${id}` }],
+    [{ user, type: 'course', title, amount: -price, course: id, requestId: `payment-${payment.id}` }],
     { session },
   );
   await WishlistItem.deleteOne({ user, course: id }, { session });

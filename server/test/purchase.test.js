@@ -94,7 +94,13 @@ describe('buying a course', () => {
     assert.deepEqual((await send('get', `/courses/${course.id}/state`)).body, { enrolled: true, inWishlist: false });
 
     const { id, paidAt, ...rest } = (await receipt().expect(200)).body.receipt;
-    assert.deepEqual(rest, { paidBy: 'Ayesha Khan', paidTo: 'Bilal Ahmed', courseTitle: 'React', price: 3505 });
+    assert.deepEqual(rest, {
+      refundedAt: null,
+      paidBy: 'Ayesha Khan',
+      paidTo: 'Bilal Ahmed',
+      courseTitle: 'React',
+      price: 3505,
+    });
     assert.ok(id && paidAt);
     const [line] = (await send('get', '/wallet/transactions?type=course')).body.transactions;
     assert.deepEqual([line.type, line.title, line.amount, line.course], ['course', 'React', -3505, course.id]);

@@ -1,10 +1,14 @@
 import { TRANSACTION_TYPES, WALLET_RULES } from '../config/wallet.js';
+import { REFUND_RULES } from '../config/refunds.js';
+import Refund from '../models/Refund.js';
 import Transaction from '../models/Transaction.js';
 import { addDemoMoney, readBalance } from '../services/wallet.js';
 import { createdBetween } from '../utils/day.js';
+import { refundView } from './refundController.js';
 import { parseDeposit, parseHistory } from '../validators/wallet.js';
 
 const RECENT = 4;
+const REFUNDS_SHOWN = 10;
 const PAGE_SIZE = 20;
 const NEWEST = { createdAt: -1, _id: -1 };
 
@@ -20,11 +24,18 @@ const transactionView = ({ id, type, title, amount, course = null, createdAt }) 
 
 export async function openWallet(req, res) {
   const user = req.user._id;
-  const [balance, recent] = await Promise.all([
+  const [balance, recent, refunds] = await Promise.all([
     readBalance(user),
     Transaction.find({ user }).sort(NEWEST).limit(RECENT),
+    Refund.find({ student: user }).sort(NEWEST).limit(REFUNDS_SHOWN),
   ]);
-  res.json({ balance, recent: recent.map(transactionView), rules: WALLET_RULES });
+  res.json({
+    balance,
+    recent: recent.map(transactionView),
+    refunds: refunds.map(refundView),
+    rules: WALLET_RULES,
+    refundRules: REFUND_RULES,
+  });
 }
 
 export async function addMoney(req, res) {

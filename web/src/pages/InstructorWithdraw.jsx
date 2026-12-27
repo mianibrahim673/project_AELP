@@ -134,6 +134,9 @@ export default function InstructorWithdraw() {
             <p>
               Available balance: <strong>{rupees(data.available)}</strong>
             </p>
+            {data.available < 0 && (
+              <p>A sale was refunded after you withdrew its money. New sales cover this first.</p>
+            )}
             {!canWithdraw && <p className="muted">You can withdraw from {rupees(data.rules.minAmount)}.</p>}
             <form onSubmit={submit}>
               <fieldset className="plain-fieldset" disabled={!canWithdraw || busy}>

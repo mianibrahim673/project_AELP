@@ -92,6 +92,12 @@ export default function InstructorEarnings() {
             <Balance label="This month">{rupees(earnings.months.at(-1).earned)}</Balance>
             <Balance label="Total earned">{rupees(earnings.total)}</Balance>
           </div>
+          {earnings.available < 0 && (
+            <p>
+              Your balance is below zero, because a sale was refunded after you withdrew its money. New sales cover it
+              first. Then you can withdraw again.
+            </p>
+          )}
           {earnings.sales === 0 ? (
             <Card title="No sales yet">
               <p className="muted">You see your earnings here after a student buys one of your paid courses.</p>

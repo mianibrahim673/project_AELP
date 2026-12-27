@@ -13,6 +13,7 @@ import {
 import { askClassQuestion, joinClass, openClass, openClassQuestions, playClassRecording } from '../controllers/classRoomController.js';
 import { listNotifications, readAllNotifications, readNotification } from '../controllers/notificationController.js';
 import { buy, openReceipt } from '../controllers/paymentController.js';
+import { addRefund, openRefund } from '../controllers/refundController.js';
 import { addMoney, listTransactions, openWallet } from '../controllers/walletController.js';
 import { addToWishlist, listWishlist, removeFromWishlist } from '../controllers/wishlistController.js';
 import { requireAuth } from '../middleware/requireAuth.js';
@@ -29,6 +30,7 @@ export function createStudentRouter() {
   router.post('/courses/:id/enroll', asyncHandler(enroll));
   router.post('/courses/:id/buy', asyncHandler(buy));
   router.get('/courses/:id/receipt', asyncHandler(openReceipt));
+  router.route('/courses/:id/refund').get(asyncHandler(openRefund)).post(asyncHandler(addRefund));
   router.get('/learning', asyncHandler(listLearning));
   router.get('/learning/:id', asyncHandler(openLearning));
   router.get('/learning/:id/lessons/:lessonId/video', asyncHandler(playLesson));

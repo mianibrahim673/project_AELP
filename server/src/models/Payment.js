@@ -3,7 +3,8 @@ import mongoose from 'mongoose';
 const rupees = { type: Number, required: true, min: 0, validate: Number.isInteger };
 
 // One course that a student has paid for with demo money. It keeps the price and the fee of that
-// moment, so a later change of the price never changes an old receipt.
+// moment, so a later change of the price never changes an old receipt. A refund removes the payment
+// and keeps its copy. See Refund.js.
 const paymentSchema = new mongoose.Schema(
   {
     student: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -17,7 +18,7 @@ const paymentSchema = new mongoose.Schema(
   { timestamps: { updatedAt: false } },
 );
 
-// A student pays for a course once.
+// A student pays for a course once, and again only after a refund.
 paymentSchema.index({ student: 1, course: 1 }, { unique: true });
 
 export default mongoose.model('Payment', paymentSchema);

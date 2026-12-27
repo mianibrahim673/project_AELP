@@ -9,7 +9,7 @@ import { rupees } from '../lib/format.js';
 export default function StudentCheckout() {
   const { id } = useParams();
   const navigate = useNavigate();
-  // { course, balance, enrolled }, or null until loaded.
+  // { course, balance, refundRules, enrolled }, or null until loaded.
   const [data, setData] = useState(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -19,12 +19,12 @@ export default function StudentCheckout() {
     setData(null);
     setMessage('');
     try {
-      const [{ course }, { balance }, { enrolled }] = await Promise.all([
+      const [{ course }, { balance, refundRules }, { enrolled }] = await Promise.all([
         api(`/courses/${id}`),
         api('/student/wallet'),
         api(`/student/courses/${id}/state`),
       ]);
-      setData({ course, balance, enrolled });
+      setData({ course, balance, refundRules, enrolled });
     } catch (error) {
       setMessage(errorMessage(error));
     }
@@ -111,7 +111,10 @@ export default function StudentCheckout() {
             <Button className="button-block" disabled={busy || missing > 0} onClick={pay}>
               {busy ? 'Please wait...' : `Pay ${rupees(data.course.price)}`}
             </Button>
-            <p className="muted small">You cannot get this demo payment back.</p>
+            <p className="muted small">
+              You can ask for a refund within {data.refundRules.withinDays} days, while you have done less than{' '}
+              {data.refundRules.belowPercent}% of the lessons. This is possible once for each course.
+            </p>
           </Card>
         </div>
       )}

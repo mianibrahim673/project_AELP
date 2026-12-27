@@ -1,5 +1,5 @@
-// "Rs 2,000"
-export const rupees = (amount) => `Rs ${amount.toLocaleString('en-US')}`;
+// "Rs 2,000", or "- Rs 2,000" for less than 0
+export const rupees = (amount) => `${amount < 0 ? '- ' : ''}Rs ${Math.abs(amount).toLocaleString('en-US')}`;
 
 // The price of a course. null: not chosen yet. 0: free.
 export function priceText(price) {

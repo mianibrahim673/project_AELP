@@ -5,6 +5,8 @@ import AuthLayout from './layouts/AuthLayout.jsx';
 import RoleLayout from './layouts/RoleLayout.jsx';
 import { rolePath } from './lib/landing.js';
 import AdminCategories from './pages/AdminCategories.jsx';
+import AdminRefund from './pages/AdminRefund.jsx';
+import AdminRefunds from './pages/AdminRefunds.jsx';
 import AdminReview from './pages/AdminReview.jsx';
 import AdminReviews from './pages/AdminReviews.jsx';
 import ChooseRole from './pages/ChooseRole.jsx';
@@ -46,6 +48,7 @@ import StudentLearning from './pages/StudentLearning.jsx';
 import StudentNotifications from './pages/StudentNotifications.jsx';
 import StudentProfile from './pages/StudentProfile.jsx';
 import StudentReceipt from './pages/StudentReceipt.jsx';
+import StudentRefund from './pages/StudentRefund.jsx';
 import StudentTransactions from './pages/StudentTransactions.jsx';
 import StudentWallet from './pages/StudentWallet.jsx';
 import StudentWishlist from './pages/StudentWishlist.jsx';
@@ -60,6 +63,7 @@ const ROLE_PAGES = {
     { path: 'courses/:id', Page: StudentCourse },
     { path: 'courses/:id/checkout', Page: StudentCheckout },
     { path: 'courses/:id/receipt', Page: StudentReceipt },
+    { path: 'courses/:id/refund', Page: StudentRefund },
     { path: 'learning', Page: StudentLearning },
     { path: 'learning/completed', Page: CompletedLearning },
     { path: 'learning/wishlist', Page: StudentWishlist },
@@ -94,6 +98,8 @@ const ROLE_PAGES = {
   admin: [
     { path: 'reviews', Page: AdminReviews },
     { path: 'reviews/:id', Page: AdminReview },
+    { path: 'refunds', Page: AdminRefunds },
+    { path: 'refunds/:id', Page: AdminRefund },
     { path: 'categories', Page: AdminCategories },
   ],
 };

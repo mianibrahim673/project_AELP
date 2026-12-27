@@ -7,5 +7,5 @@ export const WALLET_RULES = {
 };
 
 // What moves money in a wallet. deposit: demo money that the user added. course: a course that
-// the user bought.
-export const TRANSACTION_TYPES = ['deposit', 'course'];
+// the user bought. refund: the price of a course that came back.
+export const TRANSACTION_TYPES = ['deposit', 'course', 'refund'];

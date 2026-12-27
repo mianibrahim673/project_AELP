@@ -5,6 +5,7 @@ import {
   deleteCategory,
   listCategories,
 } from '../controllers/categoryController.js';
+import { approve, listRefunds, openAdminRefund, refuse } from '../controllers/refundController.js';
 import {
   approveReview,
   downloadReviewFile,
@@ -32,6 +33,11 @@ export function createAdminRouter() {
   router.post('/reviews/:id/refuse', asyncHandler(refuseReview));
   router.get('/reviews/:id/lessons/:lessonId/video', asyncHandler(playReviewVideo));
   router.get('/reviews/:id/resources/:resourceId/file', asyncHandler(downloadReviewFile));
+
+  router.get('/refunds', asyncHandler(listRefunds));
+  router.get('/refunds/:id', asyncHandler(openAdminRefund));
+  router.post('/refunds/:id/approve', asyncHandler(approve));
+  router.post('/refunds/:id/refuse', asyncHandler(refuse));
 
   return router;
 }

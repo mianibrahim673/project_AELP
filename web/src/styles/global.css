@@ -874,6 +874,10 @@ textarea.control {
   list-style: none;
 }
 
+.checklist + .fee-lines {
+  margin-top: 16px;
+}
+
 .checklist li {
   display: flex;
   gap: 10px;

@@ -55,7 +55,7 @@ Sab ke liye login aur student ka role zaroori hai.
 
 ## Abhi kya nahi hai
 
-- Refund nahi hai. Checkout par likha hai ke demo payment wapas nahi hoti.
+- Refund is story mein nahi tha. Ab hai, dekhein `docs/AELP-50.md`.
 - Figma mein card ka form aur "Discount" bhi hain. Card is liye nahi ke hum card number nahi lete, aur discount ka koi feature nahi.
 
 ## Chala kar dekhein
