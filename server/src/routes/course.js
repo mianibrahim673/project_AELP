@@ -14,6 +14,7 @@ import {
   unpublishCourse,
   withdrawCourse,
 } from '../controllers/courseController.js';
+import { listCourseStudents } from '../controllers/courseStudentsController.js';
 import {
   addLesson,
   addSection,
@@ -52,6 +53,7 @@ export function createCourseRouter({ courseCoverLimit = 30, resourceLimit = 100,
     .get(asyncHandler(openCourse))
     .put(asyncHandler(changeCourse))
     .delete(asyncHandler(deleteCourse));
+  router.get('/:id/students', asyncHandler(listCourseStudents));
   router.delete('/:id/pending-edit', asyncHandler(deletePendingEdit));
   router.put('/:id/price', asyncHandler(changePrice));
   router.post('/:id/submit', asyncHandler(submitCourse));

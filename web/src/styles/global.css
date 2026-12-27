@@ -688,6 +688,10 @@ textarea.control {
   text-align: right;
 }
 
+.no-wrap {
+  white-space: nowrap;
+}
+
 .table-note {
   display: block;
 }

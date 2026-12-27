@@ -36,7 +36,15 @@ function CourseTable({ courses }) {
                     {title}
                   </Link>
                 </td>
-                <td>{students}</td>
+                <td>
+                  {students > 0 ? (
+                    <Link to={`${PAGE}/${id}/students`} className="text-link" aria-label={`Students of ${title}: ${students}`}>
+                      {students}
+                    </Link>
+                  ) : (
+                    students
+                  )}
+                </td>
                 <td>{rating ?? 'None yet'}</td>
                 <td>{priceText(price)}</td>
                 <td>
