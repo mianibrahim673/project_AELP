@@ -140,7 +140,7 @@ sudo docker compose exec app node server/scripts/create-super-admin.js APNI_EMAI
 
 ## 8. Check karein
 
-- [ ] Home page par "Server is answering", aur address ke sath taala
+- [ ] Home page khule, aur address ke sath taala
 - [ ] Sign up, email ka code aur login
 - [ ] Kisi andar wale page par refresh, page wahi rahe
 - [ ] Photo, cover aur ek video

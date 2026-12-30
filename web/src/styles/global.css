@@ -1835,3 +1835,200 @@ textarea.control {
     white-space: nowrap;
   }
 }
+
+/* Home page */
+.home-hero {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.home-hero-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: center;
+  gap: 48px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 56px 24px;
+}
+
+.home-hero h1 {
+  max-width: 14em;
+  margin-bottom: 16px;
+  font-size: 46px;
+  line-height: 1.1;
+}
+
+.home-hero p {
+  max-width: 34em;
+  margin-bottom: 24px;
+  font-size: 18px;
+}
+
+.home-hero :focus-visible {
+  outline-color: var(--gold);
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.skill-loop {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+.skill-loop-line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 3;
+  stroke-dasharray: 2 10;
+  stroke-linecap: round;
+}
+
+.skill-loop text {
+  fill: var(--surface);
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  text-anchor: middle;
+  /* Keeps the dotted line away from the letters. */
+  paint-order: stroke;
+  stroke: var(--ink);
+  stroke-width: 10px;
+}
+
+.skill-loop-blue > circle {
+  fill: var(--blue);
+}
+
+.skill-loop-gold > circle {
+  fill: var(--gold);
+}
+
+.skill-loop-gold svg {
+  color: var(--ink);
+}
+
+.skill-loop-green > circle {
+  fill: var(--green);
+}
+
+.home-section {
+  margin-bottom: 48px;
+}
+
+.home-section h2 {
+  font-size: 26px;
+}
+
+.home-notice {
+  margin: 0;
+  padding: 32px 22px;
+  text-align: center;
+}
+
+.home-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.home-points {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-points li {
+  display: flex;
+  gap: 10px;
+}
+
+.home-points svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--green);
+}
+
+.home-roles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-roles .role-card {
+  height: 100%;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-roles .role-card:hover {
+  border-color: var(--blue);
+}
+
+.home-roles .role-icon {
+  flex-shrink: 0;
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.home-soon-title {
+  margin: 12px 0 4px;
+}
+
+.home-last {
+  margin-bottom: 0;
+}
+
+.home-start {
+  padding: 36px 22px;
+  border-color: transparent;
+  background: var(--blue-soft);
+  text-align: center;
+}
+
+.home-start h2 {
+  font-size: 26px;
+}
+
+.home-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px 24px 32px;
+  color: var(--muted);
+}
+
+.home-footer span {
+  margin-right: auto;
+}
+
+@media (max-width: 800px) {
+  .home-hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding: 40px 24px;
+  }
+
+  .home-hero h1 {
+    font-size: 34px;
+  }
+
+  .skill-loop {
+    max-width: 260px;
+  }
+
+  .home-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
