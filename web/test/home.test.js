@@ -46,6 +46,10 @@ describe('The home page', () => {
     assert.match(html, /Coming soon<\/span><h2[^>]*>Freelance jobs/);
   });
 
+  test('has no link to the staff login', () => {
+    assert.doesNotMatch(html, /\/staff|\/admin|staff login/i);
+  });
+
   test('does not promise what does not exist, or show the state of the server', () => {
     assert.doesNotMatch(html, /certificate|grading|Server status/i);
   });

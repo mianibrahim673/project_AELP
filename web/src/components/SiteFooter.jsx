@@ -26,7 +26,7 @@ function Column({ title, links }) {
   );
 }
 
-// The bottom of the pages that everyone can open.
+// The bottom of the pages that everyone can open. It has no link to the staff login: staff know the address.
 export default function SiteFooter() {
   const { user } = useAuth();
   const account = user
@@ -56,7 +56,6 @@ export default function SiteFooter() {
       </div>
       <div className="site-footer-end">
         <span>{PRODUCT_NAME} is a final-year project. Payments use demo money only.</span>
-        <Link to="/staff/login">Staff login</Link>
       </div>
     </footer>
   );
