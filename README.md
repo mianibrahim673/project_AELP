@@ -49,7 +49,7 @@ Staff log in at `/staff/login`. The Super admin invites the others on the Staff 
 
 ## Put it online
 
-`render.yaml` starts the website and the API as one service on Render. The steps are in `docs/DEPLOY.md`.
+`docker-compose.yml` starts the website, the API and Caddy (HTTPS) on one Linux server. The steps are in `docs/DEPLOY.md`.
 
 ## Settings
 

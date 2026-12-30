@@ -1,0 +1,14 @@
+# What never goes into the image
+.git
+docs
+deploy
+**/node_modules
+**/dist
+**/uploads
+**/uploads-private
+**/test
+**/*.log
+
+# Secrets
+**/.env
+**/.env.*

@@ -1,0 +1,3 @@
+# Scripts for the Linux server. With Windows line ends they do not run there.
+*.sh text eol=lf
+Caddyfile text eol=lf

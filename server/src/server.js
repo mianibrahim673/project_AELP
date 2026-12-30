@@ -36,7 +36,7 @@ async function startDatabase() {
 startDatabase();
 const stopReminders = startReminders();
 
-// Render sends SIGTERM before it stops the server, for example for a new version.
+// Docker sends SIGTERM before it stops the server, for example for a new version.
 // Running requests may finish first.
 process.once('SIGTERM', async () => {
   console.log('Stopping');

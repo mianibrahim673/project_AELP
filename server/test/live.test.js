@@ -8,7 +8,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 
-// The live site: one server for the website and the API, behind the proxies of the hosting.
+// The live site: one server for the website and the API, behind Caddy.
 
 const PAGE = '<!doctype html><title>website</title>';
 let database;
@@ -98,9 +98,8 @@ describe('security headers', () => {
   });
 });
 
-describe('limits behind the proxies', () => {
+describe('limits behind Caddy', () => {
   const VISITOR = '39.32.10.5';
-  const CLOUDFLARE = '172.70.1.2';
   // One try to log in. forwarded: the addresses that arrive in X-Forwarded-For.
   const login = (api, ...forwarded) =>
     api
@@ -108,28 +107,21 @@ describe('limits behind the proxies', () => {
       .set('X-Forwarded-For', forwarded.join(', '))
       .send({ email: 'nobody@example.com', password: 'learning123' });
 
-  for (const [name, proxies] of [
-    ['one proxy', []],
-    ['Cloudflare', [CLOUDFLARE]],
-    ['Cloudflare and an inner proxy', [CLOUDFLARE, '10.20.30.40']],
-  ]) {
-    test(`count each visitor alone, behind ${name}`, async () => {
-      const api = createLive({ authLimit: 2 });
-      for (const status of [401, 401, 429]) {
-        assert.equal((await login(api, VISITOR, ...proxies)).status, status);
-      }
-      assert.equal((await login(api, '39.32.10.6', ...proxies)).status, 401);
-    });
+  test('count each visitor alone', async () => {
+    const api = createLive({ authLimit: 2 });
+    for (const status of [401, 401, 429]) assert.equal((await login(api, VISITOR)).status, status);
+    assert.equal((await login(api, '39.32.10.6')).status, 401);
+  });
 
-    test(`cannot be avoided with a false address, behind ${name}`, async () => {
-      const api = createLive({ authLimit: 2 });
-      const statuses = [];
-      for (const fake of ['1.1.1.1', '2.2.2.2', '10.0.0.1', CLOUDFLARE]) {
-        statuses.push((await login(api, fake, VISITOR, ...proxies)).status);
-      }
-      assert.deepEqual(statuses, [401, 401, 429, 429]);
-    });
-  }
+  // Caddy already drops these. The server must not believe them either.
+  test('cannot be avoided with a false address', async () => {
+    const api = createLive({ authLimit: 2 });
+    const statuses = [];
+    for (const fake of ['1.1.1.1', '2.2.2.2', '10.0.0.1', '172.70.1.2']) {
+      statuses.push((await login(api, fake, VISITOR).set('X-Real-IP', fake)).status);
+    }
+    assert.deepEqual(statuses, [401, 401, 429, 429]);
+  });
 
   test('ignore the header in development', async () => {
     const api = request(createApp({ authLimit: 2 }));

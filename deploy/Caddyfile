@@ -1,0 +1,16 @@
+{
+	servers {
+		# HTTP/3 needs an open UDP port, and only TCP 80 and 443 are open.
+		protocols h1 h2
+	}
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	# The largest upload is a video of 500 MB, as the server counts it: 524 million bytes.
+	request_body {
+		max_size 530MB
+	}
+	# Caddy replaces X-Forwarded-For with the real address of the visitor. See server/src/config/security.js.
+	reverse_proxy app:5000
+}
