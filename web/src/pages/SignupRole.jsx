@@ -12,7 +12,7 @@ export default function SignupRole() {
     <>
       <h1>Create your account</h1>
       <RoleCards
-        legend={`How do you want to use ${PRODUCT_NAME} first?`}
+        legend={`How do you want to use ${PRODUCT_NAME}?`}
         roles={ROLES}
         selected={selected}
         onSelect={setSelected}
@@ -20,7 +20,6 @@ export default function SignupRole() {
       <Button to={`/signup/${selected.value}`} className="button-block">
         Continue as {selected.label.toLowerCase()}
       </Button>
-      <p className="muted small">You can add other roles later.</p>
       <p>
         <Link to="/login" className="text-link">
           Already have an account? Log in

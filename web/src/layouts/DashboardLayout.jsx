@@ -1,31 +1,37 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
-import { PRODUCT_NAME } from '../config/brand.js';
+import { NavLink, Outlet } from 'react-router-dom';
+import BottomNav from '../components/BottomNav.jsx';
+import Brand from '../components/Brand.jsx';
 
-// Use as a parent route. navItems: [{ to, label, end }]. actions appear on the right of the top bar.
+// Use as a parent route. navItems: [{ to, label, short, end, Icon, count }]: at the side, and on a phone at
+// the bottom, where the first four stay in view. short: a shorter label for the phone.
+// actions appear on the right of the top bar.
 export default function DashboardLayout({ title, navItems = [], actions }) {
   return (
     <div className="dashboard">
       <aside className="sidebar">
-        <Link to="/" className="brand">
-          {PRODUCT_NAME}
-        </Link>
+        <Brand />
         <nav aria-label="Dashboard">
-          {navItems.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className="nav-link">
-              {item.label}
+          {navItems.map(({ to, label, end, Icon, count }) => (
+            <NavLink key={to} to={to} end={end} className="nav-link">
+              <Icon size={19} aria-hidden="true" />
+              {count > 0 ? `${label} (${count})` : label}
             </NavLink>
           ))}
         </nav>
       </aside>
       <div className="dashboard-main">
         <header className="topbar">
-          <strong>{title}</strong>
-          {actions && <div className="header-actions">{actions}</div>}
+          <span className="topbar-brand">
+            <Brand />
+          </span>
+          <strong className="topbar-title">{title}</strong>
+          <div className="header-end">{actions}</div>
         </header>
         <main className="dashboard-content">
           <Outlet />
         </main>
       </div>
+      <BottomNav label="Phone menu" items={navItems} />
     </div>
   );
 }

@@ -1,63 +1,71 @@
-import { Check } from 'lucide-react';
+import {
+  CalendarDays,
+  CirclePlay,
+  Eye,
+  FileText,
+  ListChecks,
+  TrendingUp,
+  Upload,
+  Video,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Badge from '../components/Badge.jsx';
 import Button from '../components/Button.jsx';
-import Card from '../components/Card.jsx';
+import CourseSearch from '../components/CourseSearch.jsx';
+import ExampleGigs from '../components/ExampleGigs.jsx';
+import FreelanceCalls from '../components/FreelanceCalls.jsx';
 import NewestCourses from '../components/NewestCourses.jsx';
-import SkillLoop from '../components/SkillLoop.jsx';
+import ProductPreview from '../components/ProductPreview.jsx';
+import SiteFooter from '../components/SiteFooter.jsx';
+import TrustBar from '../components/TrustBar.jsx';
 import VisitorHeader from '../components/VisitorHeader.jsx';
-import { PRODUCT_NAME } from '../config/brand.js';
 import { ROLES } from '../config/roles.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../lib/api.js';
-import { landingPath } from '../lib/landing.js';
 
 const COURSE_COUNT = 3;
 // After this many milliseconds the page stops waiting for the courses.
 const COURSE_WAIT = 10000;
 
 // Only what the website can do today.
-const READY = [
+const FEATURES = [
   {
-    title: 'For students',
-    points: [
-      'Watch video lessons and keep track of your progress',
-      'Try the free preview lessons before you enrol',
-      'Take quizzes and see your result',
-      'Join live classes with your instructor',
-      'Pay for courses from your wallet, with demo money for now',
+    id: 'students',
+    title: 'Learn at your own pace',
+    text: 'For students who want to watch, practise and ask questions in one place.',
+    items: [
+      { title: 'Video lessons', text: 'Stop anywhere and continue where you left off.', Icon: CirclePlay },
+      { title: 'Free previews', text: 'Watch the lessons marked as free before you enroll.', Icon: Eye },
+      { title: 'Quizzes', text: 'Check what you know and see your result.', Icon: ListChecks },
+      { title: 'Live classes', text: 'Join your instructor at a fixed time and ask questions.', Icon: Video },
     ],
   },
   {
-    title: 'For instructors',
-    points: [
-      'Build a course from video lessons and files',
-      'Set your own price and publish after a review',
-      'Write quizzes for your students',
-      'Plan live classes and share the recordings',
-      'Follow your sales and earnings',
+    id: 'instructors',
+    title: 'Teach what you know',
+    text: 'For instructors who want to build a course and follow how it does.',
+    items: [
+      { title: 'Course builder', text: 'Arrange videos and files into sections.', Icon: Upload },
+      { title: 'Quiz builder', text: 'Write questions and open the quiz when it is ready.', Icon: FileText },
+      { title: 'Class planner', text: 'Plan live classes and share the recordings.', Icon: CalendarDays },
+      { title: 'Sales and earnings', text: 'See every sale, month by month.', Icon: TrendingUp },
     ],
   },
 ];
 
-const COMING_SOON = [
-  { title: 'Skill exchange', text: 'Teach a skill you know and learn another one in return.' },
-  { title: 'Freelance jobs', text: 'Clients post projects, and freelancers find work that fits their skills.' },
+const STEPS = [
+  { title: 'Create your account', text: 'Choose a role and confirm your email with a code.' },
+  { title: 'Pick a course', text: 'Watch a free preview, then enroll. Paid courses use demo money from your wallet.' },
+  { title: 'Start learning', text: 'Watch the lessons, take the quizzes and join the live classes.' },
 ];
-
-// What each role can do today. ROLES also describes what comes later.
-const ROLE_TEXTS = {
-  student: 'Find a course and start learning.',
-  freelancer: 'Set up your profile and portfolio. Jobs are coming soon.',
-  client: 'Set up your company profile. Hiring is coming soon.',
-  instructor: 'Create courses and teach live classes.',
-};
 
 // For everyone. Someone who is logged in does not see the parts about signing up.
 export default function Home() {
   const { user } = useAuth();
   const [courses, setCourses] = useState(null);
+  // How many courses are published, or null.
+  const [total, setTotal] = useState(null);
   const [isFailed, setIsFailed] = useState(false);
 
   useEffect(() => {
@@ -66,7 +74,11 @@ export default function Home() {
     const timer = setTimeout(() => controller.abort(), COURSE_WAIT);
 
     api('/courses', { signal: controller.signal })
-      .then((found) => isOpen && setCourses(found.courses.slice(0, COURSE_COUNT)))
+      .then((found) => {
+        if (!isOpen) return;
+        setCourses(found.courses.slice(0, COURSE_COUNT));
+        setTotal(found.total);
+      })
       .catch(() => isOpen && setIsFailed(true))
       .finally(() => clearTimeout(timer));
 
@@ -80,98 +92,111 @@ export default function Home() {
     <>
       <VisitorHeader />
       <main>
-        <div className="home-hero">
-          <div className="home-hero-inner">
-            <div>
-              <h1>Learn, exchange skills and find freelance work</h1>
-              <p>{PRODUCT_NAME} brings your courses, your skills and your work together in one place.</p>
-              <div className="home-actions">
-                <Button to="/courses">Browse courses</Button>
-                {user ? (
-                  <Button to={landingPath(user)} variant="secondary">
-                    Go to dashboard
-                  </Button>
-                ) : (
-                  <Button to="/signup" variant="secondary">
-                    Sign up
-                  </Button>
-                )}
+        <div className="hero">
+          <div className="hero-inner">
+            <div className="hero-text">
+              <h1>Learn a skill. Put it to work.</h1>
+              <p>Take courses with video lessons, quizzes and live classes. Hiring freelancers here is coming soon.</p>
+              <CourseSearch isLarge />
+              <div className="hero-actions">
+                <Button to="/courses" className="button-large">
+                  Start learning
+                </Button>
+                <Button to="/freelance" variant="secondary" className="button-large">
+                  Hire top talent
+                </Button>
               </div>
             </div>
-            <SkillLoop />
+            <ProductPreview />
           </div>
         </div>
 
-        <div className="page">
+        <TrustBar total={total} />
+
+        <div className="home">
           <NewestCourses courses={courses} isFailed={isFailed} isVisitor={!user} />
 
-          <section className="home-section" aria-labelledby="ready-title">
-            <h2 id="ready-title">What you can do today</h2>
-            <div className="home-pair">
-              {READY.map(({ title, points }) => (
-                <div key={title} className="card">
+          {FEATURES.map(({ id, title, text, items }) => (
+            <section key={id} className="home-section feature-row" aria-labelledby={`${id}-title`}>
+              <div>
+                <h2 id={`${id}-title`}>{title}</h2>
+                <p className="muted">{text}</p>
+              </div>
+              <ul>
+                {items.map(({ title: name, text: about, Icon }) => (
+                  <li key={name}>
+                    <Icon size={24} strokeWidth={1.8} aria-hidden="true" />
+                    <div>
+                      <h3>{name}</h3>
+                      <p className="muted">{about}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+
+          <section className="home-section" aria-labelledby="steps-title">
+            <h2 id="steps-title">How it works</h2>
+            <ol className="home-steps">
+              {STEPS.map(({ title, text }) => (
+                <li key={title}>
                   <h3>{title}</h3>
-                  <ul className="home-points">
-                    {points.map((point) => (
-                      <li key={point}>
-                        <Check size={18} aria-hidden="true" />
-                        {point}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                  <p className="muted">{text}</p>
+                </li>
               ))}
-            </div>
+            </ol>
           </section>
 
           {!user && (
             <section className="home-section" aria-labelledby="roles-title">
               <h2 id="roles-title">Choose how you start</h2>
-              <p className="muted">Pick the role that fits what you want to do.</p>
-              <ul className="home-pair home-roles">
-                {ROLES.map(({ value, label, Icon }) => (
-                  <li key={value}>
-                    <Link to={`/signup/${value}`} className="role-card">
-                      <span className="role-icon">
-                        <Icon size={20} aria-hidden="true" />
-                      </span>
-                      <span className="role-text">
-                        <strong>{label}</strong>
-                        <span className="muted">{ROLE_TEXTS[value]}</span>
-                      </span>
-                    </Link>
+              <ul className="home-roles">
+                {ROLES.map(({ value, label, summary, Icon }) => (
+                  <li key={value} className="card">
+                    <span className="icon-tile icon-tile-blue">
+                      <Icon size={22} aria-hidden="true" />
+                    </span>
+                    <h3>
+                      <Link to={`/signup/${value}`}>{label}</Link>
+                    </h3>
+                    <p className="muted">{summary}</p>
                   </li>
                 ))}
               </ul>
             </section>
           )}
 
-          <section className="home-section" aria-labelledby="soon-title">
-            <h2 id="soon-title">What comes next</h2>
-            <div className="home-pair">
-              {COMING_SOON.map(({ title, text }) => (
-                <div key={title} className="card">
-                  <Badge tone="gold">Coming soon</Badge>
-                  <h3 className="home-soon-title">{title}</h3>
-                  <p className="muted home-last">{text}</p>
-                </div>
-              ))}
-            </div>
+          <section className="home-section" aria-labelledby="gigs-title">
+            <Badge tone="gold">Coming soon</Badge>
+            <h2 id="gigs-title">Freelance jobs</h2>
+            <p className="muted section-text">
+              Clients will post projects and freelancers will offer gigs. Both can already set up their profiles.
+            </p>
+            <ExampleGigs />
+            <FreelanceCalls />
+          </section>
+
+          <section className="home-section exchange" aria-labelledby="exchange-title">
+            <Badge tone="gold">Coming soon</Badge>
+            <h2 id="exchange-title">Skill exchange</h2>
+            <p className="muted">Teach a skill you know and learn another one in return.</p>
           </section>
 
           {!user && (
-            <Card title={`Start with ${PRODUCT_NAME}`} className="home-start">
-              <p>Create your account and choose how you want to begin.</p>
-              <Button to="/signup">Sign up</Button>
-            </Card>
+            <section className="home-start" aria-labelledby="start-title">
+              <div>
+                <h2 id="start-title">Ready to learn something new?</h2>
+                <p>Create your account and choose how you want to begin.</p>
+              </div>
+              <Button to="/signup" className="button-large">
+                Sign up
+              </Button>
+            </section>
           )}
         </div>
       </main>
-      <footer className="home-footer">
-        <span>{PRODUCT_NAME}, a final-year project</span>
-        <Link to="/courses">Courses</Link>
-        {!user && <Link to="/login">Log in</Link>}
-      </footer>
+      <SiteFooter />
     </>
   );
 }

@@ -1,14 +1,13 @@
-import { Link } from 'react-router-dom';
-import { PRODUCT_NAME } from '../config/brand.js';
+import Brand from './Brand.jsx';
 
-// Children appear on the right, for example the login and sign-up buttons.
+// Children appear on the right, for example the links and the sign-up button.
 export default function PublicHeader({ children }) {
   return (
     <header className="public-header">
-      <Link to="/" className="brand">
-        {PRODUCT_NAME}
-      </Link>
-      {children && <div className="header-actions">{children}</div>}
+      <div className="public-header-inner">
+        <Brand />
+        {children}
+      </div>
     </header>
   );
 }

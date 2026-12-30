@@ -1,4 +1,4 @@
-import { Check, Lock, Play, Star } from 'lucide-react';
+import { Check, Clock, Lock, Play, Star, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { api, errorMessage } from '../lib/api.js';
@@ -8,10 +8,10 @@ import Button from './Button.jsx';
 import Card from './Card.jsx';
 import CourseActions from './CourseActions.jsx';
 import CourseCard from './CourseCard.jsx';
+import CourseImage from './CourseImage.jsx';
 import InstructorCard from './InstructorCard.jsx';
 import LessonVideo from './LessonVideo.jsx';
 import LoadState from './LoadState.jsx';
-import StoredImage from './StoredImage.jsx';
 
 const counted = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
@@ -148,10 +148,22 @@ export default function CourseDetails({ base }) {
           </p>
           <h1>{course.title}</h1>
           <p className="bio">{course.description}</p>
-          <p className="muted small course-rating">
-            <Star size={16} aria-hidden="true" />
-            {course.rating ?? 'No ratings yet'}, {sizeText(lessons)}
-          </p>
+          <ul className="course-facts">
+            {instructor && (
+              <li>
+                <UserRound size={17} aria-hidden="true" />
+                {instructor.fullName}
+              </li>
+            )}
+            <li>
+              <Star size={17} aria-hidden="true" />
+              {course.rating ?? 'No ratings yet'}
+            </li>
+            <li>
+              <Clock size={17} aria-hidden="true" />
+              {sizeText(lessons)}
+            </li>
+          </ul>
           {played ? (
             <div ref={player} className="preview-player">
               <LessonVideo
@@ -166,7 +178,7 @@ export default function CourseDetails({ base }) {
             </div>
           ) : (
             <>
-              <StoredImage className="cover" url={course.coverUrl} alt="" fallback={null} />
+              <CourseImage url={course.coverUrl} title={course.title} category={course.category?.name} />
               {firstFree && (
                 <Button variant="secondary" onClick={() => setPlaying(firstFree.id)}>
                   Watch free preview
@@ -175,7 +187,7 @@ export default function CourseDetails({ base }) {
             </>
           )}
         </div>
-        <Card>
+        <Card className="buy-card">
           <h2 className="course-price">{priceText(course.price)}</h2>
           <CourseActions course={course} />
           <dl className="fee-lines">

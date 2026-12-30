@@ -5,7 +5,7 @@ export default function NotFound() {
   return (
     <>
       <PublicHeader />
-      <main className="page">
+      <main className="page not-found">
         <h1>Page not found</h1>
         <p className="muted">This address does not match any page.</p>
         <Button to="/">Go to home page</Button>

@@ -1,3 +1,4 @@
+import { BookOpen } from 'lucide-react';
 import Button from './Button.jsx';
 import CourseCard from './CourseCard.jsx';
 
@@ -32,7 +33,7 @@ function Content({ courses, isFailed, isVisitor }) {
   }
   if (!courses) {
     return (
-      <p className="card muted home-notice" role="status">
+      <p className="card empty-state muted" role="status">
         Loading courses...
       </p>
     );
@@ -59,7 +60,10 @@ function Content({ courses, isFailed, isVisitor }) {
 
 function Notice({ title, text, children }) {
   return (
-    <div className="card home-notice">
+    <div className="card empty-state">
+      <span className="icon-tile icon-tile-blue">
+        <BookOpen size={24} aria-hidden="true" />
+      </span>
       <h3>{title}</h3>
       <p className="muted">{text}</p>
       {children}

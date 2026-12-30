@@ -36,19 +36,46 @@ describe('The home page', () => {
 
   test('has one main heading and links to the courses and to the sign-up of every role', () => {
     assert.equal(html.match(/<h1/g).length, 1);
-    for (const path of ['/courses', '/login', '/signup', '/signup/student', '/signup/freelancer', '/signup/client', '/signup/instructor']) {
+    for (const path of ['/courses', '/freelance', '/login', '/signup', '/signup/student', '/signup/freelancer', '/signup/client', '/signup/instructor']) {
       assert.ok(html.includes(`href="${path}"`), path);
     }
   });
 
   test('says that skill exchange and freelance jobs are not ready', () => {
-    assert.equal(html.match(/Coming soon</g).length, 2);
-    assert.match(html, /Coming soon<\/span><h3[^>]*>Skill exchange/);
-    assert.match(html, /Coming soon<\/span><h3[^>]*>Freelance jobs/);
+    assert.match(html, /Coming soon<\/span><h2[^>]*>Skill exchange/);
+    assert.match(html, /Coming soon<\/span><h2[^>]*>Freelance jobs/);
   });
 
   test('does not promise what does not exist, or show the state of the server', () => {
     assert.doesNotMatch(html, /certificate|grading|Server status/i);
+  });
+});
+
+describe('The example gigs', () => {
+  test('are marked as examples and lead nowhere', async () => {
+    const html = show(createElement(await load('/src/components/ExampleGigs.jsx')));
+    assert.match(html, /Coming soon, example gigs/);
+    assert.doesNotMatch(html, /<a |<button|lucide-star/i);
+  });
+});
+
+describe('The facts below the hero', () => {
+  let TrustBar;
+
+  before(async () => {
+    TrustBar = await load('/src/components/TrustBar.jsx');
+  });
+
+  test('have the number of courses only when there are enough', () => {
+    assert.match(show(createElement(TrustBar, { total: 12 })), /12 courses/);
+    for (const total of [3, null]) assert.doesNotMatch(show(createElement(TrustBar, { total })), /\d courses/);
+  });
+
+  test('have the refund rule of the server', async () => {
+    const { REFUND_RULES } = await import('../../server/src/config/refunds.js');
+    const html = show(createElement(TrustBar, { total: null }));
+    assert.ok(html.includes(`${REFUND_RULES.withinDays} days`));
+    assert.ok(html.includes(`${REFUND_RULES.belowPercent}%`));
   });
 });
 

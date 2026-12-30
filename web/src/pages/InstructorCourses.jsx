@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import Badge from '../components/Badge.jsx';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
+import CourseImage from '../components/CourseImage.jsx';
 import LoadState from '../components/LoadState.jsx';
-import StoredImage from '../components/StoredImage.jsx';
 import { COURSE_STATUSES } from '../config/courses.js';
 import { api, errorMessage } from '../lib/api.js';
 import { dayText, priceText } from '../lib/format.js';
@@ -26,12 +26,12 @@ function CourseTable({ courses }) {
           </tr>
         </thead>
         <tbody>
-          {courses.map(({ id, title, coverUrl, students, rating, price, status, waitsUntil, refusal, pendingEdit }) => {
+          {courses.map(({ id, title, category, coverUrl, students, rating, price, status, waitsUntil, refusal, pendingEdit }) => {
             const { label, tone } = COURSE_STATUSES.find(({ value }) => value === status);
             return (
               <tr key={id}>
                 <td className="course-cell">
-                  <StoredImage className="cover" url={coverUrl} alt="" fallback={<span className="cover" />} />
+                  <CourseImage url={coverUrl} title={title} category={category?.name} />
                   <Link to={`${PAGE}/${id}`} className="text-link">
                     {title}
                   </Link>
@@ -45,8 +45,8 @@ function CourseTable({ courses }) {
                     students
                   )}
                 </td>
-                <td>{rating ?? 'None yet'}</td>
-                <td>{priceText(price)}</td>
+                <td className="no-wrap">{rating ?? 'None yet'}</td>
+                <td className="no-wrap">{priceText(price)}</td>
                 <td>
                   <Badge tone={tone}>{label}</Badge>
                   {waitsUntil && <span className="muted small table-note">From {dayText(waitsUntil)}</span>}

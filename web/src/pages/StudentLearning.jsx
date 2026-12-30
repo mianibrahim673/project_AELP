@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import Button from '../components/Button.jsx';
 import Card from '../components/Card.jsx';
 import LearningHeader from '../components/LearningHeader.jsx';
+import CourseImage from '../components/CourseImage.jsx';
 import LoadState from '../components/LoadState.jsx';
 import ProgressLine from '../components/ProgressLine.jsx';
-import StoredImage from '../components/StoredImage.jsx';
 import { api, errorMessage } from '../lib/api.js';
 
 function nextText({ next, isComplete }) {
@@ -54,7 +54,7 @@ export default function StudentLearning({ completed = false }) {
               const { id, title, instructor, coverUrl, done, total } = course;
               return (
                 <li key={id} className="learning-row">
-                  <StoredImage className="cover" url={coverUrl} alt="" fallback={<span className="cover" />} />
+                  <CourseImage url={coverUrl} title={title} />
                   <div className="resource-name">
                     <strong>
                       <Link to={`/student/learning/${id}`} className="text-link">

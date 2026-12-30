@@ -6,15 +6,15 @@ export const ROLES = [
   {
     value: 'student',
     label: 'Student',
-    summary: 'Learn and exchange skills',
+    summary: 'Take courses and join live classes',
     signupTitle: 'Sign up as a student',
-    signupText: 'Tell us what you want to learn so we can suggest courses.',
+    signupText: 'Create your account and start with your first course.',
     Icon: GraduationCap,
   },
   {
     value: 'freelancer',
     label: 'Freelancer',
-    summary: 'Find projects and get paid',
+    summary: 'Set up your profile and portfolio. Jobs are coming soon.',
     signupTitle: 'Sign up as a freelancer',
     signupText: 'Create your account now. You can add your skills and portfolio later.',
     Icon: Code,
@@ -22,7 +22,7 @@ export const ROLES = [
   {
     value: 'client',
     label: 'Client',
-    summary: 'Hire people for your projects',
+    summary: 'Set up your company profile. Hiring is coming soon.',
     signupTitle: 'Sign up as a client',
     signupText: 'Create your account now. You can add your company details later.',
     Icon: Briefcase,
@@ -30,7 +30,7 @@ export const ROLES = [
   {
     value: 'instructor',
     label: 'Instructor',
-    summary: 'Create and teach courses',
+    summary: 'Create courses and teach live classes',
     signupTitle: 'Sign up as an instructor',
     signupText: 'Create your account now. You can add your qualifications later.',
     Icon: BookOpen,

@@ -1,31 +1,43 @@
-import { useState } from 'react';
-import Button from '../components/Button.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import {
+  Bell,
+  BookOpen,
+  ClipboardList,
+  GraduationCap,
+  House,
+  ListChecks,
+  Settings,
+  Video,
+  Wallet,
+} from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import CourseSearch from '../components/CourseSearch.jsx';
+import NotificationLink from '../components/NotificationLink.jsx';
+import UserMenu from '../components/UserMenu.jsx';
 import { NotificationProvider, useNotifications } from '../context/NotificationContext.jsx';
-import { errorMessage } from '../lib/api.js';
 import { rolePath } from '../lib/landing.js';
 import DashboardLayout from './DashboardLayout.jsx';
 
 const NOTIFICATIONS = '/student/notifications';
+const COURSES = '/student/courses';
 
 // Sidebar pages of each role after Home. Later stories add theirs here, and a route in App.jsx.
 const PAGES = {
   student: [
-    { to: '/student/courses', label: 'Courses' },
-    { to: '/student/learning', label: 'My learning' },
-    { to: NOTIFICATIONS, label: 'Notifications' },
-    { to: '/student/wallet', label: 'Wallet' },
-    { to: '/student/settings', label: 'Settings' },
+    { to: COURSES, label: 'Courses', Icon: BookOpen },
+    { to: '/student/learning', label: 'My learning', short: 'Learning', Icon: GraduationCap },
+    { to: NOTIFICATIONS, label: 'Notifications', Icon: Bell },
+    { to: '/student/wallet', label: 'Wallet', Icon: Wallet },
+    { to: '/student/settings', label: 'Settings', Icon: Settings },
   ],
-  freelancer: [{ to: '/freelancer/settings', label: 'Settings' }],
-  client: [{ to: '/client/settings', label: 'Settings' }],
+  freelancer: [{ to: '/freelancer/settings', label: 'Settings', Icon: Settings }],
+  client: [{ to: '/client/settings', label: 'Settings', Icon: Settings }],
   instructor: [
-    { to: '/instructor/courses', label: 'Courses' },
-    { to: '/instructor/live-classes', label: 'Live classes' },
-    { to: '/instructor/quizzes', label: 'Quizzes' },
-    { to: '/instructor/assignments', label: 'Assignments and projects' },
-    { to: '/instructor/earnings', label: 'Earnings' },
-    { to: '/instructor/settings', label: 'Settings' },
+    { to: '/instructor/courses', label: 'Courses', Icon: BookOpen },
+    { to: '/instructor/live-classes', label: 'Live classes', short: 'Classes', Icon: Video },
+    { to: '/instructor/quizzes', label: 'Quizzes', Icon: ListChecks },
+    { to: '/instructor/assignments', label: 'Assignments and projects', Icon: ClipboardList },
+    { to: '/instructor/earnings', label: 'Earnings', Icon: Wallet },
+    { to: '/instructor/settings', label: 'Settings', Icon: Settings },
   ],
 };
 
@@ -40,41 +52,23 @@ export default function RoleLayout({ role }) {
 
 function Frame({ role }) {
   const { unread } = useNotifications();
-  const { user, logout } = useAuth();
-  const [message, setMessage] = useState('');
-
-  async function handleLogout() {
-    setMessage('');
-    try {
-      await logout();
-    } catch (error) {
-      setMessage(`You are still logged in. ${errorMessage(error)}`);
-    }
-  }
-
+  const { pathname } = useLocation();
+  const isStudent = role.value === 'student';
+  // The list of courses has its own search.
+  const hasSearch = isStudent && pathname !== COURSES;
   const pages = (PAGES[role.value] ?? []).map((page) =>
-    page.to === NOTIFICATIONS && unread > 0 ? { ...page, label: `${page.label} (${unread})` } : page,
+    page.to === NOTIFICATIONS ? { ...page, count: unread } : page,
   );
 
   return (
     <DashboardLayout
       title={role.label}
-      navItems={[{ to: rolePath(role.value), label: 'Home', end: true }, ...pages]}
+      navItems={[{ to: rolePath(role.value), label: 'Home', end: true, Icon: House }, ...pages]}
       actions={
         <>
-          {message && (
-            <span className="form-error" role="alert">
-              {message}
-            </span>
-          )}
-          {user.roles.length > 1 && (
-            <Button variant="text" to="/login/role">
-              Switch role
-            </Button>
-          )}
-          <Button variant="secondary" onClick={handleLogout}>
-            Log out
-          </Button>
+          {hasSearch && <CourseSearch base={COURSES} />}
+          {isStudent && <NotificationLink />}
+          <UserMenu role={role.value} />
         </>
       }
     />
