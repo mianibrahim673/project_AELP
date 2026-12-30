@@ -4,12 +4,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import jwt from 'jsonwebtoken';
-import { MongoMemoryServer } from 'mongodb-memory-server-core';
+import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import Category from '../src/models/Category.js';
 import Course from '../src/models/Course.js';
+import Activity from '../src/models/Activity.js';
+import Staff from '../src/models/Staff.js';
 import User from '../src/models/User.js';
 import { visibleCourses } from '../src/services/courseVisibility.js';
 import { today } from '../src/utils/day.js';
@@ -40,6 +42,12 @@ async function addUser(roles) {
   });
   return { user, cookie: `session=${jwt.sign({}, SECRET, { subject: user.id, expiresIn: 60 })}` };
 }
+async function addStaff(role, fullName = 'Sara Malik') {
+  count += 1;
+  const staff = await Staff.create({ fullName, email: `staff${count}@example.com`, role, status: 'active' });
+  const token = jwt.sign({ version: 0 }, SECRET, { subject: staff.id, audience: 'staff', expiresIn: 60 });
+  return { staff, cookie: `staff_session=${token}` };
+}
 const send = (method, url, cookie) => {
   const call = request(app)[method](`/api${url}`);
   return cookie ? call.set('Cookie', cookie) : call;
@@ -65,7 +73,7 @@ const isVisible = async () => Boolean(await Course.exists({ _id: id, ...visibleC
 
 before(async () => {
   process.env.JWT_SECRET = SECRET;
-  database = await MongoMemoryServer.create();
+  database = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(database.getUri());
   uploads = await mkdtemp(path.join(tmpdir(), 'aelp-uploads-'));
   await mkdir(`${uploads}-private`);
@@ -73,6 +81,7 @@ before(async () => {
   await writeFile(path.join(`${uploads}-private`, 'b.pdf'), 'file');
   process.env.UPLOADS_DIR = uploads;
   app = createApp();
+  await Activity.init();
 });
 
 after(async () => {
@@ -83,8 +92,8 @@ after(async () => {
 
 // Every test starts with a complete draft.
 beforeEach(async () => {
-  await Promise.all([User, Category, Course].map((model) => model.deleteMany({})));
-  admin = await addUser(['admin']);
+  await Promise.all([User, Category, Course, Staff].map((model) => model.deleteMany({})));
+  admin = await addStaff('moderator');
   instructor = await addUser(['instructor']);
   design = await Category.create({ name: 'Design', slug: 'design', visible: true });
   const section = new mongoose.Types.ObjectId();
@@ -171,17 +180,20 @@ describe('the review of a course', () => {
     assert.equal((await approve()).status, 200);
   });
 
-  test('is only for admins, and only for what waits', async () => {
+  test('is only for staff who check courses, and only for what waits', async () => {
     const draft = await review('get');
     assert.equal(draft.status, 404);
     await own('post', '/submit');
     const { version } = await opened();
+    const finance = await addStaff('finance');
     for (const url of ['', `/${id}`, `/${id}/lessons/${id}/video`, `/${id}/resources/${id}/file`]) {
-      assert.equal((await review('get', url, instructor.cookie)).status, 403);
+      assert.equal((await review('get', url, finance.cookie)).status, 403);
+      assert.equal((await review('get', url, instructor.cookie)).status, 401);
       assert.equal((await review('get', url, null)).status, 401);
     }
     for (const action of ['approve', 'refuse']) {
-      assert.equal((await decide(action, { version, reason: REASON }, instructor.cookie)).status, 403);
+      assert.equal((await decide(action, { version, reason: REASON }, finance.cookie)).status, 403);
+      assert.equal((await decide(action, { version, reason: REASON }, instructor.cookie)).status, 401);
     }
   });
 });

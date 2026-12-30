@@ -36,13 +36,16 @@ npm run dev
 
 Open http://localhost:5173. The home page shows whether the server answers.
 
-## Make an admin
+## Create the first Super admin
 
-Nobody can sign up as an admin. Sign up normally, verify the email, then run this in `server`:
+Staff accounts are separate from user accounts. Run this once in `server`, with an email that has no account
+on the website, then open the link that it prints:
 
 ```powershell
-npm.cmd run make-admin -- email@example.com
+npm.cmd run create-super-admin -- email@example.com Full Name
 ```
+
+Staff log in at `/staff/login`. The Super admin invites the others on the Staff page. More is in `docs/STAFF.md`.
 
 ## Put it online
 

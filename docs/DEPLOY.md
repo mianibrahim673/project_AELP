@@ -90,22 +90,22 @@ Database connected
 
 8. Upar site ka address milega. Naam pehle se liya hua ho to Render aakhir mein kuch huroof laga deta hai.
 
-## 6. Live site ka admin
+## 6. Live site ka Super admin
 
-1. Live site par normal sign up karein aur email verify karein.
-2. Laptop par:
+1. Aisi email chunein jis ka live site par account nahi hai. Gmail mein `@` se pehle `+staff` laga sakte hain.
+2. Laptop par, apni email, naam aur live site ka address likh kar:
 
 ```powershell
 cd D:\project_AELP\server
 ```
 
 ```powershell
-npm.cmd run make-admin -- APNI_EMAIL --live
+npm.cmd run create-super-admin -- APNI_EMAIL APNA NAAM --live=https://LIVE_SITE_KA_ADDRESS
 ```
 
 3. Script connection string mangegi. Step 3 wali string paste kar ke Enter dabayein. **Woh nazar nahi aayegi,** yeh theek hai. Is tarah password terminal ki history ya kisi file mein nahi jata.
 4. `Database name: skillloop-live` aana chahiye. Kuch aur aaye to string mein naam ghalat hai.
-5. Site par logout aur login karein, phir admin mein **Categories** se Development aur Design banayein. In ke baghair course nahi ban sakta.
+5. Jo link aaye usay browser mein kholein aur password rakhein. Phir live site ke `/staff/login` par login karein aur **Categories** se Development aur Design banayein. In ke baghair course nahi ban sakta.
 
 ## 7. Check karein
 

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import Category, { IGNORE_CASE } from '../models/Category.js';
+import { logged } from '../services/activity.js';
 import { countCoursesByCategory } from '../services/courseCount.js';
 import { HttpError } from '../utils/httpError.js';
 import { freeSlug, slugify } from '../utils/slug.js';
@@ -69,7 +70,10 @@ export async function addCategory(req, res) {
   const slug = slugify(details.name, 'category');
   const taken = await Category.distinct('slug', { slug: new RegExp(`^${slug}(-\\d+)?$`) });
   try {
-    const category = await Category.create({ ...details, slug: freeSlug(slug, taken) });
+    const category = await logged(req.staff, 'Added a category', async (session) => {
+      const [result] = await Category.create([{ ...details, slug: freeSlug(slug, taken) }], { session });
+      return { result, target: result.name };
+    });
     res.status(201).json({ category: adminView(category, new Map()) });
   } catch (error) {
     throw explainDuplicate(error);
@@ -84,15 +88,23 @@ export async function changeCategory(req, res) {
 
   let category;
   try {
-    category = await Category.findByIdAndUpdate(
-      id,
-      { $set: details },
-      { returnDocument: 'after', runValidators: true },
-    );
+    category = await logged(req.staff, 'Changed a category', async (session) => {
+      const before = await Category.findById(id).session(session);
+      const result = await Category.findByIdAndUpdate(
+        id,
+        { $set: details },
+        { session, returnDocument: 'after', runValidators: true },
+      );
+      if (!result) throw notFound();
+      const notes = [
+        before.name !== result.name && `Was ${before.name}`,
+        before.visible !== result.visible && (result.visible ? 'Now visible' : 'Now hidden'),
+      ];
+      return { result, target: result.name, details: notes.filter(Boolean).join('. ') };
+    });
   } catch (error) {
     throw explainDuplicate(error);
   }
-  if (!category) throw notFound();
   res.json({ category: adminView(category, await countCoursesByCategory()) });
 }
 
@@ -104,6 +116,10 @@ export async function deleteCategory(req, res) {
   if ((await countCoursesByCategory()).get(id)) {
     throw new HttpError(409, 'This category has courses. You can hide it instead.');
   }
-  if (!(await Category.findByIdAndDelete(id))) throw notFound();
+  await logged(req.staff, 'Deleted a category', async (session) => {
+    const category = await Category.findByIdAndDelete(id, { session });
+    if (!category) throw notFound();
+    return { target: category.name };
+  });
   res.json({ deleted: true });
 }

@@ -23,7 +23,10 @@ const refundSchema = new mongoose.Schema(
     status: { type: String, enum: ['pending', 'approved', 'refused'], default: 'pending' },
     // Why an admin refused it, or null.
     answer: { type: String, default: null },
-    decidedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    // The staff member and a copy of the name. Decisions from before staff accounts have no name here, and
+    // decidedBy is then a user.
+    decidedBy: { type: mongoose.Schema.Types.ObjectId, default: null },
+    decidedByName: { type: String, default: null },
     decidedAt: { type: Date, default: null },
   },
   { timestamps: { updatedAt: false } },

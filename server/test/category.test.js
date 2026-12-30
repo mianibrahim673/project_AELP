@@ -1,19 +1,17 @@
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
-import { tmpdir } from 'node:os';
 import { after, before, beforeEach, describe, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import jwt from 'jsonwebtoken';
-import { MongoMemoryServer } from 'mongodb-memory-server-core';
+import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import Category from '../src/models/Category.js';
 import Course from '../src/models/Course.js';
+import Activity from '../src/models/Activity.js';
+import Staff from '../src/models/Staff.js';
 import User from '../src/models/User.js';
 
 const SECRET = 'test-only-secret-with-more-than-32-characters';
-const SCRIPT = fileURLToPath(new URL('../scripts/make-admin.js', import.meta.url));
 const UNKNOWN_ID = 'a'.repeat(24);
 
 let database;
@@ -35,6 +33,13 @@ async function addUser(changes = {}) {
   return { user, cookie: `session=${jwt.sign({}, SECRET, { subject: user.id, expiresIn: 60 })}` };
 }
 
+async function addStaff(role, fullName = 'Sara Malik') {
+  count += 1;
+  const staff = await Staff.create({ fullName, email: `staff${count}@example.com`, role, status: 'active' });
+  const token = jwt.sign({ version: 0 }, SECRET, { subject: staff.id, audience: 'staff', expiresIn: 60 });
+  return { staff, cookie: `staff_session=${token}` };
+}
+
 const send = (method, url, cookie = admin) => {
   const call = request(app)[method](`/api/admin/categories${url}`);
   return cookie ? call.set('Cookie', cookie) : call;
@@ -51,9 +56,9 @@ const added = async (name, changes) => (await add({ name, ...changes })).body.ca
 
 before(async () => {
   process.env.JWT_SECRET = SECRET;
-  database = await MongoMemoryServer.create();
+  database = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(database.getUri());
-  await Promise.all([User.init(), Category.init()]);
+  await Promise.all([User.init(), Category.init(), Staff.init(), Activity.init()]);
   app = createApp();
 });
 
@@ -63,21 +68,11 @@ after(async () => {
 });
 
 beforeEach(async () => {
-  await Promise.all([User.deleteMany({}), Category.deleteMany({}), Course.deleteMany({})]);
-  admin = (await addUser({ roles: ['admin'] })).cookie;
+  await Promise.all([User, Category, Course, Staff].map((model) => model.deleteMany({})));
+  admin = (await addStaff('moderator')).cookie;
 });
 
 describe('admin role', () => {
-  // Runs outside the server folder, so it cannot read the .env file there.
-  const makeAdmin = (...args) =>
-    new Promise((resolve) => {
-      const env = { ...process.env, MONGO_URI: database.getUri() };
-      execFile(process.execPath, [SCRIPT, ...args], { cwd: tmpdir(), env }, (error, stdout, stderr) =>
-        resolve({ code: error?.code ?? 0, output: stdout + stderr }),
-      );
-    });
-  const rolesOf = async ({ user }) => [...(await User.findById(user.id)).roles];
-
   test('sign-up refuses the admin role', async () => {
     const response = await request(app).post('/api/auth/register').send({
       fullName: 'Bilal Ahmed',
@@ -90,45 +85,17 @@ describe('admin role', () => {
     assert.ok(response.body.fields.role);
     assert.equal(await User.countDocuments({ email: 'new@example.com' }), 0);
   });
-
-  test('the script makes a verified account an admin and keeps its other roles', async () => {
-    const person = await addUser({ email: 'person@example.com' });
-    assert.equal((await send('get', '', person.cookie)).status, 403);
-
-    const first = await makeAdmin(' Person@Example.com ');
-    assert.equal(first.code, 0, first.output);
-    assert.match(first.output, /is now an admin/);
-    assert.deepEqual(await rolesOf(person), ['student', 'admin']);
-    assert.equal((await send('get', '', person.cookie)).status, 200);
-
-    assert.match((await makeAdmin('person@example.com')).output, /already an admin/);
-    assert.deepEqual(await rolesOf(person), ['student', 'admin']);
-  });
-
-  test('the script refuses an unverified, unknown or missing account', async () => {
-    const person = await addUser({ email: 'person@example.com', emailVerified: false });
-    const [unverified, unknown, missing] = await Promise.all([
-      makeAdmin('person@example.com'),
-      makeAdmin('nobody@example.com'),
-      makeAdmin(),
-    ]);
-    assert.match(unverified.output, /has not verified/);
-    assert.match(unknown.output, /There is no account/);
-    assert.match(missing.output, /Write the email/);
-    assert.deepEqual([unverified.code, unknown.code, missing.code], [1, 1, 1]);
-    assert.deepEqual(await rolesOf(person), ['student']);
-  });
 });
 
 describe('categories for admins', () => {
-  test('are refused without login and for every other role', async () => {
+  test('are refused without login and for every user', async () => {
     const { id } = await added('Development');
-    const { cookie } = await addUser({ roles: ['student', 'instructor', 'client', 'freelancer'] });
-    for (const [who, status] of [['', 401], [cookie, 403]]) {
-      assert.equal((await send('get', '', who)).status, status);
-      assert.equal((await add({ name: 'Design' }, who)).status, status);
-      assert.equal((await change(id, { name: 'Design' }, who)).status, status);
-      assert.equal((await remove(id, who)).status, status);
+    const { cookie } = await addUser({ roles: ['student', 'instructor', 'client', 'freelancer', 'admin'] });
+    for (const who of ['', cookie]) {
+      assert.equal((await send('get', '', who)).status, 401);
+      assert.equal((await add({ name: 'Design' }, who)).status, 401);
+      assert.equal((await change(id, { name: 'Design' }, who)).status, 401);
+      assert.equal((await remove(id, who)).status, 401);
     }
     assert.deepEqual((await list()).map(({ name }) => name), ['Development']);
   });

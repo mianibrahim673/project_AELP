@@ -8,7 +8,7 @@ const DAY_SECONDS = 24 * 60 * 60;
 const REMEMBER_DAYS = 30;
 
 // Anyone who knows the secret can log in as anyone, so a missing or weak one stops all sessions.
-function readSecret() {
+export function readSecret() {
   const secret = process.env.JWT_SECRET ?? '';
   if (secret === PLACEHOLDER || secret.length < MIN_SECRET_LENGTH) {
     console.error(`JWT_SECRET must be your own random text of at least ${MIN_SECRET_LENGTH} characters.`);
@@ -17,7 +17,7 @@ function readSecret() {
   return secret;
 }
 
-const cookieOptions = () => ({
+export const cookieOptions = () => ({
   httpOnly: true, // page scripts cannot read it
   sameSite: 'lax', // other websites cannot send requests with it
   secure: process.env.NODE_ENV === 'production', // https only, once deployed

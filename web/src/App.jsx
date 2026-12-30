@@ -1,14 +1,19 @@
 import { Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
-import { DASHBOARD_ROLES } from './config/roles.js';
+import { ROLES } from './config/roles.js';
+import { StaffProvider } from './context/StaffContext.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
 import RoleLayout from './layouts/RoleLayout.jsx';
+import StaffLayout from './layouts/StaffLayout.jsx';
 import { rolePath } from './lib/landing.js';
+import AdminActivity from './pages/AdminActivity.jsx';
 import AdminCategories from './pages/AdminCategories.jsx';
+import AdminHome from './pages/AdminHome.jsx';
 import AdminRefund from './pages/AdminRefund.jsx';
 import AdminRefunds from './pages/AdminRefunds.jsx';
 import AdminReview from './pages/AdminReview.jsx';
 import AdminReviews from './pages/AdminReviews.jsx';
+import AdminStaff from './pages/AdminStaff.jsx';
 import ChooseRole from './pages/ChooseRole.jsx';
 import ClientProfile from './pages/ClientProfile.jsx';
 import Courses from './pages/Courses.jsx';
@@ -42,6 +47,9 @@ import ResetPassword from './pages/ResetPassword.jsx';
 import RoleHome from './pages/RoleHome.jsx';
 import SignupForm from './pages/SignupForm.jsx';
 import SignupRole from './pages/SignupRole.jsx';
+import StaffForgotPassword from './pages/StaffForgotPassword.jsx';
+import StaffLogin from './pages/StaffLogin.jsx';
+import StaffSetPassword from './pages/StaffSetPassword.jsx';
 import StudentAddMoney from './pages/StudentAddMoney.jsx';
 import StudentCheckout from './pages/StudentCheckout.jsx';
 import StudentClass from './pages/StudentClass.jsx';
@@ -109,14 +117,18 @@ const ROLE_PAGES = {
     { path: 'earnings/history', Page: InstructorRecords },
     { path: 'settings/:tab?', Page: InstructorProfile },
   ],
-  admin: [
-    { path: 'reviews', Page: AdminReviews },
-    { path: 'reviews/:id', Page: AdminReview },
-    { path: 'refunds', Page: AdminRefunds },
-    { path: 'refunds/:id', Page: AdminRefund },
-    { path: 'categories', Page: AdminCategories },
-  ],
 };
+
+// The pages of staff. StaffLayout.jsx shows only those that the role can open.
+const STAFF_PAGES = [
+  { path: 'reviews', Page: AdminReviews },
+  { path: 'reviews/:id', Page: AdminReview },
+  { path: 'refunds', Page: AdminRefunds },
+  { path: 'refunds/:id', Page: AdminRefund },
+  { path: 'categories', Page: AdminCategories },
+  { path: 'staff', Page: AdminStaff },
+  { path: 'activity', Page: AdminActivity },
+];
 
 export default function App() {
   return (
@@ -137,8 +149,8 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* /student, /freelancer, /client, /instructor and /admin */}
-      {DASHBOARD_ROLES.map((role) => (
+      {/* /student, /freelancer, /client and /instructor */}
+      {ROLES.map((role) => (
         <Route key={role.value} element={<ProtectedRoute role={role.value} />}>
           <Route path={rolePath(role.value)} element={<RoleLayout role={role} />}>
             <Route index element={<RoleHome role={role} />} />
@@ -148,6 +160,21 @@ export default function App() {
           </Route>
         </Route>
       ))}
+
+      {/* Staff have their own login. */}
+      <Route element={<StaffProvider />}>
+        <Route element={<AuthLayout isStaff />}>
+          <Route path="/staff/login" element={<StaffLogin />} />
+          <Route path="/staff/forgot-password" element={<StaffForgotPassword />} />
+          <Route path="/staff/set-password" element={<StaffSetPassword />} />
+        </Route>
+        <Route path="/admin" element={<StaffLayout />}>
+          <Route index element={<AdminHome />} />
+          {STAFF_PAGES.map(({ path, Page }) => (
+            <Route key={path} path={path} element={<Page />} />
+          ))}
+        </Route>
+      </Route>
 
       <Route path="*" element={<NotFound />} />
     </Routes>

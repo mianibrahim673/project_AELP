@@ -27,11 +27,6 @@ const PAGES = {
     { to: '/instructor/earnings', label: 'Earnings' },
     { to: '/instructor/settings', label: 'Settings' },
   ],
-  admin: [
-    { to: '/admin/reviews', label: 'Course reviews' },
-    { to: '/admin/refunds', label: 'Refunds' },
-    { to: '/admin/categories', label: 'Categories' },
-  ],
 };
 
 // The dashboard frame of one role.

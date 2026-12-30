@@ -2,17 +2,27 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import Button from '../components/Button.jsx';
 import RoleCards from '../components/RoleCards.jsx';
-import { DASHBOARD_ROLES } from '../config/roles.js';
+import { ROLES } from '../config/roles.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { landingPath, rememberRole, rolePath } from '../lib/landing.js';
 
 export default function ChooseRole() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const roles = DASHBOARD_ROLES.filter((role) => user.roles.includes(role.value));
+  const roles = ROLES.filter((role) => user.roles.includes(role.value));
   const [selected, setSelected] = useState(roles[0]);
   const [remember, setRemember] = useState(false);
 
+  // Only an old account that was nothing but an admin.
+  if (roles.length === 0) {
+    return (
+      <>
+        <h1>This account has no role</h1>
+        <p className="muted">Staff log in on their own page.</p>
+        <Button to="/staff/login">Staff login</Button>
+      </>
+    );
+  }
   if (roles.length === 1) return <Navigate to={landingPath(user)} replace />;
 
   function handleSubmit(event) {

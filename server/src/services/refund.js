@@ -1,4 +1,3 @@
-import mongoose from 'mongoose';
 import { REFUND_RULES } from '../config/refunds.js';
 import Course from '../models/Course.js';
 import Enrollment from '../models/Enrollment.js';
@@ -10,6 +9,7 @@ import Refund from '../models/Refund.js';
 import Transaction from '../models/Transaction.js';
 import Wallet from '../models/Wallet.js';
 import { HttpError } from '../utils/httpError.js';
+import { logged } from './activity.js';
 import { progressOf } from './progress.js';
 
 const DUPLICATE_KEY = 11000;
@@ -61,21 +61,26 @@ export async function askRefund(student, course, wanted) {
 }
 
 // The first decision wins. The status is part of the search, so there is never a second one.
-const decide = (id, admin, changes, session = null) =>
+const decide = (id, staff, changes, session) =>
   Refund.findOneAndUpdate(
     { _id: id, status: 'pending' },
-    { ...changes, decidedBy: admin, decidedAt: new Date() },
+    { ...changes, decidedBy: staff._id, decidedByName: staff.fullName, decidedAt: new Date() },
     { session, returnDocument: 'after', runValidators: true },
   );
 
-export async function refuseRefund(id, admin, answer) {
-  if (!(await decide(id, admin, { status: 'refused', answer }))) throw decidedAlready();
-}
+const logEntry = ({ courseTitle, price }) => ({ target: courseTitle, details: `Rs ${price.toLocaleString('en-US')}` });
+
+export const refuseRefund = (id, staff, answer) =>
+  logged(staff, 'Refused a refund', async (session) => {
+    const refund = await decide(id, staff, { status: 'refused', answer }, session);
+    if (!refund) throw decidedAlready();
+    return logEntry(refund);
+  });
 
 // Everything below happens together or not at all: the student gets the price, the instructor and the
 // platform lose their parts, and the course closes.
-async function payBack(session, id, admin) {
-  const refund = await decide(id, admin, { status: 'approved' }, session);
+async function payBack(session, id, staff) {
+  const refund = await decide(id, staff, { status: 'approved' }, session);
   if (!refund) throw decidedAlready();
   const { student: user, course, courseTitle, price } = refund;
   const { deletedCount } = await Payment.deleteOne({ _id: refund.payment }, { session });
@@ -90,7 +95,8 @@ async function payBack(session, id, admin) {
   await QuizAttempt.deleteMany({ student: user, course }, { session });
   const classes = await LiveClass.distinct('_id', { course }).session(session);
   await Notification.deleteMany({ user, liveClass: { $in: classes } }, { session });
+  return logEntry(refund);
 }
 
-export const approveRefund = (id, admin) =>
-  mongoose.connection.transaction((session) => payBack(session, id, admin));
+export const approveRefund = (id, staff) =>
+  logged(staff, 'Approved a refund', (session) => payBack(session, id, staff));

@@ -14,15 +14,24 @@ import {
   playReviewVideo,
   refuseReview,
 } from '../controllers/reviewController.js';
-import { requireAuth } from '../middleware/requireAuth.js';
 import { requireDatabase } from '../middleware/requireDatabase.js';
-import { requireRole } from '../middleware/requireRole.js';
+import { requireArea, requireStaff } from '../middleware/requireStaff.js';
+import {
+  addStaff,
+  changeStaffRole,
+  changeStaffStatus,
+  listActivity,
+  listStaff,
+  removeInvitation,
+  sendStaffAgain,
+} from '../controllers/staffController.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
-// Everything here is only for admins.
+// Everything here is only for staff. Each part needs its area. See config/staff.js.
 export function createAdminRouter() {
   const router = Router();
-  router.use(requireDatabase, requireAuth, requireRole('admin'));
+  router.use(requireDatabase, requireStaff);
+  for (const area of ['categories', 'reviews', 'refunds', 'staff', 'activity']) router.use(`/${area}`, requireArea(area));
 
   router.route('/categories').get(asyncHandler(listCategories)).post(asyncHandler(addCategory));
   router.route('/categories/:id').put(asyncHandler(changeCategory)).delete(asyncHandler(deleteCategory));
@@ -38,6 +47,17 @@ export function createAdminRouter() {
   router.get('/refunds/:id', asyncHandler(openAdminRefund));
   router.post('/refunds/:id/approve', asyncHandler(approve));
   router.post('/refunds/:id/refuse', asyncHandler(refuse));
+
+  router.route('/staff').get(asyncHandler(listStaff)).post(asyncHandler(addStaff));
+  router
+    .route('/staff/:id/invitation')
+    .post(asyncHandler(sendStaffAgain))
+    .delete(asyncHandler(removeInvitation));
+  router.put('/staff/:id/role', asyncHandler(changeStaffRole));
+  router.put('/staff/:id/status', asyncHandler(changeStaffStatus));
+
+  // Only reading: nobody can change or delete an entry.
+  router.get('/activity', asyncHandler(listActivity));
 
   return router;
 }

@@ -151,7 +151,7 @@ export default function AdminRefund() {
               {refund.answer && <p className="bio">{refund.answer}</p>}
             </>
           )}
-          {isPending && refund.isOwn && <p>This is your own request, so another admin must decide.</p>}
+          {isPending && refund.isOwn && <p>This is about your own money, so someone else must decide.</p>}
           {isPending && !refund.isOwn && (
             <>
               <p className="muted small">After a refund, the course closes for the student. You cannot undo this.</p>

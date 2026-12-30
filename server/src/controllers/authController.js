@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import Staff from '../models/Staff.js';
 import User from '../models/User.js';
 import { mailer, sendInBackground } from '../services/mailer.js';
 import { createVerification, MAX_ATTEMPTS, RESEND_WAIT_MS } from '../services/verificationCode.js';
@@ -15,7 +16,8 @@ export async function register(req, res) {
   // Checked first, so no account is created that could never be verified.
   mailer.assertReady();
 
-  if (await User.exists({ email: details.email })) throw emailTaken();
+  const { email } = details;
+  if ((await User.exists({ email })) || (await Staff.exists({ email }))) throw emailTaken();
 
   const { code, verification } = await createVerification();
   let user;
@@ -31,6 +33,11 @@ export async function register(req, res) {
     // Two sign-ups at the same moment: the unique index stops the second one.
     if (error.code === 11000) throw emailTaken();
     throw error;
+  }
+  // Someone may have been invited as staff at the same moment. inviteStaff looks in the other direction.
+  if (await Staff.exists({ email })) {
+    await User.deleteOne({ _id: user._id, emailVerified: false });
+    throw emailTaken();
   }
 
   try {

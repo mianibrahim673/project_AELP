@@ -1,6 +1,8 @@
 import { REFUND_RULES } from '../config/refunds.js';
 import Refund from '../models/Refund.js';
+import User from '../models/User.js';
 import { approveRefund, askRefund, countLessons, isFewLessons, readRefund, refuseRefund } from '../services/refund.js';
+import { isAboutSelf } from '../services/staff.js';
 import { HttpError } from '../utils/httpError.js';
 import { parseRefund } from '../validators/refund.js';
 import { parseReason } from '../validators/review.js';
@@ -76,11 +78,13 @@ async function findRefund(req) {
 
 export async function openAdminRefund(req, res) {
   const refund = await findRefund(req);
-  const { student, course, status, price, fee, lessonsDone, lessonsTotal } = refund;
+  const { student, instructor, course, status, price, fee, lessonsDone, lessonsTotal } = refund;
   // The student can go on learning while the request waits.
   const now = status === 'pending' ? await countLessons(student, course) : null;
-  const isOwn = student.equals(req.user._id);
-  await refund.populate([...WITH_PEOPLE, { path: 'decidedBy', select: 'fullName' }]);
+  const isOwn = await isAboutSelf(req.staff, student, instructor);
+  // Before staff accounts, a user with the old admin role decided.
+  const decidedBy = refund.decidedByName ?? (await User.findById(refund.decidedBy).select('fullName'))?.fullName;
+  await refund.populate(WITH_PEOPLE);
   res.json({
     refund: {
       ...adminView(refund),
@@ -89,28 +93,28 @@ export async function openAdminRefund(req, res) {
       lessonsThen: { done: lessonsDone, total: lessonsTotal },
       lessonsNow: now && { ...now, isFew: isFewLessons(now) },
       isOwn,
-      decidedBy: refund.decidedBy?.fullName ?? null,
+      decidedBy: decidedBy ?? null,
     },
     rules: REFUND_RULES,
   });
 }
 
-// An account can be a student and an admin. Nobody decides about their own money.
+// Nobody decides about their own money.
 async function findForDecision(req) {
   const refund = await findRefund(req);
-  if (refund.student.equals(req.user._id)) {
-    throw new HttpError(403, 'This is your own request, so another admin must decide');
+  if (await isAboutSelf(req.staff, refund.student, refund.instructor)) {
+    throw new HttpError(403, 'This is about your own money, so someone else must decide');
   }
   return refund._id;
 }
 
 export async function approve(req, res) {
-  await approveRefund(await findForDecision(req), req.user._id);
+  await approveRefund(await findForDecision(req), req.staff);
   res.json({ done: true });
 }
 
 export async function refuse(req, res) {
   const answer = parseReason(req.body);
-  await refuseRefund(await findForDecision(req), req.user._id, answer);
+  await refuseRefund(await findForDecision(req), req.staff, answer);
   res.json({ done: true });
 }

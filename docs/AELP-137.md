@@ -5,21 +5,9 @@
 
 Commit se pehle yeh file parhein aur code khud chala kar dekhein. Viva mein is story ke sawal aap se honge.
 
-## Pehle admin banayein
+## Pehle staff account banayein
 
-Website se koi admin nahi ban sakta. Is ke liye ek chhota script hai:
-
-1. Website par normal sign up karein aur email verify karein. Purana verified account bhi chalega.
-2. `server` folder mein yeh chalayein, apni email ke sath:
-
-```powershell
-cd D:\project_AELP\server
-npm.cmd run make-admin -- email@example.com
-```
-
-3. "is now an admin" likha aana chahiye. Phir website ka page reload karein.
-
-Script us database mein kaam karta hai jo `server/.env` mein likha hai. Account ke purane roles bhi rehte hain. Aise account ko login ke baad role choose karna hota hai, aur upar "Switch role" ka button aata hai.
+Categories Super admin aur Moderator kholte hain. Account banane ka tareeqa `docs/STAFF.md` mein hai. Jab yeh story bani thi to admin ek command se banta tha, woh ab nahi hai.
 
 ## Admin kya karta hai
 
@@ -31,7 +19,6 @@ Script us database mein kaam karta hai jo `server/.env` mein likha hai. Account 
 
 | Kaam | File |
 | --- | --- |
-| Admin banane ka script | `server/scripts/make-admin.js` |
 | Roles ki list | `server/src/config/roles.js`, `web/src/config/roles.js` |
 | Category ka model | `server/src/models/Category.js` |
 | Categories ki API | `server/src/controllers/categoryController.js` |
@@ -61,7 +48,7 @@ Script us database mein kaam karta hai jo `server/.env` mein likha hai. Account 
 
 ## Yeh aise kyun banaya
 
-- **Admin role sign-up ki list mein nahi hai.** `SIGNUP_ROLES` alag hai aur `ACCOUNT_ROLES` alag. Koi API admin role nahi de sakti, sirf script de sakta hai, aur script chalane ke liye server ki files chahiye.
+- **Staff ka account user se alag hai.** Sign up se koi staff nahi ban sakta. Dekhein `docs/STAFF.md`.
 - **Har request par server role check karta hai.** Website par page chhupana kafi nahi, kyunke koi seedha API ko request bhej sakta hai.
 - **Naam database khud unique rakhta hai.** Do log ek sath wohi naam save karein to bhi ek hi banta hai.
 - **Slug naam badalne par nahi badalta,** taake purane links kaam karte rahein.

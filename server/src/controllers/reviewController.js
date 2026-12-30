@@ -1,4 +1,6 @@
 import Course from '../models/Course.js';
+import { logged } from '../services/activity.js';
+import { isAboutSelf } from '../services/staff.js';
 import { storage } from '../services/storage.js';
 import { HttpError } from '../utils/httpError.js';
 import { parseReason, parseVersion } from '../validators/review.js';
@@ -65,6 +67,9 @@ export async function openReview(req, res) {
 // Finds the waiting course and the search that finds it only in the version that the admin has read.
 async function findRead(req) {
   const course = await findWaiting(req);
+  if (await isAboutSelf(req.staff, course.instructor?._id)) {
+    throw new HttpError(403, 'This is your own course, so someone else must decide');
+  }
   const version = parseVersion(req.body);
   if (version !== versionOf(course)) throw changedMeanwhile();
   const same = isWholeCourse(course)
@@ -76,30 +81,37 @@ async function findRead(req) {
 const changedMeanwhile = () =>
   new HttpError(409, 'The instructor changed this a moment ago. Please reload the page and check it again.');
 
-async function decide(same, changes, res) {
-  const { matchedCount } = await Course.updateOne(same, { $set: changes }, { runValidators: true });
-  if (matchedCount === 0) throw changedMeanwhile();
+// action: the text for the activity log.
+async function decide(req, res, { course, same }, action, changes) {
+  await logged(req.staff, action, async (session) => {
+    const { matchedCount } = await Course.updateOne(same, { $set: changes }, { session, runValidators: true });
+    if (matchedCount === 0) throw changedMeanwhile();
+    return { target: course.title, details: `By ${waitingView(course).instructor}` };
+  });
   res.json({ done: true });
 }
 
 export async function approveReview(req, res) {
-  const { course, same } = await findRead(req);
+  const read = await findRead(req);
+  const { course } = read;
   if (isWholeCourse(course)) {
-    await decide(same, { status: 'published', refusal: null }, res);
+    await decide(req, res, read, 'Approved a course', { status: 'published', refusal: null });
     return;
   }
   const { title, description, category, level, outcomes } = course.pendingEdit;
   // category is populated here, and null when it was deleted.
   if (!category) throw new HttpError(409, 'The category of these changes was deleted. Please send them back.');
-  await decide(same, { title, description, category: category._id, level, outcomes, pendingEdit: null }, res);
+  const changes = { title, description, category: category._id, level, outcomes, pendingEdit: null };
+  await decide(req, res, read, 'Approved new course information', changes);
 }
 
 // The course becomes a draft again. New information stays with its instructor, and students keep
 // seeing the old one.
 export async function refuseReview(req, res) {
   const refusal = parseReason(req.body);
-  const { course, same } = await findRead(req);
-  await decide(same, isWholeCourse(course) ? { status: 'draft', refusal } : { 'pendingEdit.refusal': refusal }, res);
+  const read = await findRead(req);
+  if (isWholeCourse(read.course)) await decide(req, res, read, 'Sent back a course', { status: 'draft', refusal });
+  else await decide(req, res, read, 'Sent back new course information', { 'pendingEdit.refusal': refusal });
 }
 
 export const playReviewVideo = async (req, res) => sendVideo(res, await findWaiting(req), req.params.lessonId);

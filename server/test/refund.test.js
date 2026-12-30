@@ -14,6 +14,8 @@ import QuizAttempt from '../src/models/QuizAttempt.js';
 import Payment from '../src/models/Payment.js';
 import Refund from '../src/models/Refund.js';
 import Transaction from '../src/models/Transaction.js';
+import Activity from '../src/models/Activity.js';
+import Staff from '../src/models/Staff.js';
 import User from '../src/models/User.js';
 import Wallet from '../src/models/Wallet.js';
 import Withdrawal from '../src/models/Withdrawal.js';
@@ -24,7 +26,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const REASON = 'Most lessons play without a problem.';
 const MODELS = [
   ...[QuizAttempt, User, Course, Enrollment, InstructorBalance, LiveClass, Notification],
-  ...[Payment, Refund, Transaction, Wallet, Withdrawal],
+  ...[Activity, Staff, Payment, Refund, Transaction, Wallet, Withdrawal],
 ];
 
 let database;
@@ -34,6 +36,13 @@ let teacher;
 let admin;
 let course;
 let count = 0;
+
+async function addStaff(role, fullName = 'Sara Malik') {
+  count += 1;
+  const staff = await Staff.create({ fullName, email: `staff${count}@example.com`, role, status: 'active' });
+  const token = jwt.sign({ version: 0 }, SECRET, { subject: staff.id, audience: 'staff', expiresIn: 60 });
+  return { staff, cookie: `staff_session=${token}` };
+}
 
 async function addUser(roles, fullName) {
   count += 1;
@@ -89,7 +98,7 @@ beforeEach(async () => {
   await Promise.all(MODELS.map((model) => model.deleteMany({})));
   student = await addUser(['student'], 'Ayesha Khan');
   teacher = await addUser(['instructor'], 'Bilal Ahmed');
-  admin = await addUser(['admin'], 'Sara Malik');
+  admin = await addStaff('finance');
   const section = new mongoose.Types.ObjectId();
   course = await Course.create({
     title: 'React',
@@ -212,7 +221,7 @@ describe('an approved refund', () => {
   });
 
   test('happens once, also when two admins click', async () => {
-    const other = await addUser(['admin'], 'Hina');
+    const other = await addStaff('finance', 'Hina');
     const id = await requestId();
     const answers = await Promise.all([approve(admin, id), approve(other, id), approve(admin, id), refuse()]);
     assert.deepEqual(answers.map(({ status }) => status).sort(), [200, 409, 409, 409]);
@@ -293,15 +302,28 @@ describe('the admin', () => {
   });
 
   test('cannot decide about their own money', async () => {
-    await User.updateOne({ _id: student.user._id }, { roles: ['student', 'admin'] });
-    assert.equal((await approve(student)).status, 403);
-    assert.equal((await refuse(REASON, student)).status, 403);
-    assert.equal((await send('get', `/admin/refunds/${await requestId()}`, student)).body.refund.isOwn, true);
+    // The website never allows the same email twice, so the test writes it itself.
+    for (const { user } of [student, teacher]) {
+      await Staff.updateOne({ _id: admin.staff._id }, { email: user.email });
+      assert.equal((await approve()).status, 403);
+      assert.equal((await refuse()).status, 403);
+      assert.equal((await send('get', `/admin/refunds/${await requestId()}`, admin)).body.refund.isOwn, true);
+    }
+  });
+
+  test('still sees who decided before there were staff accounts', async () => {
+    const old = await addUser(['student', 'admin'], 'Old Admin');
+    const id = await requestId();
+    await Refund.updateOne({ _id: id }, { status: 'refused', answer: REASON, decidedBy: old.user._id, decidedAt: new Date() });
+    const read = async () => (await send('get', `/admin/refunds/${id}`, admin).expect(200)).body.refund;
+    assert.equal((await read()).decidedBy, 'Old Admin');
+    await User.deleteOne({ _id: old.user._id });
+    assert.equal((await read()).decidedBy, null);
   });
 
   test('is the only one who decides', async () => {
     const id = await requestId();
-    for (const [who, status] of [[student, 403], [teacher, 403], [null, 401]]) {
+    for (const [who, status] of [[student, 401], [teacher, 401], [await addStaff('moderator'), 403], [null, 401]]) {
       await send('get', '/admin/refunds', who).expect(status);
       await send('get', `/admin/refunds/${id}`, who).expect(status);
       await send('post', `/admin/refunds/${id}/approve`, who).expect(status);

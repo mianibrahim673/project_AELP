@@ -1,3 +1,4 @@
+import { STAFF_ROLE_NAMES } from '../config/staff.js';
 import { clockInPakistan, today } from '../utils/day.js';
 import { HttpError } from '../utils/httpError.js';
 
@@ -80,6 +81,29 @@ export const mailer = {
 
   sendPasswordResetCode(email, code) {
     return this.deliver(email, codeMessage('Password reset code', 'Enter this code to choose a new password:', code));
+  },
+
+  sendStaffLoginCode(email, code) {
+    return this.deliver(email, codeMessage('Staff login code', 'Enter this code to finish your staff login:', code));
+  },
+
+  // The only email with a link. role: only for an invitation.
+  sendStaffLink(email, { address, role, isReset = false }) {
+    const lines = isReset
+      ? ['Open this link to choose a new password for your staff account. It works once, for one hour.']
+      : [
+          `You are invited to work on the platform as ${STAFF_ROLE_NAMES[role]}.`,
+          'Open this link to choose your password. It works once, for 48 hours.',
+        ];
+    const note = 'If you did not expect this email, ignore it and do not share the link.';
+    return this.deliver(email, {
+      subject: isReset ? 'New staff password' : 'Staff invitation',
+      text: [...lines, address, note].join('\n\n'),
+      html: [...lines.map(escapeHtml), `<a href="${escapeHtml(address)}">Choose a password</a>`, note]
+        .map((line) => `<p>${line}</p>`)
+        .join(''),
+      log: address,
+    });
   },
 
   // Without a link: users should not learn to log in from a link in an email.

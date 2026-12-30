@@ -5,12 +5,12 @@ import { nameProblem, text } from '../utils/text.js';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_PATTERN = /^\d{6}$/;
 
-function readEmail(body) {
+export function readEmail(body) {
   const email = text(body?.email).toLowerCase();
   return email.length <= 254 && EMAIL_PATTERN.test(email) ? email : null;
 }
 
-function passwordProblem(password) {
+export function passwordProblem(password) {
   if (password.length < 8) return 'Use at least 8 characters';
   if (!/\p{L}/u.test(password) || !/\d/.test(password)) return 'Use at least one letter and one number';
   // bcrypt ignores everything after 72 bytes.

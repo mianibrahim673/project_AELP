@@ -12,6 +12,7 @@ import { createEarningsRouter } from './earnings.js';
 import { createLiveClassRouter } from './liveClass.js';
 import { createProfileRouter } from './profile.js';
 import { createQuizRouter } from './quiz.js';
+import { createStaffRouter } from './staff.js';
 import { createStudentRouter } from './student.js';
 import { createTaskRouter } from './task.js';
 
@@ -26,6 +27,7 @@ export function createRoutes(options) {
   });
 
   router.use('/auth', createAuthRouter(options));
+  router.use('/staff', createStaffRouter(options));
   router.use('/profile', createProfileRouter(options));
   router.use('/files', storage.router());
   router.use('/admin', createAdminRouter());
