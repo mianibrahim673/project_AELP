@@ -1,12 +1,11 @@
-import { ArrowRightLeft, Briefcase, GraduationCap, ShieldCheck } from 'lucide-react';
-import { Outlet } from 'react-router-dom';
-import Badge from '../components/Badge.jsx';
-import Brand from '../components/Brand.jsx';
+import { ArrowRightLeft, Briefcase, GraduationCap } from 'lucide-react';
+import { Link, Outlet } from 'react-router-dom';
+import { PRODUCT_NAME } from '../config/brand.js';
 
-const POINTS = [
-  { title: 'Learn', text: 'Video lessons, quizzes and live classes', Icon: GraduationCap },
-  { title: 'Exchange', text: 'Teach one skill and learn another', Icon: ArrowRightLeft, isSoon: true },
-  { title: 'Work', text: 'Freelance projects for your skills', Icon: Briefcase, isSoon: true },
+const BLOCKS = [
+  { tone: 'blue', title: 'Learn', text: 'Courses, live classes and certificates', Icon: GraduationCap },
+  { tone: 'gold', title: 'Exchange', text: 'Teach one skill, learn another, no money involved', Icon: ArrowRightLeft },
+  { tone: 'green', title: 'Earn', text: 'Projects, milestones and protected payments', Icon: Briefcase },
 ];
 
 // isStaff: the pages of staff, without the text for new users.
@@ -14,30 +13,26 @@ export default function AuthLayout({ isStaff = false }) {
   return (
     <div className="auth">
       <aside className="auth-panel">
-        <Brand />
-        <div className="auth-message">
-          <h2>{isStaff ? 'Staff area' : 'Learn a skill. Put it to work.'}</h2>
-          {isStaff ? (
-            <p>Learners, clients, freelancers and instructors log in on the normal page.</p>
-          ) : (
-            <ul>
-              {POINTS.map(({ title, text, Icon, isSoon }) => (
-                <li key={title}>
-                  <Icon size={22} aria-hidden="true" />
-                  <div>
-                    <strong>
-                      {title} {isSoon && <Badge tone="gold">Coming soon</Badge>}
-                    </strong>
-                    <span>{text}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <p className="auth-note">
-          <ShieldCheck size={18} aria-hidden="true" />
-          {isStaff ? 'Every login needs a code from your email.' : 'We confirm every account with a code by email.'}
+        <Link to="/" className="brand">
+          {PRODUCT_NAME}
+        </Link>
+        {!isStaff && (
+          <ul className="auth-blocks">
+            {BLOCKS.map(({ tone, title, text, Icon }) => (
+              <li key={title} className={`auth-block auth-block-${tone}`}>
+                <Icon size={28} aria-hidden="true" />
+                <div>
+                  <strong>{title}</strong>
+                  <span>{text}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p>
+          {isStaff
+            ? 'Staff area. Learners, clients, freelancers and instructors log in on the normal page.'
+            : 'One account for every role. Switch whenever you need to.'}
         </p>
       </aside>
       <main className="auth-main">
