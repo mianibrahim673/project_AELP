@@ -26,8 +26,7 @@ const countText = (total, q) => `${total} ${total === 1 ? 'course' : 'courses'}$
 // The search, the filters and the published courses. The address has all choices, so the back button
 // and a shared link keep them.
 // base: the address of the page.
-// enrolled: the courses of the student with { id, done, total }, or nothing.
-export default function CourseBrowser({ base, enrolled = [] }) {
+export default function CourseBrowser({ base }) {
   const { search: address } = useLocation();
   const [params, setParams] = useSearchParams();
   const q = (params.get('q') ?? '').trim();
@@ -79,11 +78,6 @@ export default function CourseBrowser({ base, enrolled = [] }) {
     return () => controller.abort();
   }, [wanted]);
 
-  const progressOf = (id) => {
-    const own = enrolled.find((one) => one.id === id);
-    return own && { done: own.done.length, total: own.total };
-  };
-
   const retry = () => setWanted((current) => ({ ...current }));
 
   // Puts the new choices in the address. The others stay.
@@ -106,29 +100,27 @@ export default function CourseBrowser({ base, enrolled = [] }) {
 
   return (
     <>
-      <div className="card browse-tools">
-        <form
-          role="search"
-          className="search-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            search();
-          }}
-        >
-          <Field
-            label="Search courses"
-            type="search"
-            name="q"
-            maxLength={100}
-            placeholder="Search by title, topic or instructor"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-          />
-          <Button type="submit">Search</Button>
-        </form>
+      <form
+        role="search"
+        className="search-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          search();
+        }}
+      >
+        <Field
+          label="Search courses"
+          type="search"
+          name="q"
+          maxLength={100}
+          placeholder="Search by title, topic or instructor"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <Button type="submit">Search</Button>
+      </form>
 
-        <CourseFilters filters={filters} onChange={choose} />
-      </div>
+      <CourseFilters filters={filters} onChange={choose} />
 
       <p className="muted" role="status">
         {found.courses && countText(found.total, q)}
@@ -149,7 +141,7 @@ export default function CourseBrowser({ base, enrolled = [] }) {
       {found.courses?.length > 0 && (
         <ul className="course-grid">
           {found.courses.map((course) => (
-            <CourseCard key={course.id} course={course} base={base} search={address} progress={progressOf(course.id)} />
+            <CourseCard key={course.id} course={course} base={base} search={address} />
           ))}
         </ul>
       )}
