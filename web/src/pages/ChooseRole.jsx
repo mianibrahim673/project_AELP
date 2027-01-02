@@ -18,8 +18,8 @@ export default function ChooseRole() {
     return (
       <>
         <h1>This account has no role</h1>
-        <p className="muted">You cannot open a dashboard with it. Sign up with another email to use the website.</p>
-        <Button to="/">Go to home page</Button>
+        <p className="muted">Staff log in on their own page.</p>
+        <Button to="/staff/login">Staff login</Button>
       </>
     );
   }

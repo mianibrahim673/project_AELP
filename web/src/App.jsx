@@ -23,7 +23,6 @@ import CourseEditor from './pages/CourseEditor.jsx';
 import CourseLessons from './pages/CourseLessons.jsx';
 import CoursePrice from './pages/CoursePrice.jsx';
 import CourseResources from './pages/CourseResources.jsx';
-import Freelance from './pages/Freelance.jsx';
 import FreelancerProfile from './pages/FreelancerProfile.jsx';
 import Home from './pages/Home.jsx';
 import InstructorAttendance from './pages/InstructorAttendance.jsx';
@@ -137,7 +136,6 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/courses" element={<Courses />} />
       <Route path="/courses/:id" element={<Course />} />
-      <Route path="/freelance" element={<Freelance />} />
 
       <Route element={<AuthLayout />}>
         <Route path="/signup" element={<SignupRole />} />
